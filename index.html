@@ -384,7 +384,7 @@ const top5List=()=>{const S2=D.members.filter(m=>m.role!=="Board").sort((a,b)=>s
 function memberView(m,own){
   const rk=rankIn(m),pos=denseRank(rk)[rk.findIndex(x=>x.id===m.id)],has=months(m).length>0;
   const w=own?myWarn:(isAdm()?D.warn.filter(x=>x.member_id===m.id).length:null);
-  const head=`<div class="card"><div class="row">${own?`<label class="avw" style="margin:0" title="تغيير الصورة">${avatar(m,1)}<input type="file" accept="image/*" hidden onchange="upAvatar(this.files[0])"></label>`:avatar(m,1)}<div style="flex:1"><b style="font-size:18px">${esc(nm(m.name))}</b>${axBadge(m,1)}<div class="mu">${esc(m.role||"عضو")} · لجنة ${esc(m.committee)}</div></div>${has?gpill(m)+trend(delta(m)):""}</div><div class="row" style="margin-top:10px"><button class="g" onclick="exportPDF('${m.id}')">📄 تصدير PDF</button></div></div>`;
+  const head=`<div class="card"><div class="row">${own?(m.avatar_url?`<div class="avw" style="margin:0;cursor:pointer" title="طلب تغيير الصورة" onclick="chgOpen()">${avatar(m,1)}</div>`:`<label class="avw" style="margin:0" title="رفع الصورة">${avatar(m,1)}<input type="file" accept="image/*" hidden onchange="upAvatar(this.files[0])"></label>`):avatar(m,1)}<div style="flex:1"><b style="font-size:18px">${esc(nm(m.name))}</b>${axBadge(m,1)}<div class="mu">${esc(m.role||"عضو")} · لجنة ${esc(m.committee)}</div></div>${has?gpill(m)+trend(delta(m)):""}</div><div class="row" style="margin-top:10px">${own?`<button class="g" onclick="chgOpen()">✏️ تعديل بياناتي</button>`:""}<button class="g" onclick="exportPDF('${m.id}')">📄 تصدير PDF</button></div></div>`;
   if(!has)return(own&&!m.avatar_url?avatarBanner():"")+head+(own?qrCard():"")+(w!=null?`<div class="card"><div class="mu">الإنذارات المستلمة</div><div class="big" style="color:${w?"var(--bad)":"var(--ok)"}">${w}</div></div>`:"")+`<div class="card"><p style="margin:0">لم يتم إعلان أي تقييم بعد. هيظهر هنا أول ما الإدارة تعلن نتيجة الشهر.</p></div>`;
   if(own&&pos>0&&pos<=3&&rk.length>3&&!S.conf){S.conf=1;setTimeout(confetti,500)}
   return(own&&!m.avatar_url?avatarBanner():"")+head+badgesHtml(m,pos,rk.length)+`${(()=>{const pc=score(m)/maxS(m.committee);return`<div class="card"><div class="row" style="flex-wrap:nowrap;gap:16px">${ringSvg(pc,Math.round(pc*100)+"%")}<div style="flex:1;min-width:0"><div class="mu">تقييمك الحالي</div><div class="big">${score(m)}<span class="mu">/${maxS(m.committee)}</span></div><div class="mu">الترتيب ${pos} من ${rk.length} في اللجنة</div></div>${w!=null?`<div style="text-align:center"><div class="mu">الإنذارات</div><div class="big" style="color:${w?"var(--bad)":"var(--ok)"}">${w}</div></div>`:""}</div></div>`})()}
@@ -472,7 +472,7 @@ async function load(){
   if(a.error||b.error){S.msg=(a.error||b.error).message;D.members=[];loaded=true;return}
   const by={};a.data.forEach(m=>{m.rec={};m.meta={};by[m.id]=m});
   b.data.forEach(r=>{const m=by[r.member_id];if(m){m.rec[r.month]=r.data;m.meta[r.month]={by:r.by_member,at:r.updated_at}}});
-  D.members=a.data;D.warn=w.data||[];D.ann=(n.data||[]).map(x=>x.month);D.signups=su.data||[];D.follows=fo.data||[];D.board=bd.data||[];{const al=await sb.from("event_albums").select("*").order("event_date",{ascending:false}),ap=await sb.from("event_photos").select("*").order("created_at");D.albums=al.data||[];D.albPhotos=ap.data||[];D.albUrl={};D.albUrlReady=false}await loadEv();
+  D.members=a.data;D.warn=w.data||[];D.ann=(n.data||[]).map(x=>x.month);D.signups=su.data||[];D.follows=fo.data||[];D.board=bd.data||[];await chgLoad();{const al=await sb.from("event_albums").select("*").order("event_date",{ascending:false}),ap=await sb.from("event_photos").select("*").order("created_at");D.albums=al.data||[];D.albPhotos=ap.data||[];D.albUrl={};D.albUrlReady=false}await loadEv();
   me=D.members.find(m=>m.user_id===session.user.id)||null;document.documentElement.classList.toggle("nosel",!(me&&me.is_admin&&localStorage.getItem("selText")==="1"));if(isAdm()&&S.tab==="trash"){const tq=await sb.from("trash").select("*").order("deleted_at",{ascending:false});D.trash=tq.data||[];D.trashLoaded=true}
 if(isAdm()){const bq=await sb.from("member_birthdays").select("member_id,birth_date");D.bdays={};(bq.data||[]).forEach(x=>D.bdays[x.member_id]=x.birth_date)}
 setTimeout(evReconcile,0);if(isAdm())setTimeout(()=>{try{sb.rpc("backup_if_due").then(()=>{},()=>{})}catch(e){}},2000);setTimeout(()=>loadNt().then(()=>render()),0);loadCfg().then(()=>{RECB=false;evReconcile()});
@@ -759,6 +759,61 @@ async function upAvatar(f){f=await heicFix(f).catch(()=>null);
   }catch(e){alert("تعذر رفع الصورة: "+(e.message||e)+"\nلو الصورة HEIC (من الآيفون) حوّلها JPG الأول.")}
 }
 
+/* ---------- طلبات تعديل بيانات العضو (الاسم / الميلاد / اللجنة / الصورة) ---------- */
+const CHG_LBL={name:"الاسم",birth_date:"تاريخ الميلاد",committee:"اللجنة",avatar:"الصورة"};
+const chgPend=f=>(D.chg||[]).find(x=>x.field===f&&x.status==="pending");
+async function chgLoad(){const r=await sb.from("change_requests").select("*").order("created_at",{ascending:false}).limit(300);D.chg=r.error?[]:(r.data||[])}
+function chgOpen(){S.modal={t:"myedit"};render()}
+function myEditHtml(){
+  const m=me,say=t=>`<div class="mu" style="margin:6px 0">⏳ ${t}</div>`;
+  const box=(f,inner)=>{const p=chgPend(f);return`<div class="card" style="margin:8px 0"><b>${CHG_LBL[f]}</b>${p?say("طلبك قيد المراجعة"+(f==="avatar"?"":": "+esc(p.new_value)))+`<button class="g" onclick="chgCancel('${p.id}')">إلغاء الطلب</button>`:inner}</div>`};
+  return`<div class="ov" onclick="if(event.target===this)closeM()"><div class="card" style="max-width:480px;max-height:88vh;overflow:auto">
+  <div class="row" style="justify-content:space-between"><b style="font-size:17px">✏️ تعديل بياناتي</b><button class="g ico" onclick="closeM()">✕</button></div>
+  <p class="mu" style="margin:6px 0">أي تعديل بيروح للإدارة الأول، ولما توافق عليه بيتغيّر عندك. هيوصلك إشعار بالنتيجة.</p>
+  ${box("name",`<input id="ce-name" value="${esc(m.name||"")}" maxlength="80"><button style="margin-top:8px" onclick="chgSend('name',$('#ce-name').value)">إرسال الطلب</button>`)}
+  ${box("birth_date",`<input id="ce-bd" type="date"><button style="margin-top:8px" onclick="chgSend('birth_date',$('#ce-bd').value)">إرسال الطلب</button>`)}
+  ${box("committee",`<select id="ce-com">${COM4.filter(c=>c!==m.committee).map(c=>`<option>${esc(c)}</option>`).join("")}</select><button style="margin-top:8px" onclick="chgSend('committee',$('#ce-com').value)">إرسال الطلب</button>`)}
+  ${box("avatar",`<div class="row" style="align-items:center">${avatar(m,1)}<label class="btn g" style="margin:0">📸 اختيار صورة جديدة<input type="file" accept="image/*" hidden onchange="chgPhoto(this.files[0]);this.value=''"></label></div>`)}
+  <p class="err" id="ce-m"></p></div></div>`}
+async function chgSend(f,v){
+  const e=$("#ce-m");if(e)e.textContent="";v=String(v||"").trim();
+  if(!v){if(e)e.textContent="اكتب القيمة الجديدة الأول";return}
+  const r=await sb.rpc("request_change",{p_field:f,p_value:v});
+  if(r.error){if(e)e.textContent=r.error.message;return}
+  await chgLoad();render()}
+async function chgCancel(id){const r=await sb.rpc("cancel_change",{p_id:id});if(r.error)return alert(r.error.message);await chgLoad();render()}
+async function chgPhoto(f){
+  const e=$("#ce-m"),say=t=>{const x=$("#ce-m");if(x)x.textContent=t};if(!f)return;say("");
+  f=await heicFix(f).catch(()=>null);if(!f)return say("مقدرتش أقرا الصورة. لو من الآيفون حوّلها JPG.");
+  f=await imgEdit(f,{title:"تعديل صورتك قبل الإرسال"});if(!f)return;
+  say("جاري الرفع…");
+  try{const id=session.user.id,tag="_p"+Date.now();
+    const blob=await resizeImg(f,4096,.97),up=await upXhr("avatars",id+tag+".jpg",blob,false,"image/jpeg");if(up.error)throw up.error;
+    try{const tb=await resizeImg(f,640,.9);await upXhr("avatars",id+tag+"_t.jpg",tb,false,"image/jpeg")}catch(x){}
+    const url=sb.storage.from("avatars").getPublicUrl(id+tag+".jpg").data.publicUrl;
+    const r=await sb.rpc("request_change",{p_field:"avatar",p_value:url});if(r.error)throw r.error;
+    await chgLoad();render()
+  }catch(x){say("تعذر إرسال الصورة: "+(x.message||x))}}
+/* كروت الأدمن في تبويب الطلبات */
+function chgReqHtml(){
+  const P=(D.chg||[]).filter(x=>x.status==="pending"),H=(D.chg||[]).filter(x=>x.status!=="pending").slice(0,10);
+  const mem=id=>D.members.find(m=>m.id===id)||{name:"؟",committee:""};
+  const val=(x,v)=>x.field==="avatar"?(v?`<img src="${esc(thumb(v))}" onerror="this.onerror=null;this.src='${esc(v)}'" style="width:64px;height:64px;border-radius:16px;object-fit:cover" alt="">`:'<span class="mu">بدون صورة</span>'):`<b>${esc(v||"غير مسجّل")}</b>`;
+  const card=x=>{const m=mem(x.member_id);return`<div class="card" style="border-color:var(--warn)"><div class="row">${avatar(m)}<div style="flex:1"><b>${esc(nm(m.name))}</b> <span class="mu">· ${esc(m.committee||"")} · ${ntAgo(x.created_at)}</span><div style="margin-top:4px">عايز يغيّر <b>${CHG_LBL[x.field]}</b></div></div></div>
+    <div class="row" style="margin:8px 0;align-items:center;gap:10px">${val(x,x.old_value)}<span style="font-size:20px">←</span>${val(x,x.new_value)}</div>
+    ${x.field==="committee"?'<p class="mu" style="font-size:12px;margin:0 0 8px">تنبيه: تغيير اللجنة بيخلّي درجات العضو تتحسب بأوزان لجنته الجديدة في كل الشهور.</p>':""}
+    <div class="row"><button onclick="chgDecide('${x.id}',true)">✅ موافقة</button><button class="d" onclick="chgDecide('${x.id}',false)">❌ رفض</button></div></div>`};
+  return`<div class="card"><b>✏️ طلبات تعديل البيانات</b><p class="mu" style="margin:4px 0 0">الأعضاء بيطلبوا تعديل الاسم أو تاريخ الميلاد أو اللجنة أو الصورة. التعديل ما بيتطبّقش غير لما توافق.</p></div>`
+   +(P.map(card).join("")||'<div class="card"><p class="mu" style="margin:0">لا توجد طلبات تعديل معلّقة.</p></div>')
+   +(H.length?`<div class="card"><b>آخر القرارات</b>${H.map(x=>`<div class="lb"><span style="flex:1">${esc(nm(mem(x.member_id).name))} · ${CHG_LBL[x.field]}</span><span class="pill ${x.status==="approved"?"ok":"st"}">${x.status==="approved"?"اتقبل":"اترفض"}</span></div>`).join("")}</div>`:"")}
+async function chgDecide(id,ok){
+  let note=null;
+  if(ok){if(!confirm("تأكيد الموافقة؟ التعديل هيتطبّق فوراً."))return}
+  else{note=prompt("سبب الرفض (اختياري، هيظهر للعضو):");if(note===null)return}
+  const r=await sb.rpc("decide_change",{p_id:id,p_approve:ok,p_note:note||null});
+  if(r.error)return alert(r.error.message);
+  await load();render()}
+
 /* ---------- كروت ولوحات ---------- */
 const MSRT=[["name_asc","الاسم ↑"],["name_desc","الاسم ↓"],["score_desc","التقييم ↓"],["score_asc","التقييم ↑"],["committee","اللجنة"],["role","الدور"]];
 function mlistItems(){
@@ -888,7 +943,7 @@ function leadersView(c){
 }
 function reqView(){
   const P=D.signups.filter(s=>s.status==="pending"),R=D.signups.filter(s=>s.status==="rejected");
-  return`<div class="card"><b>🆕 طلبات التسجيل</b><p class="mu" style="margin:4px 0 0">أكّد الإيميل وراجع المنصب واللجنة اللي طلبهم الشخص (تقدر تعدّلهم) ثم اضغط قبول.</p></div>`+
+  return chgReqHtml()+`<div class="card"><b>🆕 طلبات التسجيل</b><p class="mu" style="margin:4px 0 0">أكّد الإيميل وراجع المنصب واللجنة اللي طلبهم الشخص (تقدر تعدّلهم) ثم اضغط قبول.</p></div>`+
   (P.map(s=>`<div class="card"><div class="row" style="justify-content:space-between"><b dir="ltr">${esc(s.email)}</b><span class="mu">${new Date(s.created_at).toLocaleDateString("ar-EG")}</span></div>
   <label>الاسم</label><input id="sn_${s.user_id}" value="${esc(s.full_name||"")}"><label>المنصب</label><select id="sr_${s.user_id}" onchange="document.getElementById('sbw_${s.user_id}').style.display=this.value==='Board'?'block':'none'"><option>Member</option><option ${s.req_role==="Board"?"selected":""}>Board</option></select>
   <div id="sbw_${s.user_id}" style="display:${s.req_role==="Board"?"block":"none"}"><label>مسؤول في لجنة إيه؟</label>${chipsHtml(s.req_board||[],"sbcs_"+s.user_id)}<label>المنصب في البورد (اختياري)</label><input id="sbp_${s.user_id}" placeholder="مثال: Vice President"></div>
@@ -1392,8 +1447,8 @@ function photosView(){
 function announceView(){const all=[...new Set(D.members.flatMap(m=>months(m)))].sort().reverse();
   return`<div class="card"><b>📢 إعلان تقييم الشهر</b><p class="mu">تقييمات أي شهر بتفضل مخفية عن الأعضاء لحد ما تعلنها من هنا، وبتظهر لكل الأعضاء في نفس الوقت.</p>${all.map(k=>{const on=D.ann.includes(k),n=D.members.filter(m=>m.rec[k]).length;return`<div class="lb"><span style="flex:1"><b>${ml(k)}</b> <span class="mu">· ${n} تقييم من ${D.members.length}</span></span>${on?`<span class="pill up">معلن</span><button class="g" onclick="announce('${k}',false)">سحب الإعلان</button>`:`<span class="pill st">غير معلن</span><button onclick="announce('${k}',true)">📢 إعلان</button>`}</div>`}).join("")||'<p class="mu">سجّل تقييمات أولاً.</p>'}</div>`;}
 function adminView(){
-  const pend=D.signups.filter(s=>s.status==="pending").length;
-  const tabs=[["home","الرئيسية"],["members","الأعضاء"],["req","🆕 الطلبات"+(pend?` (${pend})`:"")],["committees","اللجان"],["evals","📊 التقييمات"],["dash","لوحة الشرف"],["announce","📢 الإعلان"],["seen","👁 الدخول"],["hr","✅ تسجيلات HR"],["hrmap","🔗 توزيع HR"],["events","📅 الأحداث"],["tasks","📝 التاسكات"],["axes","💚 لأهلنا"],["att","📋 سجل الحضور"],["security","🛡 الأمان"],["sheets","🔗 مزامنة الشيتات"],["board","🏛 البورد"],["photos","🖼 الصور"],["albums","📸 صور الفعاليات"],["birthdays","🎂 أعياد الميلاد"],["cards","📄 الكروت"],["trash","🗑 المحذوفات"],["designs","🎨 الديزاينات"]];
+  const pend=D.signups.filter(s=>s.status==="pending").length,chgN=(D.chg||[]).filter(x=>x.status==="pending").length;
+  const tabs=[["home","الرئيسية"],["members","الأعضاء"],["req","🆕 الطلبات"+(pend+chgN?` (${pend+chgN})`:"")],["committees","اللجان"],["evals","📊 التقييمات"],["dash","لوحة الشرف"],["announce","📢 الإعلان"],["seen","👁 الدخول"],["hr","✅ تسجيلات HR"],["hrmap","🔗 توزيع HR"],["events","📅 الأحداث"],["tasks","📝 التاسكات"],["axes","💚 لأهلنا"],["att","📋 سجل الحضور"],["security","🛡 الأمان"],["sheets","🔗 مزامنة الشيتات"],["board","🏛 البورد"],["photos","🖼 الصور"],["albums","📸 صور الفعاليات"],["birthdays","🎂 أعياد الميلاد"],["cards","📄 الكروت"],["trash","🗑 المحذوفات"],["designs","🎨 الديزاينات"]];
   const sc=D.members.map(score),avg=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):0;
   let sub="";
   if(S.tab==="home")sub=homeView();
@@ -2160,7 +2215,7 @@ function ntAsk(){Notification.requestPermission().then(()=>render())}
 function ntHtml(){
   if(!S.nt||!me)return"";const L=D.nt||[],nw=S.ntNew||new Set();
   return`<div class="ov" onclick="if(event.target===this){S.nt=false;render()}"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:17px">🔔 الإشعارات</b><button class="g ico" onclick="S.nt=false;render()">✕</button></div>
-  ${L.length?L.map(n=>`<div class="lb nt ${nw.has(n.id)?"new":""}" onclick="ntGo('${n.kind}')"><span style="font-size:24px">${n.kind==="warn"?"⚠️":n.kind==="announce"?"📣":n.kind==="reminder"?"⏳":n.kind==="task"?"📝":"🔔"}</span><div style="flex:1;min-width:0"><b>${esc(n.title)}</b><div class="mu">${esc(n.body||"")}</div><div class="mu" style="font-size:11px;margin-top:2px">${ntAgo(n.created_at)}</div></div></div>`).join(""):'<p class="mu">مفيش إشعارات لسه.</p>'}
+  ${L.length?L.map(n=>`<div class="lb nt ${nw.has(n.id)?"new":""}" onclick="ntGo('${n.kind}')"><span style="font-size:24px">${n.kind==="warn"?"⚠️":n.kind==="announce"?"📣":n.kind==="reminder"?"⏳":n.kind==="task"?"📝":n.kind==="change"?"✏️":"🔔"}</span><div style="flex:1;min-width:0"><b>${esc(n.title)}</b><div class="mu">${esc(n.body||"")}</div><div class="mu" style="font-size:11px;margin-top:2px">${ntAgo(n.created_at)}</div></div></div>`).join(""):'<p class="mu">مفيش إشعارات لسه.</p>'}
   ${"Notification" in window&&Notification.permission==="default"?`<button class="g" style="margin-top:10px;width:100%" onclick="ntAsk()">🔔 تفعيل تنبيهات الجهاز</button><p class="mu" style="font-size:12px;margin:6px 0 0">بتظهر وانت فاتح الموقع أو التطبيق في الخلفية.</p>`:""}</div></div>`}
 setInterval(()=>{if(!document.hidden&&me&&loaded)loadNt(true)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me&&loaded)loadNt(true)});
@@ -2627,7 +2682,7 @@ function sheetsView(){
   const body=S.ssErr?`<div class="card"><p class="err">${esc(S.ssErr)} — شغّل setup.sql في Supabase.</p></div>`:COM4.map(c=>{const s=D.ss&&D.ss[c];return`<div class="card"><div class="row" style="justify-content:space-between"><b>لجنة ${c}</b><span class="pill ${s?"up":"st"}">${s?"الرمز جاهز":"لسه"}</span></div>
     <div class="row" style="margin-top:8px"><button class="${s?"g":""}" onclick="ssRotate('${c}')">${s?"🔄 تجديد الرمز":"🔑 إنشاء الرمز"}</button>${s?`<button onclick="ssCopy('${c}')">📋 انسخ كود الشيت</button><button class="g" onclick="ssTest('${c}')">🔌 اختبار</button>`:""}</div></div>`}).join("");
   const how=`<div class="card"><b>طريقة التركيب (مرة واحدة لكل لجنة — ولو كنت مركّب النسخة القديمة اعمل نفس الخطوات تاني)</b><ol class="mu" style="margin:8px 0 0;padding-inline-start:20px;line-height:1.9"><li>اضغط <b>إنشاء الرمز</b> (لو مش موجود) ثم <b>📋 انسخ كود الشيت</b> للجنة.</li><li>افتح شيت اللجنة في Google Sheets ← <b>Extensions</b> ← <b>Apps Script</b>.</li><li>امسح أي كود موجود (حتى القديم)، <b>الصق الكود الجديد</b> واحفظ (💾).</li><li>اختار الدالة <b>setup</b> من القايمة فوق ودوس <b>Run</b>، ووافق على الصلاحيات.</li><li>اكتب الشهر اللي الشيت ده بيمثله (مثلاً <b>2026-10</b>).</li><li>هيوريك الفرق بين اللي في الشيت واللي في الموقع: <b>YES</b> يبعت اللي في الشيت للموقع، <b>NO</b> الموقع يكتب بياناته فوق الشيت.</li><li>خلاص ✅ التعديل في أي اتجاه بيوصل (من الشيت في ثواني، ومن الموقع كل دقيقة). وفي الشيت قايمة <b>مزامنة</b> فيها \"مزامنة الآن\" و\"استيراد اللي في الشيت للموقع\".</li></ol>
-  <p class="mu" style="font-size:12px;margin:8px 0 0">اللي بيتبعت من الشيت للموقع: الحضور (<b>1</b> حضر · <b>0.5</b> اعتذار مقبول · <b>0.25</b> اعتذار غير مقبول · <b>0</b> غياب · فاضي = مفيش تسجيل)، جودة التاسك (0 لـ 5) والتسليم في الميعاد (1 أو 0)، والتفاعل والتدرج والبونص و TEC. لو كتبت عنوان جديد فيه تاريخ زي <b>12/11</b> (ولو سيشن/اجتماع اكتب Session أو Meeting) في خانة عنوان فاضية وسجّلت حضور تحته، الموقع بيعمل الحدث للجنة دي لوحده. أي قيمة غلط بتتجاهل وبترجع للقيمة اللي في الموقع. تنبيه: أي حد معاه صلاحية تعديل الشيت يقدر يشوف الرمز من Apps Script، فلو اتسرّب دوس <b>تجديد الرمز</b>. أول شهر جديد: انسخ الشيت وغيّر الشهر من قايمة مزامنة.</p></div>`;
+  <p class="mu" style="font-size:12px;margin:8px 0 0">اللي بيتبعت من الشيت للموقع: الحضور (<b>1</b> حضر · <b>0.5</b> اعتذار مقبول · <b>0.25</b> اعتذار غير مقبول · <b>0</b> غياب · فاضي = مفيش تسجيل)، جودة التاسك (0 لـ 5) والتسليم في الميعاد (1 أو 0)، والتفاعل والتدرج والبونص و TEC. لو كتبت عنوان جديد فيه تاريخ زي <b>12/11</b> (ولو سيشن/اجتماع اكتب Session أو Meeting) في خانة عنوان فاضية وسجّلت حضور تحته، الموقع بيعمل الحدث للجنة دي لوحده. أي قيمة غلط بتتجاهل وبترجع للقيمة اللي في الموقع. تنبيه: أي حد معاه صلاحية تعديل الشيت يقدر يشوف الرمز من Apps Script، فلو اتسرّب دوس <b>تجديد الرمز</b>. لو حاجة مش واصلة افتح قايمة <b>مزامنة ← 🔍 فحص المزامنة</b> وهيقولك السبب بالظبط (وفي الخانة A1 بالشيت ملاحظة بتبيّن حالة المزامنة). أول شهر جديد: انسخ الشيت وغيّر الشهر من قايمة مزامنة.</p></div>`;
   return head+body+how}
 /* ---------- ضبط صورة العضو جوا الديزاين (رفع / تنزيل / تكبير / تصغير / سحب) ---------- */
 const PA_STEP=0.04,PA_ZSTEP=0.1,PA_ZMIN=0.6,PA_ZMAX=3;
@@ -2739,6 +2794,7 @@ function modal(){
   if(t.t==="imp")return impHtml();
   if(t.t==="flimp")return flImpHtml();
   if(t.t==="aximp")return axImpHtml();
+  if(t.t==="myedit")return myEditHtml();
   if(t.t==="bdayadd"){const opts=[...D.members].sort((a,b)=>nm(a.name).localeCompare(nm(b.name),"ar")).map(m=>`<option value="${m.id}">${esc(nm(m.name))} · ${esc(m.committee||"")}</option>`).join("");return`<div class="ov" onclick="if(event.target===this)closeM()"><div class="card"><b>🎂 إضافة تاريخ ميلاد</b><label>العضو</label><select id="bdm">${opts}</select><label>تاريخ الميلاد</label><input id="bdd" type="date"><p class="err" id="mm"></p><div class="row"><button onclick="bdaySave()">حفظ</button><button class="g" onclick="closeM()">إلغاء</button></div></div></div>`}
    if(t.t==="bdayimp"){const r=S.bdImp;return`<div class="ov" onclick="if(event.target===this)closeM()"><div class="card"><b>⬆ استيراد أعياد الميلاد من Excel</b><p class="mu" style="margin:6px 0">لازم الملف يكون فيه عمود للاسم وعمود لتاريخ الميلاد (زي: الاسم، تاريخ الميلاد).</p><input type="file" accept=".xlsx,.csv" onchange="bdayImport(this.files[0])">${r?`<p style="margin:10px 0 4px"><b>${r.ok.length}</b> تاريخ جاهز للحفظ</p>${r.miss.length?`<p class="mu" style="font-size:12px">مش هيتحفظوا (${r.miss.length}): ${esc(r.miss.join("، "))}</p>`:""}`:""}<p class="err" id="mm"></p><div class="row"><button ${r&&r.ok.length?"":"disabled"} onclick="bdayImportSave()">حفظ</button><button class="g" onclick="S.bdImp=null;closeM()">إلغاء</button></div></div></div>`}
    if(t.t==="album"||t.t==="albadd"){const isNew=t.t==="album";const dr=JSON.parse(localStorage.getItem("albDraft")||"{}");const a=isNew?null:D.albums.find(x=>x.id===t.alb);return`<div class="ov" onclick="if(event.target===this)closeM()"><div class="card"><b>${isNew?"فعالية جديدة":"إضافة صور لـ "+esc(a?a.name:"")}</b>${isNew?`<label>اسم الفعالية</label><input id="an" value="${esc(dr.name||"")}" oninput="albDraftSave()"><label>التاريخ</label><input id="ad" type="date" value="${esc(dr.date||today())}" oninput="albDraftSave()">`:""}<label>الصور (تقدر تختار كذا صورة، بترفع بالحجم الأصلي)</label><input id="af" type="file" accept="image/*" multiple><label>أو لينكات درايف (صورة أو فولدر كامل، سطر لكل لينك)</label><textarea id="adl" rows="4" style="width:100%"></textarea><button type="button" class="g" style="margin-top:6px" onclick="albPickGo()">📂 عرض صور الفولدر واختيار منها</button>${albPickHtml()}<p class="mu" id="mm" style="margin:8px 0">${esc(ALBPEND.msg||"")}</p>${(ALBPEND.fail.length+(ALBPEND.dfail||[]).length)?`<button onclick="albRetry()">🔁 إعادة رفع اللي فشل (${ALBPEND.fail.length+(ALBPEND.dfail||[]).length})</button>`:""}<div class="row"><button onclick="${isNew?"albSave()":`albAddSave('${t.alb}')`}">رفع</button><button class="g" onclick="closeM()">إلغاء</button></div></div></div>`}
@@ -3596,7 +3652,7 @@ function render(){
   else if(isMgr())h=mgrView();
   else if(isBoardAcc())h=topbar()+tabBar([["bcom","📊 تقييمات لجنتي"],["me","حسابي"],["leaders","👥 مسؤولو اللجنة"]].concat(tkTab(),dTab(),evTab(),phTab(),ctTabs(),tecTab()))+(S.tab==="me"?memberView(me,true):S.tab==="leaders"?leadersView(me.committee):S.tab==="tasks"?tasksView():S.tab==="events"&&evOk()?eventsView():S.tab==="designs"&&canDesign()?designsView():S.tab==="photos"&&canDesign()?photosView():S.tab==="albums"&&canDesign()?albumsView():S.tab==="cards"&&ctOk()?cardsView():S.tab==="tec"&&isSMHead()?tecView():bcomView());
   else h=topbar()+tabBar([["me","حسابي"],["leaders","👥 مسؤولو اللجنة"]].concat(tkTab(),dTab(),evTab(),phTab(),ctTabs(),tecTab()))+(S.tab==="tec"&&isSMHead()?tecView():S.tab==="leaders"?leadersView(me.committee):S.tab==="tasks"?tasksView():S.tab==="events"&&evOk()?eventsView():S.tab==="designs"&&canDesign()?designsView():S.tab==="photos"&&canDesign()?photosView():S.tab==="albums"&&canDesign()?albumsView():S.tab==="cards"&&ctOk()?cardsView():memberView(me,true));
-  const ok=!!(S.modal&&me&&(isAdm()||(canDesign()&&["photo","album","albadd","albedit","albphoto"].includes(S.modal.t))||(isAdm()&&["bdayadd","bdayimp"].includes(S.modal.t))||(isMgr()&&["rec","view","hist"].includes(S.modal.t))||(S.modal.t==="warn"&&myWarnCom().length>0)||(isBoardAcc()&&["view","hist"].includes(S.modal.t))));
+  const ok=!!(S.modal&&me&&(isAdm()||(canDesign()&&["photo","album","albadd","albedit","albphoto"].includes(S.modal.t))||(isAdm()&&["bdayadd","bdayimp"].includes(S.modal.t))||(isMgr()&&["rec","view","hist"].includes(S.modal.t))||(S.modal.t==="warn"&&myWarnCom().length>0)||S.modal.t==="myedit"||(isBoardAcc()&&["view","hist"].includes(S.modal.t))));
   const navH=navHtml(),key=[session?1:0,loaded?1:0,me?me.id:0,S.tab,S.recover?1:0,S.signup||""].join("|"),same=key===RKEY&&!S.hard;RKEY=key;S.hard=false;
   const app=$("#app"),mdl=$("#mdl"),y=window.scrollY,mc0=mdl.querySelector(".card"),my=mc0?mc0.scrollTop:0;
   if(same&&app.firstElementChild&&!app.querySelector(".sk")){try{morphInto(app,h)}catch(e){console.error(e);app.innerHTML=h}}
@@ -3823,7 +3879,7 @@ function syncPlan(model,exp,prev){prev=prev||[];
     var sec=L.sections.filter(function(s){return s.kind===(ev.kind==="se"||ev.kind==="mt"?"mt":ev.kind)})[0];if(!sec)return;
     var idx=-1;
     for(var i=0;i<sec.titles.length;i++){var tc=sec.titles[i],key=sec.kind+":"+tc;if(used[key])continue;var t=model.v(3,tc);
-      if(t!==""&&t!=null&&titleHas(t,ev.d)){var tk=titleKind(t);if(!tk||ev.kind==="sh"||tk===ev.kind){idx=i;break}}}
+      if(t!==""&&t!=null){if(titleHas(t,ev.d)){var tk=titleKind(t);if(!tk||ev.kind==="sh"||tk===ev.kind){idx=i;break}}else if(sameTitle(t,ev.title)){idx=i;break}}}
     if(idx<0)for(var j=0;j<sec.titles.length;j++){var tc2=sec.titles[j],k2=sec.kind+":"+tc2,t2=model.v(3,tc2);if(!used[k2]&&(t2===""||t2==null)){idx=j;w(3,tc2,canonTitle(ev));log.created.push(canonTitle(ev));break}}
     if(idx<0){log.noSpace.push(canonTitle(ev));return}
     used[sec.kind+":"+sec.titles[idx]]=1;colOf[ev.id]={sec:sec,i:idx}});
@@ -3862,12 +3918,14 @@ function cellNorm(v){if(v===true)return"1";if(v===false)return"0";if(v==null)ret
   if(/^-?\d+(\.\d+)?$/.test(s))s=String(parseFloat(s));return s}
 var XK=["int","car","bon","tec"];
 function sk(x){return String(x).slice(0,8)}
+function sameTitle(a,b){var x=normName(a);return x!==""&&x===normName(b)}
+function secName(k){return k==="tk"?"التاسكات":k==="sh"?"النزولات":"الاجتماعات والسيشنات"}
+function colsOf(sec,i){if(!sec.parts||!sec.parts.length)return null;var o={a:sec.parts[0].cells[i]};if(sec.kind==="tk"&&sec.parts.length>=3){o.q=sec.parts[1].cells[i];o.l=sec.parts[2].cells[i]}return o}
 /* كل الخانات اللي الموقع بيديرها في الشيت + الأعمدة اللي عناوينها اتكتبت في الشيت ومالهاش حدث في الموقع لسه */
 function cellsOf(model,exp,sp){
   var L=sp.layout,out=[],claimed={},newEv=[],mem=[];
   (exp.members||[]).forEach(function(m){var r=sp.rowOf(m.name);if(r)mem.push({m:m,r:r})});
-  function colsOf(sec,i){var o={a:sec.parts[0].cells[i]};if(sec.kind==="tk"&&sec.parts.length>=3){o.q=sec.parts[1].cells[i];o.l=sec.parts[2].cells[i]}return o}
-  Object.keys(sp.colOf).forEach(function(eid){var pos=sp.colOf[eid],sec=pos.sec,cl=colsOf(sec,pos.i);claimed[sec.kind+":"+sec.titles[pos.i]]=1;
+  Object.keys(sp.colOf).forEach(function(eid){var pos=sp.colOf[eid],sec=pos.sec,cl=colsOf(sec,pos.i);claimed[sec.kind+":"+sec.titles[pos.i]]=1;if(!cl)return;
     var ev=(exp.events||[]).filter(function(e){return e.id===eid})[0],label=ev?ev.title:"";
     mem.forEach(function(x){var a=(x.m.att||{})[eid],kb=sk(x.m.id)+"|"+sk(eid)+"|";
       out.push({key:kb+"a",r:x.r,c:cl.a,t:"a",eid:eid,m:x.m,label:label,ex:a?cellNorm(statusVal(a.s)):""});
@@ -3877,59 +3935,76 @@ function cellsOf(model,exp,sp){
     mem.forEach(function(x){var v=(x.m.x||{})[k];out.push({key:sk(x.m.id)+"|x|"+k,r:x.r,c:c,t:"x",k:k,m:x.m,ex:v==null?"":cellNorm(v)})})});
   L.sections.forEach(function(sec){sec.titles.forEach(function(tc,i){
     if(claimed[sec.kind+":"+tc])return;var t=model.v(3,tc);if(t===""||t==null)return;
-    var ek="n"+sec.kind+tc,cl=colsOf(sec,i),title=String(t).trim();
-    newEv.push({key:ek,kind:sec.kind,title:title,col:tc});
+    var ek="n"+sec.kind+tc,cl=colsOf(sec,i),title=String(t).trim();if(!cl)return;
+    newEv.push({key:ek,kind:sec.kind,title:title,col:tc,i:i});
     mem.forEach(function(x){var kb=sk(x.m.id)+"|"+ek+"|";
       out.push({key:kb+"a",r:x.r,c:cl.a,t:"a",ekey:ek,m:x.m,label:title,ex:""});
       if(cl.q!=null){out.push({key:kb+"q",r:x.r,c:cl.q,t:"q",ekey:ek,m:x.m,label:title,ex:""});out.push({key:kb+"l",r:x.r,c:cl.l,t:"l",ekey:ek,m:x.m,label:title,ex:""})}})})});
-  return{cells:out,newEv:newEv,mem:mem}}
+  return{cells:out,newEv:newEv,mem:mem,claimed:claimed}}
+var DATE_RE=/(?:^|[^0-9])(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?![0-9])/;
+function ar2en(t){return String(t).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-1632)})}
+function hasDateText(title){return DATE_RE.test(ar2en(title))}
 /* بيطلّع تاريخ الحدث من عنوانه (12/11) ويختار السنة اللي تخلّي الحدث جوّه شهر الشيت */
 function parseEvDate(title,month,cd){
-  var t=String(title).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-1632)});
-  var m=t.match(/(?:^|[^0-9])(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?![0-9])/);if(!m)return null;
+  var m=ar2en(title).match(DATE_RE);if(!m)return null;
   var dd=+m[1],mm=+m[2];if(dd<1||dd>31||mm<1||mm>12)return null;
   var Y=+month.slice(0,4),Mo=+month.slice(5,7);
   for(var yy=Y-1;yy<=Y+1;yy++){var dt=new Date(Date.UTC(yy,mm-1,dd));if(dt.getUTCMonth()!==mm-1||dt.getUTCDate()!==dd)continue;
     var cy=yy,cm=mm;if(cd>1&&dd>=cd){cm++;if(cm>12){cm=1;cy++}}
     if(cy===Y&&cm===Mo)return yy+"-"+(mm<10?"0":"")+mm+"-"+(dd<10?"0":"")+dd}
   return null}
+/* عنوان من غير تاريخ: النهارده لو جوّه شهر الشيت، وإلا أقرب طرف للشهر */
+function defaultEvDate(month,cd,today){
+  var Y=+month.slice(0,4),Mo=+month.slice(5,7),a,b;
+  if(cd>1){a=Date.UTC(Y,Mo-2,cd);b=Date.UTC(Y,Mo-1,cd-1)}else{a=Date.UTC(Y,Mo-1,1);b=Date.UTC(Y,Mo,0)}
+  var t=Date.parse(today+"T00:00:00Z");if(isNaN(t))t=a;var x=t<a?a:t>b?b:t;return new Date(x).toISOString().slice(0,10)}
 var SMAP={"1":"present","0.5":"ex_ok","0.25":"ex_no","0":"absent"};
 /* snap=null → أول استيراد: أي خانة مش فاضية في الشيت ومختلفة عن الموقع تتبعت.  غير كده: أي خانة اتغيّرت من آخر مزامنة تتبعت. */
-function importPlan(model,exp,sp,snap){
-  var co=cellsOf(model,exp,sp),init=!snap,items={},order=[],xs=[],rej=[],evs=[],cd=exp.cycle_day||26,evOk={};
+function importPlan(model,exp,sp,snap,today){
+  var co=cellsOf(model,exp,sp),init=!snap,items={},order=[],xs=[],rej=[],evs=[],dirty=[],cd=exp.cycle_day||26,evOk={};
+  today=today||new Date().toISOString().slice(0,10);
   function item(c){var id=sk(c.m.id)+"|"+(c.eid||c.ekey),it=items[id];
     if(!it){it=items[id]={m:c.m.id,name:c.m.name,label:c.label};if(c.eid)it.ev=c.eid;else it.evKey=c.ekey;order.push(it)}return it}
   co.cells.forEach(function(c){
     var cur=cellNorm(model.v(c.r,c.c)),base=init?c.ex:(snap[c.key]===undefined?"":snap[c.key]);
     if(init&&cur==="")return;if(cur===base)return;
-    var bad=function(why){rej.push({what:c.m.name+(c.label?" — "+c.label:""),why:why})};
-    if(c.t==="a"){if(cur==="")item(c).s=null;else if(SMAP[cur])item(c).s=SMAP[cur];else bad("القيمة لازم تكون 1 أو 0.5 أو 0.25 أو 0")}
-    else if(c.t==="q"){var n=+cur;if(cur==="")item(c).q=null;else if(isNaN(n)||n<0||n>5)bad("الجودة من 0 لـ 5");else item(c).q=n}
-    else if(c.t==="l"){if(cur==="")item(c).l=null;else if(cur==="1"||cur==="0")item(c).l=+cur;else bad("الميعاد لازم 1 أو 0")}
-    else{var v=+cur;if(cur==="")xs.push({m:c.m.id,k:c.k,v:null,name:c.m.name});else if(isNaN(v)||v<0||v>100)bad("الدرجة لازم تكون رقم من 0 لـ 100");else xs.push({m:c.m.id,k:c.k,v:v,name:c.m.name})}});
-  /* أحداث جديدة: بس اللي حد كتب لها حضور، وعنوانها فيه تاريخ ونوعها معروف وجوّه شهر الشيت */
-  var need={};order.forEach(function(it){if(it.evKey)need[it.evKey]=1});
-  co.newEv.forEach(function(n){if(!need[n.key])return;
-    var d=parseEvDate(n.title,exp.month,cd),kind=n.kind;
+    var bad=function(why){rej.push({what:c.m.name+(c.label?" — "+c.label:""),why:why})},good=function(){dirty.push({key:c.key,r:c.r,c:c.c})};
+    if(c.t==="a"){if(cur===""){item(c).s=null;good()}else if(SMAP[cur]){item(c).s=SMAP[cur];good()}else bad("القيمة لازم تكون 1 أو 0.5 أو 0.25 أو 0")}
+    else if(c.t==="q"){var n=+cur;if(cur===""){item(c).q=null;good()}else if(isNaN(n)||n<0||n>5)bad("الجودة من 0 لـ 5");else{item(c).q=n;good()}}
+    else if(c.t==="l"){if(cur===""){item(c).l=null;good()}else if(cur==="1"||cur==="0"){item(c).l=+cur;good()}else bad("الميعاد لازم 1 أو 0")}
+    else{var v=+cur;if(cur===""){xs.push({m:c.m.id,k:c.k,v:null,name:c.m.name});good()}else if(isNaN(v)||v<0||v>100)bad("الدرجة لازم تكون رقم من 0 لـ 100");else{xs.push({m:c.m.id,k:c.k,v:v,name:c.m.name});good()}}});
+  /* أحداث جديدة اتكتب عنوانها في الشيت (حتى لو لسه مفيش حضور تحتها) */
+  co.newEv.forEach(function(n){
+    var tkey="t|"+n.kind+"|"+n.col,seen=!!snap&&snap[tkey]===n.title,dated=hasDateText(n.title),d=parseEvDate(n.title,exp.month,cd),kind=n.kind;
     if(kind==="mt"){var tk=titleKind(n.title);kind=(tk==="se"||tk==="mt")?tk:null}
-    if(!d){rej.push({what:n.title,why:"العنوان لازم فيه تاريخ زي 12/11 جوّه شهر الشيت"});return}
-    if(!kind){rej.push({what:n.title,why:"اكتب في العنوان Session أو Meeting"});return}
-    evOk[n.key]=1;evs.push({key:n.key,kind:kind,title:n.title,d:d})});
+    if(dated&&!d){if(!seen)rej.push({what:n.title,why:"التاريخ اللي في العنوان برّه شهر الشيت ("+exp.month+")"});return}
+    if(!dated){if(!snap||seen)return;d=defaultEvDate(exp.month,cd,today)}   /* عنوان من غير تاريخ: بنعمله حدث بس لو اتكتب بعد آخر مزامنة (مش متبقّي من شهر قبله) */
+    if(!kind){if(!seen)rej.push({what:n.title,why:"اكتب في العنوان Session أو Meeting"});return}
+    evOk[n.key]=1;evs.push({key:n.key,kind:kind,title:n.title,d:d});dirty.push({key:tkey,r:3,c:n.col})});
   var att=order.filter(function(it){return!it.evKey||evOk[it.evKey]});
+  /* تسجيلات تحت عمود من غير عنوان */
+  sp.layout.sections.forEach(function(sec){sec.titles.forEach(function(tc,i){
+    if(co.claimed[sec.kind+":"+tc])return;var t=model.v(3,tc);if(t!==""&&t!=null)return;
+    var cl=colsOf(sec,i);if(!cl)return;var n=0;
+    for(var r=model.firstRow;r<=model.maxRow;r++){var nmx=model.v(r,1);if(nmx===""||nmx==null)continue;if(cellNorm(model.v(r,cl.a))!=="")n++}
+    if(n)rej.push({what:secName(sec.kind)+" — عمود من غير عنوان",why:n+" تسجيل مش هيتبعت: اكتب عنوان الحدث في خانة العنوان (صف 3) الأول"})})});
   /* أسماء في الشيت ملهاش حساب في الموقع وعندها بيانات */
   var matched={};co.mem.forEach(function(x){matched[x.r]=1});
   var cols={};co.cells.forEach(function(c){cols[c.c]=1});
   for(var r=model.firstRow;r<=model.maxRow;r++){var nm=model.v(r,1);if(nm===""||nm==null||matched[r])continue;
     if(Object.keys(cols).some(function(c){return cellNorm(model.v(r,+c))!==""}))rej.push({what:String(nm),why:"الاسم مش لاقيه في الموقع (لجنة "+exp.committee+")"})}
-  return{changes:{events:evs,att:att,x:xs},rej:rej,count:att.length+xs.length+evs.length}}
-/* لقطة للخانات المُدارة (الغير فاضية بس) عشان نعرف بعد كده إيه اللي اتغيّر في الشيت */
-function snapOf(model,exp,sp){var o={};cellsOf(model,exp,sp).cells.forEach(function(c){var v=cellNorm(model.v(c.r,c.c));if(v!=="")o[c.key]=v});return o}
+  return{changes:{events:evs,att:att,x:xs},rej:rej,count:att.length+xs.length+evs.length,dirty:dirty,co:co}}
+/* لقطة للخانات المُدارة (الغير فاضية بس) + عناوين الأعمدة الجديدة عشان نعرف بعد كده إيه اللي اتغيّر في الشيت */
+function snapOf(model,exp,sp){var co=cellsOf(model,exp,sp),o={};co.cells.forEach(function(c){var v=cellNorm(model.v(c.r,c.c));if(v!=="")o[c.key]=v});
+  co.newEv.forEach(function(n){o["t|"+n.kind+"|"+n.col]=n.title});return o}
 
-if(typeof module!=="undefined")module.exports={syncPlan:syncPlan,detectLayout:detectLayout,normName:normName,colNum:colNum,colLetter:colLetter,canonTitle:canonTitle,cellNorm:cellNorm,cellsOf:cellsOf,importPlan:importPlan,snapOf:snapOf,parseEvDate:parseEvDate};
+if(typeof module!=="undefined")module.exports={syncPlan:syncPlan,detectLayout:detectLayout,normName:normName,colNum:colNum,colLetter:colLetter,canonTitle:canonTitle,cellNorm:cellNorm,cellsOf:cellsOf,importPlan:importPlan,snapOf:snapOf,parseEvDate:parseEvDate,defaultEvDate:defaultEvDate,hasDateText:hasDateText};
 
 /* ===== التشغيل داخل Google Sheets (مزامنة في الاتجاهين) ===== */
 var SUPABASE_URL="__URL__",SUPABASE_KEY="__KEY__",TOKEN="__TOKEN__",COMMITTEE="__COMMITTEE__",SHEET_NAME="Member Evaluation";
-function onOpen(){SpreadsheetApp.getUi().createMenu("مزامنة").addItem("مزامنة الآن","syncNow").addItem("استيراد اللي في الشيت للموقع","importAll").addItem("تحديد الشهر","setMonth").addItem("تشغيل المزامنة التلقائية","setup").addToUi()}
+function onOpen(){SpreadsheetApp.getUi().createMenu("مزامنة").addItem("مزامنة الآن","syncNow").addItem("🔍 فحص المزامنة","diagnose").addItem("استيراد اللي في الشيت للموقع","importAll").addItem("تحديد الشهر","setMonth").addItem("تشغيل المزامنة التلقائية","setup").addToUi()}
+function stamp_(){return Utilities.formatDate(new Date(),"Africa/Cairo","yyyy-MM-dd HH:mm:ss")}
+function today_(){return Utilities.formatDate(new Date(),"Africa/Cairo","yyyy-MM-dd")}
 function askMonth_(){var ui=SpreadsheetApp.getUi(),r=ui.prompt("مزامنة","اكتب الشهر اللي الشيت ده بيمثله بالشكل 2026-10 (سيبه فاضي عشان يتحدد تلقائي حسب تاريخ النهارده):",ui.ButtonSet.OK_CANCEL);
   if(r.getSelectedButton()!==ui.Button.OK)return false;var P=PropertiesService.getScriptProperties();P.setProperty("MONTH",r.getResponseText().trim());P.deleteProperty("VER");clearSnap_();return true}
 function setMonth(){if(askMonth_())syncNow()}
@@ -3939,7 +4014,7 @@ function setup(){
   ScriptApp.newTrigger("onEditSync").forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
   var P=PropertiesService.getScriptProperties();if(P.getProperty("MONTH")===null)askMonth_();
   if(loadSnap()===null)importAll();else syncNow();
-  SpreadsheetApp.getUi().alert("تمام ✅ المزامنة شغالة في الاتجاهين: أي تعديل في الشيت بيوصل للموقع، وأي تعديل في الموقع بيوصل للشيت.")}
+  SpreadsheetApp.getUi().alert("تمام ✅ المزامنة شغالة في الاتجاهين: أي تعديل في الشيت بيوصل للموقع، وأي تعديل في الموقع بيوصل للشيت.\n\nلو حسّيت إن حاجة مش واصلة افتح قايمة مزامنة ← 🔍 فحص المزامنة.")}
 function syncAuto(){sync_(false)}
 function syncNow(){sync_(true)}
 function onEditSync(e){
@@ -3952,7 +4027,7 @@ function saveSnap(o){var P=PropertiesService.getScriptProperties(),s=JSON.string
 function clearSnap_(){var P=PropertiesService.getScriptProperties(),n=+P.getProperty("SNAPN")||0;P.deleteProperty("SNAPN");for(var i=0;i<n;i++)P.deleteProperty("SNAP"+i)}
 function fetchExp_(month){
   var res=UrlFetchApp.fetch(SUPABASE_URL+"/rest/v1/rpc/sheet_export",{method:"post",contentType:"application/json",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},payload:JSON.stringify({p_token:TOKEN,p_month:month||null}),muteHttpExceptions:true});
-  if(res.getResponseCode()!==200){console.error("sheet_export "+res.getResponseCode()+": "+res.getContentText().slice(0,300));return{err:res.getResponseCode()}}
+  if(res.getResponseCode()!==200){var t=res.getContentText().slice(0,160);console.error("sheet_export "+res.getResponseCode()+": "+t);return{err:res.getResponseCode()+": "+t}}
   return JSON.parse(res.getContentText())}
 function readSheet_(){
   var sh=SpreadsheetApp.getActive().getSheetByName(SHEET_NAME)||SpreadsheetApp.getActiveSheet();
@@ -3962,15 +4037,25 @@ function readSheet_(){
 function push_(changes,month){
   var res=UrlFetchApp.fetch(SUPABASE_URL+"/rest/v1/rpc/sheet_import",{method:"post",contentType:"application/json",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},payload:JSON.stringify({p_token:TOKEN,p_month:month,p_changes:changes}),muteHttpExceptions:true});
   var code=res.getResponseCode(),txt=res.getContentText();
-  if(code!==200){console.error("sheet_import "+code+": "+txt.slice(0,300));return{ok:false,error:code}}
-  try{return JSON.parse(txt)}catch(e){return{ok:false,error:"parse"}}}
+  if(code!==200){console.error("sheet_import "+code+": "+txt.slice(0,300));return{ok:false,error:code+": "+txt.slice(0,160)}}
+  try{return JSON.parse(txt)}catch(e){return{ok:false,error:"رد غير مفهوم من الموقع"}}}
 function say_(msg,ui){console.log(msg);if(ui)try{SpreadsheetApp.getActive().toast(msg,"مزامنة",8)}catch(e){}}
+function note_(P,ok,msg){
+  var st=(ok?"✓ شغّالة":"⚠ فيه مشكلة")+" — "+msg,prev=P.getProperty("NOTEST"),at=+P.getProperty("NOTEAT")||0,now=Date.now();
+  if(prev===st&&now-at<600000)return;
+  try{var sh=SpreadsheetApp.getActive().getSheetByName(SHEET_NAME)||SpreadsheetApp.getActiveSheet();sh.getRange("A1").setNote("مزامنة الموقع\n"+stamp_()+"\n"+st)}catch(e){}
+  P.setProperty("NOTEST",st);P.setProperty("NOTEAT",String(now))}
+function err_(P,msg,ui){P.setProperty("LASTERR",stamp_()+" — "+msg);console.error(msg);note_(P,false,msg);if(ui)say_("⚠ "+msg,true)}
+function hint_(e){var s=String(e);
+  if(/PGRST202|404|Could not find the function/.test(s))return"\n   ← الدالة مش موجودة في Supabase: شغّل two_way_sheets_patch.sql";
+  if(/invalid token/.test(s))return"\n   ← الرمز غلط أو اتجدّد: انسخ كود الشيت تاني من الموقع";
+  if(/401|403|permission/.test(s))return"\n   ← مفيش صلاحية: شغّل two_way_sheets_patch.sql كله";return""}
 /* أول استيراد: بيوريك الفرق بين الشيت والموقع وتقرر تبعته للموقع ولا الموقع يكتب فوق الشيت */
 function importAll(){
   var ui=SpreadsheetApp.getUi(),P=PropertiesService.getScriptProperties(),exp=fetchExp_(P.getProperty("MONTH")||"");
   if(exp.err){ui.alert("فشل الاتصال بالموقع ("+exp.err+")");return}
   var sd=readSheet_(),prev=[];try{prev=JSON.parse(P.getProperty("MANAGED")||"[]")}catch(e){}
-  var ip=importPlan(sd.model,exp,syncPlan(sd.model,exp,prev),null);
+  var ip=importPlan(sd.model,exp,syncPlan(sd.model,exp,prev),null,today_());
   if(!ip.count&&!ip.rej.length){ui.alert("الشيت مطابق للموقع، مفيش حاجة تتبعت.");sync_(true,"skip");return}
   var msg="في الشيت "+ip.count+" تغيير مختلف عن الموقع ("+ip.changes.events.length+" حدث جديد، "+ip.changes.att.length+" حضور/جودة، "+ip.changes.x.length+" درجة).\n\nYES = ابعتهم للموقع.\nNO = الموقع يكتب بياناته فوق الشيت.";
   if(ip.rej.length)msg+="\n\nمش هيتبعت ("+ip.rej.length+"): "+ip.rej.slice(0,6).map(function(x){return x.what+" ("+x.why+")"}).join("، ");
@@ -3978,28 +4063,63 @@ function importAll(){
   sync_(true,a===ui.Button.YES?"import":"skip")}
 function sync_(force,mode){
   var lock=LockService.getScriptLock();if(!lock.tryLock(25000))return;
+  var P=PropertiesService.getScriptProperties(),ui=force||mode==="edit";
+  try{run_(force,mode,P,ui)}
+  catch(e){err_(P,"خطأ في الكود: "+(e&&e.message||e),ui);console.error(e&&e.stack||e)}
+  finally{lock.releaseLock()}}
+function run_(force,mode,P,ui){
+  var month=P.getProperty("MONTH")||"",notes=[],bad=[],hold={},keep={},failed=false;
+  var exp=fetchExp_(month);if(exp.err){err_(P,"الاتصال بالموقع فشل ("+exp.err+")",ui);return}
+  var sd=readSheet_(),prev=[];try{prev=JSON.parse(P.getProperty("MANAGED")||"[]")}catch(e){}
+  var snap=loadSnap(),sp=syncPlan(sd.model,exp,prev);
+  if(snap||mode==="import"){
+    var ip=importPlan(sd.model,exp,sp,mode==="import"?null:snap,today_());bad=bad.concat(ip.rej);
+    if(ip.count){
+      var pr=push_(ip.changes,exp.month);
+      if(!pr.ok){failed=true;ip.dirty.forEach(function(d){hold[d.r+","+d.c]=1;keep[d.key]=1});err_(P,"تعديلات الشيت ما وصلتش للموقع: "+pr.error+hint_(pr.error),ui);notes.push("⚠ تعديلات الشيت لسه ما وصلتش، هيحاول تاني")}
+      else{bad=bad.concat(pr.rejected||[]);notes.push("اتبعت للموقع "+pr.applied+" تغيير"+(ip.changes.events.length?" + "+ip.changes.events.length+" حدث جديد":""));
+        exp=fetchExp_(month);if(exp.err){err_(P,"الاتصال بالموقع فشل ("+exp.err+")",ui);return}
+        sd=readSheet_();sp=syncPlan(sd.model,exp,prev)}}}
+  var writes=sp.writes.filter(function(o){return!hold[o.r+","+o.c]});
+  writes.forEach(function(o){sd.sh.getRange(o.r,o.c).setValue(o.v);if(sd.vals[o.r-1])sd.vals[o.r-1][o.c-1]=o.v});
+  P.setProperty("VER",exp.version);P.setProperty("MANAGED",JSON.stringify(sp.managed));
+  var sn=snapOf(sd.model,exp,sp);
+  if(failed)Object.keys(keep).forEach(function(k){if(snap&&snap[k]!==undefined)sn[k]=snap[k];else delete sn[k]});
+  saveSnap(sn);
+  notes.push("اتحدّث "+writes.length+" خانة (شهر "+exp.month+")");
+  if(sp.log.unmatched.length)notes.push("أسماء مش لاقيها في الشيت: "+sp.log.unmatched.join("، "));
+  if(sp.log.noSpace.length)notes.push("مفيش مكان لـ: "+sp.log.noSpace.join("، "));
+  if(bad.length)notes.push("متجاهَل ("+bad.length+"): "+bad.slice(0,5).map(function(x){return x.what+" ["+x.why+"]"}).join("، "));
+  var msg=notes.join(" · ");
+  P.setProperty("LASTOK",stamp_());if(!failed)P.deleteProperty("LASTERR");
+  note_(P,!failed&&!bad.length,failed?notes[0]:(bad.length?"في حاجات متجاهَلة: "+bad.slice(0,3).map(function(x){return x.what+" ["+x.why+"]"}).join("، "):"آخر تحديث تمام"));
+  if(force||(mode==="edit"&&(bad.length||notes.length>1||failed)))say_(msg,true);else console.log(msg)}
+/* فحص شامل: بيقولك بالظبط ليه المزامنة مش شغّالة */
+function diagnose(){
+  var ui=SpreadsheetApp.getUi(),P=PropertiesService.getScriptProperties(),L=[];
   try{
-    var P=PropertiesService.getScriptProperties(),month=P.getProperty("MONTH")||"",ui=force||mode==="edit",notes=[],bad=[];
-    var exp=fetchExp_(month);if(exp.err){if(ui)say_("فشل الاتصال بالموقع ("+exp.err+")",true);return}
+    var tr=ScriptApp.getProjectTriggers().map(function(t){return t.getHandlerFunction()});
+    L.push((tr.indexOf("syncAuto")>=0?"✓":"✗")+" تريجر كل دقيقة"+(tr.indexOf("syncAuto")>=0?"":" ← شغّل setup"));
+    L.push((tr.indexOf("onEditSync")>=0?"✓":"✗")+" تريجر التعديل الفوري"+(tr.indexOf("onEditSync")>=0?"":" ← شغّل setup (مش هتشتغل الفوري من غيره، والدقيقة بتغطي)"));
+    var month=P.getProperty("MONTH")||"",exp=fetchExp_(month);
+    if(exp.err){L.push("✗ الاتصال بالموقع (sheet_export) فشل: "+exp.err+hint_(exp.err));ui.alert("فحص المزامنة",L.join("\n"),ui.ButtonSet.OK);return}
+    L.push("✓ الاتصال بالموقع: لجنة "+exp.committee+" · شهر "+exp.month+" · "+(exp.events||[]).length+" حدث · "+(exp.members||[]).length+" عضو");
+    var pr=push_({events:[],att:[],x:[]},exp.month);
+    L.push(pr.ok?"✓ دالة الاستقبال (sheet_import) شغّالة":"✗ دالة الاستقبال (sheet_import) فشلت: "+pr.error+hint_(pr.error));
     var sd=readSheet_(),prev=[];try{prev=JSON.parse(P.getProperty("MANAGED")||"[]")}catch(e){}
-    var snap=loadSnap(),sp=syncPlan(sd.model,exp,prev);
-    if(snap||mode==="import"){
-      var ip=importPlan(sd.model,exp,sp,mode==="import"?null:snap);bad=bad.concat(ip.rej);
-      if(ip.count){
-        var pr=push_(ip.changes,exp.month);
-        if(!pr.ok){say_("فشل إرسال تعديلات الشيت للموقع ("+pr.error+") — هيحاول تاني",ui);return}
-        bad=bad.concat(pr.rejected||[]);notes.push("اتبعت للموقع "+pr.applied+" تغيير");
-        exp=fetchExp_(month);if(exp.err)return;
-        sd=readSheet_();sp=syncPlan(sd.model,exp,prev)}}
-    sp.writes.forEach(function(o){sd.sh.getRange(o.r,o.c).setValue(o.v);if(sd.vals[o.r-1])sd.vals[o.r-1][o.c-1]=o.v});
-    P.setProperty("VER",exp.version);P.setProperty("MANAGED",JSON.stringify(sp.managed));saveSnap(snapOf(sd.model,exp,sp));
-    notes.push("اتحدّث "+sp.writes.length+" خانة (شهر "+exp.month+")");
-    if(sp.log.unmatched.length)notes.push("أسماء مش لاقيها في الشيت: "+sp.log.unmatched.join("، "));
-    if(sp.log.noSpace.length)notes.push("مفيش مكان لـ: "+sp.log.noSpace.join("، "));
-    if(bad.length)notes.push("متجاهَل ("+bad.length+"): "+bad.slice(0,5).map(function(x){return x.what+" ["+x.why+"]"}).join("، "));
-    var msg=notes.join(" · ");
-    if(force||(mode==="edit"&&(bad.length||notes.length>1)))say_(msg,true);else console.log(msg)
-  }finally{lock.releaseLock()}}
+    var sp=syncPlan(sd.model,exp,prev),snap=loadSnap(),ip=importPlan(sd.model,exp,sp,snap,today_()),co=ip.co;
+    L.push("أقسام الشيت: "+(sp.layout.sections.map(function(s){return secName(s.kind)+" ("+s.titles.length+" عمود)"}).join("، ")||"✗ مش لاقي أقسام (راجع صف 2 والمعادلات في صف 5)"));
+    L.push("أحداث متربطة بأعمدة: "+Object.keys(sp.colOf).length+" من "+(exp.events||[]).length);
+    L.push("أعضاء متربطين بصفوف: "+co.mem.length+" من "+(exp.members||[]).length);
+    var un=(exp.members||[]).filter(function(m){return!sp.rowOf(m.name)}).map(function(m){return m.name});
+    if(un.length)L.push("   أسماء الموقع اللي مش لاقيها في الشيت: "+un.slice(0,5).join("، ")+(un.length>5?" …":""));
+    if(co.newEv.length)L.push("عناوين في الشيت لسه مش حدث في الموقع: "+co.newEv.map(function(n){return n.title}).join("، "));
+    L.push(snap?"✓ لقطة المزامنة موجودة ("+Object.keys(snap).length+" خانة)":"✗ لقطة المزامنة مش موجودة (بتتعمل في أول مزامنة، أو شغّل setup)");
+    L.push("تعديلات مستنية تتبعت دلوقتي: "+ip.count+(ip.rej.length?" · متجاهَل: "+ip.rej.slice(0,4).map(function(x){return x.what+" ["+x.why+"]"}).join("، "):""));
+    L.push("آخر نجاح: "+(P.getProperty("LASTOK")||"—"));
+    if(P.getProperty("LASTERR"))L.push("آخر خطأ: "+P.getProperty("LASTERR"))
+  }catch(e){L.push("✗ خطأ في الكود: "+(e&&e.message||e))}
+  ui.alert("فحص المزامنة",L.join("\n"),ui.ButtonSet.OK)}
 </script>
 </body>
 </html>
