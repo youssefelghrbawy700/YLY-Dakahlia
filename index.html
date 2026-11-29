@@ -2164,6 +2164,18 @@ function ntHtml(){
   ${"Notification" in window&&Notification.permission==="default"?`<button class="g" style="margin-top:10px;width:100%" onclick="ntAsk()">🔔 تفعيل تنبيهات الجهاز</button><p class="mu" style="font-size:12px;margin:6px 0 0">بتظهر وانت فاتح الموقع أو التطبيق في الخلفية.</p>`:""}</div></div>`}
 setInterval(()=>{if(!document.hidden&&me&&loaded)loadNt(true)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me&&loaded)loadNt(true)});
+/* ---------- تحديث تلقائي لما البيانات تتغيّر (مثلاً من الشيت): بصمة صغيرة كل 30 ثانية، ولو اتغيّرت بنعمل تحميل هادي ---------- */
+let LIVE_ST=null,LIVE_BUSY=false;
+async function liveTick(){
+  if(LIVE_BUSY||document.hidden||!me||!loaded||S.modal||S.more||S.nt||$("#ed")||$("#scn"))return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||""))return;
+  LIVE_BUSY=true;
+  try{const r=await sb.rpc("data_stamp");if(r.error||r.data==null)return;
+    if(LIVE_ST===null){LIVE_ST=r.data;return}
+    if(r.data!==LIVE_ST){LIVE_ST=r.data;await load();loaded=true;render()}
+  }catch(e){}finally{LIVE_BUSY=false}}
+setInterval(liveTick,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)liveTick()});
 /* ---------- الأمان: سجل التعديلات + النسخ الاحتياطي (للأدمن) ---------- */
 const AUT={records:"التقييمات",warnings:"الإنذارات",members:"الأعضاء",announced:"إعلان التقييم",follows:"المتابعة",board:"البورد",task_subs:"التاسكات"};
 async function loadAudit(more){
@@ -2608,14 +2620,14 @@ async function ssCycle(v){v=Math.max(1,Math.min(28,+v||26));const r=await sb.fro
 function sheetsView(){
   if(!S.ssLoaded)loadSS();
   const cy=CYC();
-  const head=`<div class="card"><b>🔗 مزامنة الشيتات (موقع ← Google Sheets)</b>
-  <p class="mu" style="margin:6px 0">أي نزولة أو اجتماع أو تاسك أو حضور بيتسجّل على الموقع بيتكتب لوحده في شيت اللجنة بتاعته (كل دقيقة)، في الأعمدة والخانات بتاعة الشيت، والمعادلات بتحسب زي ما هي. لازم الشيت يكون <b>Google Sheet</b> (لو ملف Excel ارفعه على Drive وافتحه بـ Google Sheets).</p>
+  const head=`<div class="card"><b>🔗 مزامنة الشيتات (موقع ⇄ Google Sheets)</b>
+  <p class="mu" style="margin:6px 0">أي نزولة أو اجتماع أو تاسك أو حضور بيتسجّل على الموقع بيتكتب لوحده في شيت اللجنة بتاعته (كل دقيقة)، في الأعمدة والخانات بتاعة الشيت، والمعادلات بتحسب زي ما هي. <b>والعكس كمان:</b> أي حاجة بتتسجّل أو تتعدّل في الشيت (حضور، جودة، ميعاد، تفاعل، تدرج، بونص، TEC، أو عنوان نزولة/تاسك جديد) بتوصل للموقع لوحدها وتظهر عند الكل. لازم الشيت يكون <b>Google Sheet</b> (لو ملف Excel ارفعه على Drive وافتحه بـ Google Sheets).</p>
   <label>أول يوم في الشهر التقييمي (الشيتات بتبدأ يوم 26 وتخلص يوم 25)</label>
   <div class="row" style="flex-wrap:nowrap"><input type="number" min="1" max="28" value="${cy}" id="cyc" style="width:100px"><button onclick="ssCycle($('#cyc').value)">حفظ</button><span class="mu" style="font-size:12px">الحدث يوم ${cy} أو بعده بيتحسب على الشهر اللي بعده. اكتب 1 لو عايز شهور تقويمية.</span></div></div>`;
   const body=S.ssErr?`<div class="card"><p class="err">${esc(S.ssErr)} — شغّل setup.sql في Supabase.</p></div>`:COM4.map(c=>{const s=D.ss&&D.ss[c];return`<div class="card"><div class="row" style="justify-content:space-between"><b>لجنة ${c}</b><span class="pill ${s?"up":"st"}">${s?"الرمز جاهز":"لسه"}</span></div>
     <div class="row" style="margin-top:8px"><button class="${s?"g":""}" onclick="ssRotate('${c}')">${s?"🔄 تجديد الرمز":"🔑 إنشاء الرمز"}</button>${s?`<button onclick="ssCopy('${c}')">📋 انسخ كود الشيت</button><button class="g" onclick="ssTest('${c}')">🔌 اختبار</button>`:""}</div></div>`}).join("");
-  const how=`<div class="card"><b>طريقة التركيب (مرة واحدة لكل لجنة)</b><ol class="mu" style="margin:8px 0 0;padding-inline-start:20px;line-height:1.9"><li>اضغط <b>إنشاء الرمز</b> ثم <b>📋 انسخ كود الشيت</b> للجنة.</li><li>افتح شيت اللجنة في Google Sheets ← <b>Extensions</b> ← <b>Apps Script</b>.</li><li>امسح أي كود موجود، <b>الصق الكود</b> واحفظ (💾).</li><li>اختار الدالة <b>setup</b> من القايمة فوق ودوس <b>Run</b>، ووافق على الصلاحيات.</li><li>اكتب الشهر اللي الشيت ده بيمثله (مثلاً <b>2026-10</b>).</li><li>خلاص ✅ بيتحدّث كل دقيقة. وفي الشيت قايمة <b>مزامنة</b> فيها "مزامنة الآن".</li></ol>
-  <p class="mu" style="font-size:12px;margin:8px 0 0">الكود بيكتب في الخانات اللي بتتسجّل من الموقع بس (النزولات والتاسكات والسيشنات والاجتماعات والتفاعل والتدرج والبونص و TEC)، وما بيمسحش حاجة اتكتبت يدوي في الشيت. أول شهر جديد: انسخ الشيت وغيّر الشهر من قايمة مزامنة.</p></div>`;
+  const how=`<div class="card"><b>طريقة التركيب (مرة واحدة لكل لجنة — ولو كنت مركّب النسخة القديمة اعمل نفس الخطوات تاني)</b><ol class="mu" style="margin:8px 0 0;padding-inline-start:20px;line-height:1.9"><li>اضغط <b>إنشاء الرمز</b> (لو مش موجود) ثم <b>📋 انسخ كود الشيت</b> للجنة.</li><li>افتح شيت اللجنة في Google Sheets ← <b>Extensions</b> ← <b>Apps Script</b>.</li><li>امسح أي كود موجود (حتى القديم)، <b>الصق الكود الجديد</b> واحفظ (💾).</li><li>اختار الدالة <b>setup</b> من القايمة فوق ودوس <b>Run</b>، ووافق على الصلاحيات.</li><li>اكتب الشهر اللي الشيت ده بيمثله (مثلاً <b>2026-10</b>).</li><li>هيوريك الفرق بين اللي في الشيت واللي في الموقع: <b>YES</b> يبعت اللي في الشيت للموقع، <b>NO</b> الموقع يكتب بياناته فوق الشيت.</li><li>خلاص ✅ التعديل في أي اتجاه بيوصل (من الشيت في ثواني، ومن الموقع كل دقيقة). وفي الشيت قايمة <b>مزامنة</b> فيها \"مزامنة الآن\" و\"استيراد اللي في الشيت للموقع\".</li></ol>
+  <p class="mu" style="font-size:12px;margin:8px 0 0">اللي بيتبعت من الشيت للموقع: الحضور (<b>1</b> حضر · <b>0.5</b> اعتذار مقبول · <b>0.25</b> اعتذار غير مقبول · <b>0</b> غياب · فاضي = مفيش تسجيل)، جودة التاسك (0 لـ 5) والتسليم في الميعاد (1 أو 0)، والتفاعل والتدرج والبونص و TEC. لو كتبت عنوان جديد فيه تاريخ زي <b>12/11</b> (ولو سيشن/اجتماع اكتب Session أو Meeting) في خانة عنوان فاضية وسجّلت حضور تحته، الموقع بيعمل الحدث للجنة دي لوحده. أي قيمة غلط بتتجاهل وبترجع للقيمة اللي في الموقع. تنبيه: أي حد معاه صلاحية تعديل الشيت يقدر يشوف الرمز من Apps Script، فلو اتسرّب دوس <b>تجديد الرمز</b>. أول شهر جديد: انسخ الشيت وغيّر الشهر من قايمة مزامنة.</p></div>`;
   return head+body+how}
 /* ---------- ضبط صورة العضو جوا الديزاين (رفع / تنزيل / تكبير / تصغير / سحب) ---------- */
 const PA_STEP=0.04,PA_ZSTEP=0.1,PA_ZMIN=0.6,PA_ZMAX=3;
@@ -3840,46 +3852,154 @@ function syncPlan(model,exp,prev){prev=prev||[];
         if(a.q!=null)w(r,sec.parts[1].cells[pos.i],+a.q);
         if(a.l!=null)w(r,sec.parts[2].cells[pos.i],a.l?1:0)}});
     Object.keys(colOf).forEach(function(eid){if(m.att&&m.att[eid])return;var pos=colOf[eid],sec=pos.sec,cols=[sec.parts[0].cells[pos.i]];if(sec.kind==="tk"&&sec.parts.length>=3){cols.push(sec.parts[1].cells[pos.i],sec.parts[2].cells[pos.i])}cols.forEach(function(c){w(r,c,"")})});
-    var x=m.x||{};["int","car","bon","tec"].forEach(function(k){if(x[k]!=null&&L.extras[k])w(r,L.extras[k],+x[k])})});
+    var x=m.x||{};["int","car","bon","tec"].forEach(function(k){if(L.extras[k])w(r,L.extras[k],x[k]!=null?+x[k]:"")})});
   /* شيل اللي مش بيتغيّر */
   writes=writes.filter(function(o){var cur=model.v(o.r,o.c);return String(cur)!==String(o.v)&&!(cur===""&&o.v==="")});
-  return{writes:writes,log:log,layout:L,managed:managed}}
-if(typeof module!=="undefined")module.exports={syncPlan:syncPlan,detectLayout:detectLayout,normName:normName,colNum:colNum,colLetter:colLetter,canonTitle:canonTitle};
+  return{writes:writes,log:log,layout:L,managed:managed,colOf:colOf,rowOf:rowOf,rows:rows}}
+/* ===== مزامنة عكسية: Google Sheet → الموقع (core: pure functions) ===== */
+function cellNorm(v){if(v===true)return"1";if(v===false)return"0";if(v==null)return"";var s=String(v).trim();
+  s=s.replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-1632)}).replace(/\u066B/g,".").replace(/,/g,".");
+  if(/^-?\d+(\.\d+)?$/.test(s))s=String(parseFloat(s));return s}
+var XK=["int","car","bon","tec"];
+function sk(x){return String(x).slice(0,8)}
+/* كل الخانات اللي الموقع بيديرها في الشيت + الأعمدة اللي عناوينها اتكتبت في الشيت ومالهاش حدث في الموقع لسه */
+function cellsOf(model,exp,sp){
+  var L=sp.layout,out=[],claimed={},newEv=[],mem=[];
+  (exp.members||[]).forEach(function(m){var r=sp.rowOf(m.name);if(r)mem.push({m:m,r:r})});
+  function colsOf(sec,i){var o={a:sec.parts[0].cells[i]};if(sec.kind==="tk"&&sec.parts.length>=3){o.q=sec.parts[1].cells[i];o.l=sec.parts[2].cells[i]}return o}
+  Object.keys(sp.colOf).forEach(function(eid){var pos=sp.colOf[eid],sec=pos.sec,cl=colsOf(sec,pos.i);claimed[sec.kind+":"+sec.titles[pos.i]]=1;
+    var ev=(exp.events||[]).filter(function(e){return e.id===eid})[0],label=ev?ev.title:"";
+    mem.forEach(function(x){var a=(x.m.att||{})[eid],kb=sk(x.m.id)+"|"+sk(eid)+"|";
+      out.push({key:kb+"a",r:x.r,c:cl.a,t:"a",eid:eid,m:x.m,label:label,ex:a?cellNorm(statusVal(a.s)):""});
+      if(cl.q!=null){out.push({key:kb+"q",r:x.r,c:cl.q,t:"q",eid:eid,m:x.m,label:label,ex:a&&a.q!=null?cellNorm(a.q):""});
+        out.push({key:kb+"l",r:x.r,c:cl.l,t:"l",eid:eid,m:x.m,label:label,ex:a&&a.l!=null?(a.l?"1":"0"):""})}})});
+  XK.forEach(function(k){var c=L.extras[k];if(!c)return;
+    mem.forEach(function(x){var v=(x.m.x||{})[k];out.push({key:sk(x.m.id)+"|x|"+k,r:x.r,c:c,t:"x",k:k,m:x.m,ex:v==null?"":cellNorm(v)})})});
+  L.sections.forEach(function(sec){sec.titles.forEach(function(tc,i){
+    if(claimed[sec.kind+":"+tc])return;var t=model.v(3,tc);if(t===""||t==null)return;
+    var ek="n"+sec.kind+tc,cl=colsOf(sec,i),title=String(t).trim();
+    newEv.push({key:ek,kind:sec.kind,title:title,col:tc});
+    mem.forEach(function(x){var kb=sk(x.m.id)+"|"+ek+"|";
+      out.push({key:kb+"a",r:x.r,c:cl.a,t:"a",ekey:ek,m:x.m,label:title,ex:""});
+      if(cl.q!=null){out.push({key:kb+"q",r:x.r,c:cl.q,t:"q",ekey:ek,m:x.m,label:title,ex:""});out.push({key:kb+"l",r:x.r,c:cl.l,t:"l",ekey:ek,m:x.m,label:title,ex:""})}})})});
+  return{cells:out,newEv:newEv,mem:mem}}
+/* بيطلّع تاريخ الحدث من عنوانه (12/11) ويختار السنة اللي تخلّي الحدث جوّه شهر الشيت */
+function parseEvDate(title,month,cd){
+  var t=String(title).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-1632)});
+  var m=t.match(/(?:^|[^0-9])(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?![0-9])/);if(!m)return null;
+  var dd=+m[1],mm=+m[2];if(dd<1||dd>31||mm<1||mm>12)return null;
+  var Y=+month.slice(0,4),Mo=+month.slice(5,7);
+  for(var yy=Y-1;yy<=Y+1;yy++){var dt=new Date(Date.UTC(yy,mm-1,dd));if(dt.getUTCMonth()!==mm-1||dt.getUTCDate()!==dd)continue;
+    var cy=yy,cm=mm;if(cd>1&&dd>=cd){cm++;if(cm>12){cm=1;cy++}}
+    if(cy===Y&&cm===Mo)return yy+"-"+(mm<10?"0":"")+mm+"-"+(dd<10?"0":"")+dd}
+  return null}
+var SMAP={"1":"present","0.5":"ex_ok","0.25":"ex_no","0":"absent"};
+/* snap=null → أول استيراد: أي خانة مش فاضية في الشيت ومختلفة عن الموقع تتبعت.  غير كده: أي خانة اتغيّرت من آخر مزامنة تتبعت. */
+function importPlan(model,exp,sp,snap){
+  var co=cellsOf(model,exp,sp),init=!snap,items={},order=[],xs=[],rej=[],evs=[],cd=exp.cycle_day||26,evOk={};
+  function item(c){var id=sk(c.m.id)+"|"+(c.eid||c.ekey),it=items[id];
+    if(!it){it=items[id]={m:c.m.id,name:c.m.name,label:c.label};if(c.eid)it.ev=c.eid;else it.evKey=c.ekey;order.push(it)}return it}
+  co.cells.forEach(function(c){
+    var cur=cellNorm(model.v(c.r,c.c)),base=init?c.ex:(snap[c.key]===undefined?"":snap[c.key]);
+    if(init&&cur==="")return;if(cur===base)return;
+    var bad=function(why){rej.push({what:c.m.name+(c.label?" — "+c.label:""),why:why})};
+    if(c.t==="a"){if(cur==="")item(c).s=null;else if(SMAP[cur])item(c).s=SMAP[cur];else bad("القيمة لازم تكون 1 أو 0.5 أو 0.25 أو 0")}
+    else if(c.t==="q"){var n=+cur;if(cur==="")item(c).q=null;else if(isNaN(n)||n<0||n>5)bad("الجودة من 0 لـ 5");else item(c).q=n}
+    else if(c.t==="l"){if(cur==="")item(c).l=null;else if(cur==="1"||cur==="0")item(c).l=+cur;else bad("الميعاد لازم 1 أو 0")}
+    else{var v=+cur;if(cur==="")xs.push({m:c.m.id,k:c.k,v:null,name:c.m.name});else if(isNaN(v)||v<0||v>100)bad("الدرجة لازم تكون رقم من 0 لـ 100");else xs.push({m:c.m.id,k:c.k,v:v,name:c.m.name})}});
+  /* أحداث جديدة: بس اللي حد كتب لها حضور، وعنوانها فيه تاريخ ونوعها معروف وجوّه شهر الشيت */
+  var need={};order.forEach(function(it){if(it.evKey)need[it.evKey]=1});
+  co.newEv.forEach(function(n){if(!need[n.key])return;
+    var d=parseEvDate(n.title,exp.month,cd),kind=n.kind;
+    if(kind==="mt"){var tk=titleKind(n.title);kind=(tk==="se"||tk==="mt")?tk:null}
+    if(!d){rej.push({what:n.title,why:"العنوان لازم فيه تاريخ زي 12/11 جوّه شهر الشيت"});return}
+    if(!kind){rej.push({what:n.title,why:"اكتب في العنوان Session أو Meeting"});return}
+    evOk[n.key]=1;evs.push({key:n.key,kind:kind,title:n.title,d:d})});
+  var att=order.filter(function(it){return!it.evKey||evOk[it.evKey]});
+  /* أسماء في الشيت ملهاش حساب في الموقع وعندها بيانات */
+  var matched={};co.mem.forEach(function(x){matched[x.r]=1});
+  var cols={};co.cells.forEach(function(c){cols[c.c]=1});
+  for(var r=model.firstRow;r<=model.maxRow;r++){var nm=model.v(r,1);if(nm===""||nm==null||matched[r])continue;
+    if(Object.keys(cols).some(function(c){return cellNorm(model.v(r,+c))!==""}))rej.push({what:String(nm),why:"الاسم مش لاقيه في الموقع (لجنة "+exp.committee+")"})}
+  return{changes:{events:evs,att:att,x:xs},rej:rej,count:att.length+xs.length+evs.length}}
+/* لقطة للخانات المُدارة (الغير فاضية بس) عشان نعرف بعد كده إيه اللي اتغيّر في الشيت */
+function snapOf(model,exp,sp){var o={};cellsOf(model,exp,sp).cells.forEach(function(c){var v=cellNorm(model.v(c.r,c.c));if(v!=="")o[c.key]=v});return o}
 
-/* ===== التشغيل داخل Google Sheets ===== */
+if(typeof module!=="undefined")module.exports={syncPlan:syncPlan,detectLayout:detectLayout,normName:normName,colNum:colNum,colLetter:colLetter,canonTitle:canonTitle,cellNorm:cellNorm,cellsOf:cellsOf,importPlan:importPlan,snapOf:snapOf,parseEvDate:parseEvDate};
+
+/* ===== التشغيل داخل Google Sheets (مزامنة في الاتجاهين) ===== */
 var SUPABASE_URL="__URL__",SUPABASE_KEY="__KEY__",TOKEN="__TOKEN__",COMMITTEE="__COMMITTEE__",SHEET_NAME="Member Evaluation";
-function onOpen(){SpreadsheetApp.getUi().createMenu("مزامنة").addItem("مزامنة الآن","syncNow").addItem("تحديد الشهر","setMonth").addItem("تشغيل المزامنة التلقائية","setup").addToUi()}
-function setMonth(){var ui=SpreadsheetApp.getUi(),r=ui.prompt("مزامنة","اكتب الشهر اللي الشيت ده بيمثله بالشكل 2026-10 (سيبه فاضي عشان يتحدد تلقائي حسب تاريخ النهارده):",ui.ButtonSet.OK_CANCEL);
-  if(r.getSelectedButton()!==ui.Button.OK)return;var P=PropertiesService.getScriptProperties();P.setProperty("MONTH",r.getResponseText().trim());P.deleteProperty("VER");syncNow()}
+function onOpen(){SpreadsheetApp.getUi().createMenu("مزامنة").addItem("مزامنة الآن","syncNow").addItem("استيراد اللي في الشيت للموقع","importAll").addItem("تحديد الشهر","setMonth").addItem("تشغيل المزامنة التلقائية","setup").addToUi()}
+function askMonth_(){var ui=SpreadsheetApp.getUi(),r=ui.prompt("مزامنة","اكتب الشهر اللي الشيت ده بيمثله بالشكل 2026-10 (سيبه فاضي عشان يتحدد تلقائي حسب تاريخ النهارده):",ui.ButtonSet.OK_CANCEL);
+  if(r.getSelectedButton()!==ui.Button.OK)return false;var P=PropertiesService.getScriptProperties();P.setProperty("MONTH",r.getResponseText().trim());P.deleteProperty("VER");clearSnap_();return true}
+function setMonth(){if(askMonth_())syncNow()}
 function setup(){
-  ScriptApp.getProjectTriggers().forEach(function(t){if(t.getHandlerFunction()==="syncAuto")ScriptApp.deleteTrigger(t)});
+  ScriptApp.getProjectTriggers().forEach(function(t){var h=t.getHandlerFunction();if(h==="syncAuto"||h==="onEditSync")ScriptApp.deleteTrigger(t)});
   ScriptApp.newTrigger("syncAuto").timeBased().everyMinutes(1).create();
-  var P=PropertiesService.getScriptProperties();if(P.getProperty("MONTH")===null)setMonth();else syncNow();
-  SpreadsheetApp.getUi().alert("تمام ✅ المزامنة شغالة وبتتحدّث كل دقيقة.")}
+  ScriptApp.newTrigger("onEditSync").forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
+  var P=PropertiesService.getScriptProperties();if(P.getProperty("MONTH")===null)askMonth_();
+  if(loadSnap()===null)importAll();else syncNow();
+  SpreadsheetApp.getUi().alert("تمام ✅ المزامنة شغالة في الاتجاهين: أي تعديل في الشيت بيوصل للموقع، وأي تعديل في الموقع بيوصل للشيت.")}
 function syncAuto(){sync_(false)}
 function syncNow(){sync_(true)}
-function sync_(force){
-  var lock=LockService.getScriptLock();if(!lock.tryLock(20000))return;
+function onEditSync(e){
+  try{var s=e&&e.range&&e.range.getSheet(),t=SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);if(t&&s&&s.getSheetId()!==t.getSheetId())return}catch(x){}
+  sync_(false,"edit")}
+function loadSnap(){var P=PropertiesService.getScriptProperties(),n=+P.getProperty("SNAPN");if(!n)return null;var s="";for(var i=0;i<n;i++)s+=P.getProperty("SNAP"+i)||"";try{return JSON.parse(s)}catch(e){return null}}
+function saveSnap(o){var P=PropertiesService.getScriptProperties(),s=JSON.stringify(o),n=Math.max(1,Math.ceil(s.length/8000)),oldN=+P.getProperty("SNAPN")||0,cur="";
+  for(var j=0;j<oldN;j++)cur+=P.getProperty("SNAP"+j)||"";if(cur===s)return;
+  var kv={SNAPN:String(n)};for(var i=0;i<n;i++)kv["SNAP"+i]=s.slice(i*8000,(i+1)*8000);P.setProperties(kv);for(var k=n;k<oldN;k++)P.deleteProperty("SNAP"+k)}
+function clearSnap_(){var P=PropertiesService.getScriptProperties(),n=+P.getProperty("SNAPN")||0;P.deleteProperty("SNAPN");for(var i=0;i<n;i++)P.deleteProperty("SNAP"+i)}
+function fetchExp_(month){
+  var res=UrlFetchApp.fetch(SUPABASE_URL+"/rest/v1/rpc/sheet_export",{method:"post",contentType:"application/json",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},payload:JSON.stringify({p_token:TOKEN,p_month:month||null}),muteHttpExceptions:true});
+  if(res.getResponseCode()!==200){console.error("sheet_export "+res.getResponseCode()+": "+res.getContentText().slice(0,300));return{err:res.getResponseCode()}}
+  return JSON.parse(res.getContentText())}
+function readSheet_(){
+  var sh=SpreadsheetApp.getActive().getSheetByName(SHEET_NAME)||SpreadsheetApp.getActiveSheet();
+  var maxR=Math.min(sh.getLastRow(),400),maxC=sh.getLastColumn();
+  var vals=sh.getRange(1,1,maxR,maxC).getValues(),f5=sh.getRange(5,1,1,maxC).getFormulas()[0];
+  return{sh:sh,vals:vals,model:{v:function(r,c){var x=vals[r-1]&&vals[r-1][c-1];return x==null?"":x},f5:f5,row2:vals[1],maxRow:maxR,firstRow:5}}}
+function push_(changes,month){
+  var res=UrlFetchApp.fetch(SUPABASE_URL+"/rest/v1/rpc/sheet_import",{method:"post",contentType:"application/json",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},payload:JSON.stringify({p_token:TOKEN,p_month:month,p_changes:changes}),muteHttpExceptions:true});
+  var code=res.getResponseCode(),txt=res.getContentText();
+  if(code!==200){console.error("sheet_import "+code+": "+txt.slice(0,300));return{ok:false,error:code}}
+  try{return JSON.parse(txt)}catch(e){return{ok:false,error:"parse"}}}
+function say_(msg,ui){console.log(msg);if(ui)try{SpreadsheetApp.getActive().toast(msg,"مزامنة",8)}catch(e){}}
+/* أول استيراد: بيوريك الفرق بين الشيت والموقع وتقرر تبعته للموقع ولا الموقع يكتب فوق الشيت */
+function importAll(){
+  var ui=SpreadsheetApp.getUi(),P=PropertiesService.getScriptProperties(),exp=fetchExp_(P.getProperty("MONTH")||"");
+  if(exp.err){ui.alert("فشل الاتصال بالموقع ("+exp.err+")");return}
+  var sd=readSheet_(),prev=[];try{prev=JSON.parse(P.getProperty("MANAGED")||"[]")}catch(e){}
+  var ip=importPlan(sd.model,exp,syncPlan(sd.model,exp,prev),null);
+  if(!ip.count&&!ip.rej.length){ui.alert("الشيت مطابق للموقع، مفيش حاجة تتبعت.");sync_(true,"skip");return}
+  var msg="في الشيت "+ip.count+" تغيير مختلف عن الموقع ("+ip.changes.events.length+" حدث جديد، "+ip.changes.att.length+" حضور/جودة، "+ip.changes.x.length+" درجة).\n\nYES = ابعتهم للموقع.\nNO = الموقع يكتب بياناته فوق الشيت.";
+  if(ip.rej.length)msg+="\n\nمش هيتبعت ("+ip.rej.length+"): "+ip.rej.slice(0,6).map(function(x){return x.what+" ("+x.why+")"}).join("، ");
+  var a=ui.alert("استيراد من الشيت للموقع",msg,ui.ButtonSet.YES_NO);
+  sync_(true,a===ui.Button.YES?"import":"skip")}
+function sync_(force,mode){
+  var lock=LockService.getScriptLock();if(!lock.tryLock(25000))return;
   try{
-    var P=PropertiesService.getScriptProperties(),month=P.getProperty("MONTH")||"";
-    var res=UrlFetchApp.fetch(SUPABASE_URL+"/rest/v1/rpc/sheet_export",{method:"post",contentType:"application/json",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},payload:JSON.stringify({p_token:TOKEN,p_month:month||null}),muteHttpExceptions:true});
-    if(res.getResponseCode()!==200){console.error("sheet_export "+res.getResponseCode()+": "+res.getContentText().slice(0,300));if(force)SpreadsheetApp.getActive().toast("فشل الاتصال بالموقع ("+res.getResponseCode()+")","مزامنة");return}
-    var exp=JSON.parse(res.getContentText());
-    if(!force&&P.getProperty("VER")===exp.version)return;
-    var sh=SpreadsheetApp.getActive().getSheetByName(SHEET_NAME)||SpreadsheetApp.getActiveSheet();
-    var maxR=Math.min(sh.getLastRow(),400),maxC=sh.getLastColumn();
-    var vals=sh.getRange(1,1,maxR,maxC).getValues(),f5=sh.getRange(5,1,1,maxC).getFormulas()[0];
-    var model={v:function(r,c){var x=vals[r-1]&&vals[r-1][c-1];return x==null?"":x},f5:f5,row2:vals[1],maxRow:maxR,firstRow:5};
-    var prev=[];try{prev=JSON.parse(P.getProperty("MANAGED")||"[]")}catch(e){}
-    var plan=syncPlan(model,exp,prev);
-    plan.writes.forEach(function(o){sh.getRange(o.r,o.c).setValue(o.v)});
-    P.setProperty("VER",exp.version);P.setProperty("MANAGED",JSON.stringify(plan.managed));
-    var msg="اتحدّث "+plan.writes.length+" خانة (شهر "+exp.month+")";
-    if(plan.log.unmatched.length)msg+=" · أسماء مش لاقيها: "+plan.log.unmatched.join("، ");
-    if(plan.log.noSpace.length)msg+=" · مفيش مكان لـ: "+plan.log.noSpace.join("، ");
-    console.log(msg);if(force)SpreadsheetApp.getActive().toast(msg,"مزامنة",8);
-  }finally{lock.releaseLock()}
-}
+    var P=PropertiesService.getScriptProperties(),month=P.getProperty("MONTH")||"",ui=force||mode==="edit",notes=[],bad=[];
+    var exp=fetchExp_(month);if(exp.err){if(ui)say_("فشل الاتصال بالموقع ("+exp.err+")",true);return}
+    var sd=readSheet_(),prev=[];try{prev=JSON.parse(P.getProperty("MANAGED")||"[]")}catch(e){}
+    var snap=loadSnap(),sp=syncPlan(sd.model,exp,prev);
+    if(snap||mode==="import"){
+      var ip=importPlan(sd.model,exp,sp,mode==="import"?null:snap);bad=bad.concat(ip.rej);
+      if(ip.count){
+        var pr=push_(ip.changes,exp.month);
+        if(!pr.ok){say_("فشل إرسال تعديلات الشيت للموقع ("+pr.error+") — هيحاول تاني",ui);return}
+        bad=bad.concat(pr.rejected||[]);notes.push("اتبعت للموقع "+pr.applied+" تغيير");
+        exp=fetchExp_(month);if(exp.err)return;
+        sd=readSheet_();sp=syncPlan(sd.model,exp,prev)}}
+    sp.writes.forEach(function(o){sd.sh.getRange(o.r,o.c).setValue(o.v);if(sd.vals[o.r-1])sd.vals[o.r-1][o.c-1]=o.v});
+    P.setProperty("VER",exp.version);P.setProperty("MANAGED",JSON.stringify(sp.managed));saveSnap(snapOf(sd.model,exp,sp));
+    notes.push("اتحدّث "+sp.writes.length+" خانة (شهر "+exp.month+")");
+    if(sp.log.unmatched.length)notes.push("أسماء مش لاقيها في الشيت: "+sp.log.unmatched.join("، "));
+    if(sp.log.noSpace.length)notes.push("مفيش مكان لـ: "+sp.log.noSpace.join("، "));
+    if(bad.length)notes.push("متجاهَل ("+bad.length+"): "+bad.slice(0,5).map(function(x){return x.what+" ["+x.why+"]"}).join("، "));
+    var msg=notes.join(" · ");
+    if(force||(mode==="edit"&&(bad.length||notes.length>1)))say_(msg,true);else console.log(msg)
+  }finally{lock.releaseLock()}}
 </script>
 </body>
 </html>
