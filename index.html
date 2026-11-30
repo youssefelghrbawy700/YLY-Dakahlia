@@ -385,9 +385,9 @@ function memberView(m,own){
   const rk=rankIn(m),pos=denseRank(rk)[rk.findIndex(x=>x.id===m.id)],has=months(m).length>0;
   const w=own?myWarn:(isAdm()?D.warn.filter(x=>x.member_id===m.id).length:null);
   const head=`<div class="card"><div class="row">${own?(m.avatar_url?`<div class="avw" style="margin:0;cursor:pointer" title="طلب تغيير الصورة" onclick="chgOpen()">${avatar(m,1)}</div>`:`<label class="avw" style="margin:0" title="رفع الصورة">${avatar(m,1)}<input type="file" accept="image/*" hidden onchange="upAvatar(this.files[0])"></label>`):avatar(m,1)}<div style="flex:1"><b style="font-size:18px">${esc(nm(m.name))}</b>${axBadge(m,1)}<div class="mu">${esc(m.role||"عضو")} · لجنة ${esc(m.committee)}</div></div>${has?gpill(m)+trend(delta(m)):""}</div><div class="row" style="margin-top:10px">${own?`<button class="g" onclick="chgOpen()">✏️ تعديل بياناتي</button>`:""}<button class="g" onclick="exportPDF('${m.id}')">📄 تصدير PDF</button></div></div>`;
-  if(!has)return(own&&!m.avatar_url?avatarBanner():"")+head+(own?qrCard():"")+(w!=null?`<div class="card"><div class="mu">الإنذارات المستلمة</div><div class="big" style="color:${w?"var(--bad)":"var(--ok)"}">${w}</div></div>`:"")+`<div class="card"><p style="margin:0">لم يتم إعلان أي تقييم بعد. هيظهر هنا أول ما الإدارة تعلن نتيجة الشهر.</p></div>`;
+  if(!has)return(own&&!m.avatar_url?avatarBanner():"")+head+(own?ckMemberCard():"")+(own?qrCard():"")+(w!=null?`<div class="card"><div class="mu">الإنذارات المستلمة</div><div class="big" style="color:${w?"var(--bad)":"var(--ok)"}">${w}</div></div>`:"")+`<div class="card"><p style="margin:0">لم يتم إعلان أي تقييم بعد. هيظهر هنا أول ما الإدارة تعلن نتيجة الشهر.</p></div>`;
   if(own&&pos>0&&pos<=3&&rk.length>3&&!S.conf){S.conf=1;setTimeout(confetti,500)}
-  return(own&&!m.avatar_url?avatarBanner():"")+head+badgesHtml(m,pos,rk.length)+`${(()=>{const pc=score(m)/maxS(m.committee);return`<div class="card"><div class="row" style="flex-wrap:nowrap;gap:16px">${ringSvg(pc,Math.round(pc*100)+"%")}<div style="flex:1;min-width:0"><div class="mu">تقييمك الحالي</div><div class="big">${score(m)}<span class="mu">/${maxS(m.committee)}</span></div><div class="mu">الترتيب ${pos} من ${rk.length} في اللجنة</div></div>${w!=null?`<div style="text-align:center"><div class="mu">الإنذارات</div><div class="big" style="color:${w?"var(--bad)":"var(--ok)"}">${w}</div></div>`:""}</div></div>`})()}
+  return(own&&!m.avatar_url?avatarBanner():"")+head+(own?ckMemberCard():"")+badgesHtml(m,pos,rk.length)+`${(()=>{const pc=score(m)/maxS(m.committee);return`<div class="card"><div class="row" style="flex-wrap:nowrap;gap:16px">${ringSvg(pc,Math.round(pc*100)+"%")}<div style="flex:1;min-width:0"><div class="mu">تقييمك الحالي</div><div class="big">${score(m)}<span class="mu">/${maxS(m.committee)}</span></div><div class="mu">الترتيب ${pos} من ${rk.length} في اللجنة</div></div>${w!=null?`<div style="text-align:center"><div class="mu">الإنذارات</div><div class="big" style="color:${w?"var(--bad)":"var(--ok)"}">${w}</div></div>`:""}</div></div>`})()}
   ${own?qrCard():""}<div class="card" style="margin-top:12px"><b>تطور أدائك عبر الشهور</b>${chart(m)}${monthsCmp(m)}</div>
   <div class="card"><b>تفاصيل آخر شهر (${ml(last(m))})</b>${breakdown(m)}</div>
   <div class="card"><b>🏆 ترتيب اللجنة</b>${rk.filter(x=>months(x).length).map((x,i)=>`<div class="lb ${x.id===m.id?"me":""}"><span>${denseRank(rk.filter(y=>months(y).length))[i]}</span><span style="flex:1">${esc(nm(x.name))}</span>${gpill(x)}<b>${score(x)}</b></div>`).join("")}</div>`;
@@ -472,7 +472,7 @@ async function load(){
   if(a.error||b.error){S.msg=(a.error||b.error).message;D.members=[];loaded=true;return}
   const by={};a.data.forEach(m=>{m.rec={};m.meta={};by[m.id]=m});
   b.data.forEach(r=>{const m=by[r.member_id];if(m){m.rec[r.month]=r.data;m.meta[r.month]={by:r.by_member,at:r.updated_at}}});
-  D.members=a.data;D.warn=w.data||[];D.ann=(n.data||[]).map(x=>x.month);D.signups=su.data||[];D.follows=fo.data||[];D.board=bd.data||[];await chgLoad();{const al=await sb.from("event_albums").select("*").order("event_date",{ascending:false}),ap=await sb.from("event_photos").select("*").order("created_at");D.albums=al.data||[];D.albPhotos=ap.data||[];D.albUrl={};D.albUrlReady=false}await loadEv();
+  D.members=a.data;D.warn=w.data||[];D.ann=(n.data||[]).map(x=>x.month);D.signups=su.data||[];D.follows=fo.data||[];D.board=bd.data||[];await chgLoad();await ckLoad();{const al=await sb.from("event_albums").select("*").order("event_date",{ascending:false}),ap=await sb.from("event_photos").select("*").order("created_at");D.albums=al.data||[];D.albPhotos=ap.data||[];D.albUrl={};D.albUrlReady=false}await loadEv();
   me=D.members.find(m=>m.user_id===session.user.id)||null;document.documentElement.classList.toggle("nosel",!(me&&me.is_admin&&localStorage.getItem("selText")==="1"));if(isAdm()&&S.tab==="trash"){const tq=await sb.from("trash").select("*").order("deleted_at",{ascending:false});D.trash=tq.data||[];D.trashLoaded=true}
 if(isAdm()){const bq=await sb.from("member_birthdays").select("member_id,birth_date");D.bdays={};(bq.data||[]).forEach(x=>D.bdays[x.member_id]=x.birth_date)}
 setTimeout(evReconcile,0);if(isAdm())setTimeout(()=>{try{sb.rpc("backup_if_due").then(()=>{},()=>{})}catch(e){}},2000);setTimeout(()=>loadNt().then(()=>render()),0);loadCfg().then(()=>{RECB=false;evReconcile()});
@@ -813,6 +813,198 @@ async function chgDecide(id,ok){
   const r=await sb.rpc("decide_change",{p_id:id,p_approve:ok,p_note:note||null});
   if(r.error)return alert(r.error.message);
   await load();render()}
+
+/* ---------- حضور الأونلاين (سيشن / اجتماع): كود متغيّر + استيراد تقرير Zoom / Meet / Teams ---------- */
+let CKT=null;
+let CK_SIG="";
+const ckSig=L=>JSON.stringify((L||[]).map(c=>[c.event_id,c.present,c.until]));
+async function ckLoad(){if(!me){D.ck=[];return}const r=await sb.rpc("open_checkins");D.ck=r.error?[]:(r.data||[]);CK_SIG=ckSig(D.ck)}
+/* فحص خفيف كل 10 ثواني: لما المسؤول يفتح/يقفل الحضور الكارت يظهر/يختفي عند العضو من غير ما الموقع يحمّل كل حاجة */
+async function ckPoll(){
+  if(document.hidden||!me||!loaded)return;
+  const r=await sb.rpc("open_checkins");if(r.error)return;
+  const L=r.data||[],sg=ckSig(L);if(sg===CK_SIG)return;
+  CK_SIG=sg;D.ck=L;
+  if(S.modal||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||""))return;
+  render()}
+setInterval(ckPoll,10000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)ckPoll()});
+const ckLeft=u=>{const m=Math.max(0,Math.round((new Date(u)-Date.now())/6e4));return m<1?"أقل من دقيقة":"بعد "+m+" دقيقة"};
+/* كارت العضو: "الحضور مفتوح" + خانة الكود */
+function ckMemberCard(){
+  const L=D.ck||[];if(!L.length)return"";
+  return L.map(c=>`<div class="card" style="border-color:var(--ok)"><div class="row" style="align-items:center;flex-wrap:nowrap"><span style="font-size:26px">🟢</span><div style="flex:1;min-width:0"><b>الحضور مفتوح: ${esc(c.title)}</b><div class="mu" style="font-size:12px">${esc(KN[c.kind]||c.kind)} · ${fmtD(c.d)} · بيقفل ${ckLeft(c.until)}</div></div></div>
+  ${c.present?'<div style="margin-top:8px;color:var(--ok)"><b>✅ حضورك متسجّل</b></div>':`<div class="row" style="margin-top:8px;gap:8px"><input id="ck_${c.event_id}" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="كود الحضور" style="max-width:150px;font-size:20px;text-align:center;letter-spacing:4px" onkeydown="if(event.key==='Enter')ckSend('${c.event_id}')"><button onclick="ckSend('${c.event_id}')">✋ حضّرني</button></div><p class="err" id="ckm_${c.event_id}"></p>`}</div>`).join("")}
+async function ckSend(eid){
+  const i=$("#ck_"+eid),m=$("#ckm_"+eid),code=(i&&i.value||"").replace(/\D/g,"");
+  if(code.length!==4){if(m)m.textContent="اكتب الكود (4 أرقام)";return}
+  const r=await sb.rpc("online_checkin",{p_event:eid,p_code:code});
+  if(r.error){if(m)m.textContent=r.error.message;return}
+  const d=r.data||{};
+  if(!d.ok){const msg={code:"الكود غلط أو اتغيّر (بيتغيّر كل دقيقة)، اكتب الكود اللي على الشاشة دلوقتي",closed:"الحضور اتقفل",notyours:"الحدث ده مش بتاع لجنتك",throttle:"حاولت كتير، استنى كام دقيقة وجرّب"}[d.error]||"تعذر التسجيل";
+    if(m)m.textContent=msg;if(d.error==="closed"){await ckLoad();render()}return}
+  toast(d.result==="already"?"حضورك متسجّل من قبل ✓":"اتسجّل حضورك ✓","ok");await load();render()}
+/* شاشة المسؤول: الكود الكبير */
+async function ckHostOpen(eid){S.modal={t:"ckhost",eid};S.ckh={};render();await ckFetch();render();if(S.ckh.open)ckStartTimer()}
+function ckHostClose(){S.modal=null;clearInterval(CKT);CKT=null;render();loadEv().then(()=>render()).catch(()=>{})}
+async function ckFetch(){
+  const t=S.modal;if(!t||t.t!=="ckhost")return;
+  const r=await sb.rpc("checkin_status",{p_event:t.eid}),was=!!(S.ckh&&S.ckh.open);
+  if(r.error){S.ckh=Object.assign(S.ckh||{},{err:r.error.message});return}
+  const d=r.data||{};S.ckh=Object.assign(S.ckh||{},{open:!!d.open,code:d.code,present:d.present||0,total:d.total||0,err:"",endsAt:Date.now()+(d.secs_left||0)*1000});
+  if(was&&!S.ckh.open)render();else ckPaint()}
+function ckPaint(){const h=S.ckh||{},a=$("#ckcode"),b=$("#ckleft"),c=$("#ckcnt");
+  if(a&&h.code)a.textContent=h.code;if(c)c.textContent="حضّر "+(h.present||0)+" من "+(h.total||0);
+  if(b)b.textContent="بيتغيّر بعد "+Math.max(0,Math.ceil(((h.endsAt||0)-Date.now())/1000))+" ثانية"}
+function ckStartTimer(){clearInterval(CKT);let n=0;
+  CKT=setInterval(()=>{if(!S.modal||S.modal.t!=="ckhost"||!S.ckh||!S.ckh.open){clearInterval(CKT);CKT=null;return}
+    n++;ckPaint();if(Math.ceil(((S.ckh.endsAt||0)-Date.now())/1000)<=0||n%8===0)ckFetch()},1000)}
+async function ckOpen(){const t=S.modal,m=+($("#ckmin")||{}).value||60;
+  const r=await sb.rpc("checkin_open",{p_event:t.eid,p_minutes:m});
+  if(r.error){S.ckh=Object.assign(S.ckh||{},{err:r.error.message});render();return}
+  await ckFetch();render();ckStartTimer()}
+async function ckClose(){
+  if(!confirm("تقفل الحضور؟ الأعضاء مش هيقدروا يحضّروا نفسهم بعد كده."))return;
+  const r=await sb.rpc("checkin_close",{p_event:S.modal.eid});
+  if(r.error){S.ckh=Object.assign(S.ckh||{},{err:r.error.message});render();return}
+  S.ckh=Object.assign(S.ckh||{},{open:false});clearInterval(CKT);CKT=null;render()}
+function ckCopy(){const e=D.ev.find(x=>x.id===(S.modal||{}).eid),h=S.ckh||{};
+  const t="🟢 حضور "+(e?e.title:"")+"\nادخل الموقع ← صفحتك ← اكتب كود الحضور: "+(h.code||"")+"\n(الكود بيتغيّر كل دقيقة)";
+  try{navigator.clipboard.writeText(t);toast("اتنسخت الرسالة ✓","ok")}catch(x){prompt("انسخ الرسالة:",t)}}
+function ckHostHtml(){
+  const t=S.modal,e=D.ev.find(x=>x.id===t.eid),h=S.ckh||{};
+  return`<div class="ov" onclick="if(event.target===this)ckHostClose()"><div class="card" style="text-align:center;max-width:460px"><div class="row" style="justify-content:space-between"><b style="font-size:17px">🟢 حضور أونلاين</b><button class="g ico" onclick="ckHostClose()">✕</button></div>
+  <div class="mu">${esc(e?e.title:"")}</div>
+  ${h.open?`<div class="mu" style="margin-top:12px">كود الحضور الحالي</div><div id="ckcode" style="font-size:64px;font-weight:800;letter-spacing:10px;margin:6px 0;direction:ltr">${esc(h.code||"····")}</div><div class="mu" id="ckleft"></div>
+   <div class="row" style="justify-content:center;margin:12px 0"><span class="pill up" id="ckcnt">حضّر ${h.present||0} من ${h.total||0}</span></div>
+   <p class="mu" style="font-size:13px;margin:0 0 10px">قول الكود في الميتنج أو حطه في الشات. العضو يفتح الموقع ← صفحته ← يكتب الكود ويدوس "حضّرني". الكود بيشتغل في نفس الدقيقة بس، فمينفعش يتبعت للي مش حاضر.</p>
+   <div class="row" style="justify-content:center"><button class="g" onclick="ckCopy()">📋 انسخ رسالة للجروب</button><button class="d" onclick="ckClose()">إغلاق الحضور</button></div>`
+  :`<p class="mu" style="margin:12px 0">افتح الحضور لمدة محدّدة وهيظهر للأعضاء في صفحتهم أول ما يفتحوا الموقع.</p><label>مدة فتح الحضور</label><select id="ckmin"><option value="30">30 دقيقة</option><option value="60" selected>ساعة</option><option value="90">ساعة ونص</option><option value="120">ساعتين</option><option value="180">3 ساعات</option></select><button style="margin-top:10px;width:100%" onclick="ckOpen()">🟢 فتح الحضور</button>`}
+  ${h.err?`<p class="err">${esc(h.err)}</p>`:""}</div></div>`}
+
+/* ---------- استيراد تقرير الحضور (Zoom / Meet / Teams / قايمة أسماء) ---------- */
+const rpMapGet=()=>{try{return JSON.parse(localStorage.getItem("rpMap")||"{}")}catch(e){return{}}};
+const rpMapSet=(k,id)=>{try{const m=rpMapGet();m[k]=id;localStorage.setItem("rpMap",JSON.stringify(m))}catch(e){}};
+function rpDec(buf){const u=new Uint8Array(buf);if(u[0]===0xFF&&u[1]===0xFE)return new TextDecoder("utf-16le").decode(buf);if(u[0]===0xFE&&u[1]===0xFF)return new TextDecoder("utf-16be").decode(buf);return new TextDecoder("utf-8").decode(buf)}
+function rpRows(txt){
+  txt=String(txt).replace(/^\uFEFF/,"");
+  const lines=txt.split(/\r?\n/).filter(l=>l.trim()),head=lines.slice(0,30),cnt=d=>head.reduce((a,l)=>a+l.split(d).length-1,0),tab=cnt("\t"),com=cnt(","),sem=cnt(";");
+  if(tab>0&&tab>=com&&tab>=sem)return lines.map(l=>l.split("\t").map(x=>x.trim().replace(/^"(.*)"$/,"$1")));
+  return csvParse(txt)}
+const RP_NAME=/^(?:\d+\.\s*)?(?:name(?: \(original name\))?|full ?name|display ?name|user ?name|participants?|attendee|الاسم(?: الكامل)?|اسم(?: المشارك| الحاضر)?|المشارك|المشاركين)$/i,RP_WEAK=/^(?:\d+\.\s*)?(?:participants?|attendee|المشارك|المشاركين)$/i;
+function rpHeader(rows){
+  for(const weak of[false,true])for(let i=0;i<rows.length;i++){const r=rows[i].map(c=>String(c==null?"":c).trim().toLowerCase());
+    if(r.filter(Boolean).length<2)continue;
+    const ni=r.findIndex(c=>RP_NAME.test(c)&&(weak||!RP_WEAK.test(c))),fi=weak?-1:r.findIndex(c=>/^(first ?name|الاسم الأول)$/.test(c));
+    if(ni>=0||fi>=0)return{i,r,ni,fi,li:r.findIndex(c=>/^(last ?name|اسم العائلة|الاسم الأخير)$/.test(c))}}
+  return null}
+function rpNum(n,h){h=String(h||"");if(/sec|ثاني/.test(h))return n/60;if(/hour|ساع/.test(h))return n*60;if(n>0&&n<1&&!/min|دقيق/.test(h))return n*1440;return n}
+function rpDur(v,hdr){
+  if(v==null||v==="")return null;if(typeof v==="number")return rpNum(v,hdr);
+  const s=String(v).trim().toLowerCase();if(!s)return null;
+  const t=s.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);if(t)return t[3]!=null?(+t[1])*60+(+t[2])+(+t[3])/60:(+t[1])*60+(+t[2]);
+  const h=s.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours|س|ساعة|ساعات)(?![a-z])/),mi=s.match(/(\d+(?:\.\d+)?)\s*(?:m|min|mins|minute|minutes|د|دقيقة|دقائق)(?![a-z])/),se=s.match(/(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds|ث|ثانية|ثواني)(?![a-z])/);
+  if(h||mi||se)return(h?+h[1]*60:0)+(mi?+mi[1]:0)+(se?+se[1]/60:0);
+  if(/^\d+(\.\d+)?$/.test(s))return rpNum(+s,hdr);return null}
+function rpNames(raw){
+  let s=String(raw==null?"":raw).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,"").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,"").trim();
+  s=s.replace(/\s*[-–|]\s*(?:iphone|ipad|android|mobile|phone|zoom|guest)\b.*$/i,"");
+  const bad=/^(host|co-?host|guest|you|me|organizer|presenter|unverified|iphone|ipad|android|mobile|phone|zoom|مضيف|انت|أنت)$/i,v=[],m=s.match(/^(.*?)\s*\((.+?)\)\s*$/);
+  if(m){const a=m[1].trim(),b=m[2].trim();if(a&&!bad.test(a))v.push(a);if(b&&!bad.test(b))v.push(b)}else if(s&&!bad.test(s))v.push(s);
+  return v.map(x=>x.replace(/\s+/g," ").trim()).filter(x=>flX(x).length>=2)}
+function rpParse(rows){
+  const H=rpHeader(rows),out=new Map();let fmt="قايمة أسماء";
+  const add=(vars,email,mins)=>{if(!vars.length)return;const k=flX(vars[0]);if(!k)return;let o=out.get(k);if(!o){o={name:vars[0],variants:[],email:"",mins:null};out.set(k,o)}
+    vars.forEach(v=>{if(!o.variants.includes(v))o.variants.push(v)});if(!o.email&&email)o.email=email;if(mins!=null)o.mins=(o.mins||0)+mins};
+  if(H){const r=H.r,col=re=>r.findIndex(c=>re.test(c)),di=col(/duration|in-meeting|المدة|مدة|دقائق|minutes/),ji=col(/join|joined|دخول|انضم/),li=col(/leav|exit|left|خروج|غادر/),ei=col(/e-?mail|البريد|upn/),j=r.join("|");
+    fmt=/user email|guest/.test(j)?"Zoom":/in-meeting duration|first join/.test(j)?"Teams":(H.fi>=0||/time joined/.test(j))?"Meet":"تقرير";
+    for(let i=H.i+1;i<rows.length;i++){const x=rows[i],ne=x.filter(c=>String(c).trim()!=="");
+      if(ne.length===1&&/^\d+\.\s*\D/.test(String(ne[0]).trim()))break;
+      const raw=H.ni>=0?x[H.ni]:[x[H.fi],H.li>=0?x[H.li]:""].filter(Boolean).join(" "),nv=rpNames(raw);if(!nv.length)continue;
+      let mins=di>=0?rpDur(x[di],r[di]):null;
+      if(mins==null&&ji>=0&&li>=0){const a=Date.parse(x[ji]),b=Date.parse(x[li]);if(!isNaN(a)&&!isNaN(b)&&b>=a)mins=(b-a)/6e4}
+      add(nv,ei>=0?String(x[ei]||"").trim():"",mins)}}
+  else rows.forEach(x=>{const c=x.map(z=>String(z==null?"":z).trim()).filter(Boolean);if(!c.length)return;let nc=c[0],mins=null;
+    const mt=nc.match(/^(.*[^\d\s])\s+(\d+(?:[.:]\d+){0,2}\s*(?:min|mins|minutes|m|hr|hrs|h|د|دقيقة|دقائق|س|ساعة|ساعات)?)\s*$/i);
+    if(mt){const d=rpDur(mt[2],"");if(d!=null){nc=mt[1];mins=d}}
+    for(let j=1;j<c.length&&mins==null;j++)mins=rpDur(c[j],"");add(rpNames(nc),"",mins)});
+  const people=[...out.values()];return{people,hasDur:people.some(p=>p.mins!=null),fmt}}
+function rpFuzzy(n,pool){const k=flTwo(n);if(k.length<5)return[];const t=Math.max(1,Math.floor(k.length*.2));return pool.map(x=>({x,d:flLev(k,flTwo(x.name))})).filter(o=>o.d<=t).sort((a,b)=>a.d-b.d).slice(0,5).map(o=>o.x)}
+function rpMatch(people,e){
+  const pool=evMems(e),ids=new Set(pool.map(m=>m.id)),map=rpMapGet(),byMail=new Map(pool.filter(m=>m.email).map(m=>[String(m.email).toLowerCase(),m])),ok=[],amb=[],un=[];
+  const uniq=a=>a.filter((x,i)=>a.findIndex(y=>y.id===x.id)===i);
+  people.forEach(p=>{
+    const al=map[flX(p.name)];if(al&&ids.has(al)){ok.push({p,mem:al,how:"محفوظ"});return}
+    const em=p.email&&byMail.get(p.email.toLowerCase());if(em){ok.push({p,mem:em.id,how:"إيميل"});return}
+    let h=uniq([].concat(...p.variants.map(v=>flFind(v).filter(x=>ids.has(x.id)))));
+    if(h.length===1){ok.push({p,mem:h[0].id,how:"اسم"});return}
+    if(h.length>1){amb.push({p,cands:h.map(x=>x.id),pick:""});return}
+    let c=uniq([].concat(...p.variants.map(v=>rpFuzzy(v,pool))));
+    if(!c.length&&p.variants.every(v=>flKey(v).split(/\s+/).length===1)){const t=flX(p.variants[0]);c=pool.filter(x=>flX(flKey(x.name).split(/\s+/)[0])===t).slice(0,8)}
+    if(c.length){amb.push({p,cands:c.map(x=>x.id),pick:"",fuzzy:1});return}
+    un.push({p,pick:"",out:p.variants.some(v=>flFind(v).length>0)})});
+  return{ok,amb,un}}
+function rpFinal(R){
+  const M=new Map(),add=(id,p)=>{const o=M.get(id)||{mins:0,has:false,names:[]};if(p.mins!=null){o.mins+=p.mins;o.has=true}o.names.push(p.name);M.set(id,o)};
+  R.res.ok.forEach(x=>add(x.mem,x.p));R.res.amb.forEach(a=>{if(a.pick)add(a.pick,a.p)});R.res.un.forEach(u=>{if(u.pick)add(u.pick,u.p)});return M}
+const rpThr=R=>{if(!R.hasDur||R.thr==="any")return 0;return Math.round((+R.thr||50)/100*(R.max||0)*10)/10};
+/* بيحسب هيتعمل إيه لكل عضو: present / absent / null (سيبه زي ما هو) */
+function rpPlan(R,e){
+  const F=rpFinal(R),thr=rpThr(R),AM=evAM(),pool=evMems(e),rows=[],sum={pass:0,low:0,already:0,keepEx:0,abs:0};
+  F.forEach((o,id)=>{const cur=(AM[e.id+"|"+id]||{}).status,pass=!o.has||o.mins>=thr;
+    if(pass){if(cur==="present")sum.already++;else if(cur==="ex_ok"||cur==="ex_no")sum.keepEx++;else{sum.pass++;rows.push({id,st:"present"})}}
+    else{sum.low++;if(R.absent&&!cur){sum.abs++;rows.push({id,st:"absent"})}}});
+  if(R.absent)pool.forEach(m=>{if(F.has(m.id))return;if(AM[e.id+"|"+m.id])return;sum.abs++;rows.push({id:m.id,st:"absent"})});
+  return{F,thr,rows,sum}}
+function rpOpen(eid){S.rp={eid,res:null,thr:"50",absent:false};S.modal={t:"rpimp"};render()}
+function rpLoad(rows){
+  const R=S.rp,e=D.ev.find(x=>x.id===R.eid),P=rpParse(rows);
+  if(!P.people.length){R.err="مفيش أسماء في الملف أو الشكل مش مفهوم";R.res=null;render();return}
+  R.err="";R.fmt=P.fmt;R.hasDur=P.hasDur;R.max=Math.max(0,...P.people.map(p=>p.mins||0));R.total=P.people.length;R.res=rpMatch(P.people,e);render()}
+async function rpFile(file){
+  if(!file||!S.rp)return;const R=S.rp;R.err="";
+  try{let rows;
+    if(/\.xlsx$/i.test(file.name)){const sh=await xlsxSheets(await file.arrayBuffer());rows=(sh.find(s=>s.rows&&s.rows.length)||{rows:[]}).rows}
+    else rows=rpRows(rpDec(await file.arrayBuffer()));
+    rpLoad(rows)}catch(x){R.err="مقدرتش أقرا الملف";render()}}
+function rpPaste(){const t=($("#rptxt")||{}).value||"";if(!t.trim()||!S.rp)return;rpLoad(rpRows(t))}
+function rpPick(kind,i,v){const R=S.rp,a=R&&R.res&&(kind==="a"?R.res.amb:R.res.un)[i];if(!a)return;a.pick=v;render()}
+async function rpGo(){
+  const R=S.rp,e=R&&D.ev.find(x=>x.id===R.eid);if(!e||R.busy)return;
+  const pl=rpPlan(R,e);if(!pl.rows.length)return;R.busy=true;R.err="";render();
+  try{
+    const now=new Date().toISOString(),rows=pl.rows.map(x=>({event_id:e.id,member_id:x.id,status:x.st,q:null,l:null,by_member:me.id,updated_at:now}));
+    const old=new Map(D.att.filter(a=>a.event_id===e.id).map(a=>[a.member_id,a]));
+    rows.forEach(r=>{const o=old.get(r.member_id);if(o){r.q=o.q;r.l=o.l}});
+    for(let i=0;i<rows.length;i+=100){const r=await sb.from("attendance").upsert(rows.slice(i,i+100),{onConflict:"event_id,member_id"});if(r.error)throw r.error}
+    D.att=D.att.filter(a=>!(a.event_id===e.id&&rows.some(r=>r.member_id===a.member_id))).concat(rows);
+    R.res.amb.forEach(a=>{if(a.pick)rpMapSet(flX(a.p.name),a.pick)});R.res.un.forEach(u=>{if(u.pick)rpMapSet(flX(u.p.name),u.pick)});
+    rows.forEach(r=>evSyncSoon(r.member_id,evMo(e.d)));
+    R.busy=false;R.done={present:pl.sum.pass,absent:pl.sum.abs};render();toast("اتسجّل الحضور ✓","ok")
+  }catch(x){R.busy=false;R.err=x.message||String(x);render()}}
+function rpImpHtml(){
+  const R=S.rp||{},e=D.ev.find(x=>x.id===R.eid);if(!e)return"";
+  const pool=evMems(e),nOf=id=>{const x=D.members.find(z=>z.id===id)||{};return nm2(x.name||"?")+" · "+(x.committee||"")};
+  const sorted=[...pool].sort((a,b)=>nm2(a.name).localeCompare(nm2(b.name),"ar")),opts=(sel)=>sorted.map(x=>`<option value="${x.id}" ${sel===x.id?"selected":""}>${esc(nm2(x.name))} · ${esc(x.committee||"")}</option>`).join("");
+  const has=!!R.res,pl=has?rpPlan(R,e):null,open=has?R.res.amb.filter(a=>!a.pick).length:0,mn=m=>Math.round(m)+" د";
+  const rowsH=has?[...pl.F.entries()].sort((a,b)=>nOf(a[0]).localeCompare(nOf(b[0]),"ar")).map(([id,o])=>{const pass=!o.has||o.mins>=pl.thr,cur=((evAM())[e.id+"|"+id]||{}).status;
+    const tag=!pass?'<span class="pill dn" style="font-size:11px">أقل من الحد</span>':cur==="present"?'<span class="pill st" style="font-size:11px">متسجّل قبل كده</span>':(cur==="ex_ok"||cur==="ex_no")?'<span class="pill st" style="font-size:11px">معتذر (هيفضل)</span>':'<span class="pill up" style="font-size:11px">حضور</span>';
+    return`<div class="lb" style="padding:6px 10px"><div style="flex:1;min-width:0">${esc(nOf(id))}<div class="mu" style="font-size:11px">${esc(o.names.slice(0,2).join(" / "))}</div></div>${o.has?`<span class="mu" style="font-size:12px">${mn(o.mins)}</span>`:""}${tag}</div>`}).join(""):"";
+  return`<div class="ov"><div class="card" style="max-height:92vh;overflow:auto"><div class="row" style="justify-content:space-between"><b style="font-size:17px">⬆ استيراد تقرير الحضور</b><button class="g ico" onclick="S.modal=null;S.rp=null;render()">✕</button></div>
+  <div class="mu" style="margin:4px 0">${esc(e.title)} · ${fmtD(e.d)}</div>
+  <p class="mu" style="margin:6px 0;font-size:13px">ارفع تقرير المشاركين من <b>Zoom</b> (Reports ← Usage ← Participants، CSV) أو <b>Google Meet</b> (تقرير الحضور) أو <b>Teams</b> (Download attendance report)، أو الصق قايمة أسماء. بنطابق الأسماء بأعضاء الحدث وبتختار بنفسك لو في تشابه.</p>
+  <div class="row"><label class="btn" style="margin:0;color:#fff">📁 اختيار الملف<input type="file" hidden accept=".csv,.xlsx,.txt,.tsv,text/csv" onchange="const i=this;Promise.resolve(rpFile(i.files[0])).finally(()=>{i.value=''})"></label></div>
+  <label style="margin-top:8px">أو الصق قايمة الأسماء (اسم في كل سطر، ويفضّل معاه المدة)</label><textarea id="rptxt" rows="3" placeholder="أحمد محمد 45 دقيقة"></textarea><button class="g" style="margin-top:6px" onclick="rpPaste()">تحليل القايمة</button>
+  ${R.err?`<p class="err">${esc(R.err)}</p>`:""}
+  ${R.done?`<div class="card" style="margin:10px 0;padding:12px"><b>✓ تم</b><div class="mu">اتسجّل حضور ${R.done.present}${R.done.absent?` · غياب ${R.done.absent}`:""}</div></div>`:""}
+  ${has?`<div class="row" style="margin:10px 0"><span class="pill st">${esc(R.fmt)} · ${R.total} اسم</span><span class="pill up">هيتسجّل حضور ${pl.sum.pass}</span>${pl.sum.low?`<span class="pill dn">أقل من الحد ${pl.sum.low}</span>`:""}${pl.sum.keepEx?`<span class="pill st">معتذرين هيفضلوا ${pl.sum.keepEx}</span>`:""}${open?`<span class="pill st">محتاج اختيار ${open}</span>`:""}${R.res.un.length?`<span class="pill dn">مش لاقي ${R.res.un.length}</span>`:""}</div>
+  ${R.hasDur?`<label style="margin:0 0 6px">أقل مدة تتحسب حضور</label><select onchange="S.rp.thr=this.value;render()">${[["any","أي مدة"],["25","25% من مدة الاجتماع"],["50","50% من مدة الاجتماع"],["75","75% من مدة الاجتماع"]].map(([v,l])=>`<option value="${v}" ${R.thr===v?"selected":""}>${l}</option>`).join("")}</select><div class="mu" style="font-size:12px;margin:4px 0">مدة الاجتماع (أطول مشارك): ${mn(R.max||0)} · الحد: ${mn(pl.thr)}</div>`:'<div class="mu" style="font-size:12px;margin:4px 0">التقرير من غير مدة، فكل اللي فيه هيتسجّل حضور.</div>'}
+  <label style="display:flex;gap:6px;align-items:center;color:var(--tx);margin:8px 0"><input type="checkbox" style="width:auto" ${R.absent?"checked":""} onchange="S.rp.absent=this.checked;render()"> سجّل غياب للي مش في التقرير ولسه متسجّلوش (الاعتذارات بتفضل زي ما هي)</label>
+  <div style="max-height:30vh;overflow:auto;border:1px solid var(--bd);border-radius:12px;margin-top:8px">${rowsH||'<p class="mu" style="padding:10px;margin:0">مفيش حد متطابق لسه.</p>'}</div>
+  ${R.res.amb.length?`<div style="margin-top:10px;max-height:28vh;overflow:auto;border:1px solid var(--warn);border-radius:12px;padding:8px 10px"><b style="font-size:13px">أسماء متشابهة، اختار العضو الصح (اللي مش هتختاره مش هيتسجّل):</b>${R.res.amb.map((a,i)=>`<div style="margin-top:8px"><div style="font-size:13px"><b>${esc(a.p.name)}</b>${a.p.mins!=null?` <span class="mu">${mn(a.p.mins)}</span>`:""}${a.fuzzy?` <span class="pill st" style="font-size:10px">أقرب أسماء</span>`:""}</div><select onchange="rpPick('a',${i},this.value)"><option value="">— اختار —</option>${a.cands.map(id=>`<option value="${id}" ${a.pick===id?"selected":""}>${esc(nOf(id))}</option>`).join("")}</select></div>`).join("")}</div>`:""}
+  ${R.res.un.length?`<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--bad)">مش لاقي ${R.res.un.length} اسم (ضيوف أو أسماء مختلفة). اختار العضو لو تعرفه</summary><div style="max-height:26vh;overflow:auto;margin-top:6px">${R.res.un.map((u,i)=>`<div style="margin-top:8px"><div style="font-size:13px">${esc(u.p.name)}${u.p.mins!=null?` <span class="mu">${mn(u.p.mins)}</span>`:""}${u.out?` <span class="pill st" style="font-size:10px">موجود بس مش من أعضاء الحدث</span>`:""}</div><select onchange="rpPick('u',${i},this.value)"><option value="">— تجاهل —</option>${opts(u.pick)}</select></div>`).join("")}</div></details>`:""}
+  <p class="mu" style="font-size:12px;margin:8px 0 0">الموقع بيفتكر الأسماء اللي اخترتها هنا وبيطابقها لوحده المرة الجاية.</p>`:""}
+  <div class="row" style="margin-top:12px"><button ${has&&pl.rows.length&&!R.busy?"":"disabled"} onclick="rpGo()">${R.busy?"جاري الحفظ…":has?`حفظ (${pl.rows.length})`:"حفظ"}</button><button class="g" onclick="S.modal=null;S.rp=null;render()">${R.done?"إغلاق":"إلغاء"}</button></div></div></div>`}
 
 /* ---------- كروت ولوحات ---------- */
 const MSRT=[["name_asc","الاسم ↑"],["name_desc","الاسم ↓"],["score_desc","التقييم ↓"],["score_asc","التقييم ↑"],["committee","اللجنة"],["role","الدور"]];
@@ -1917,7 +2109,7 @@ function eventsView(){
   (S.evf&&canEv()?evFormHtml():"")+
   (L.map(e=>{const mem=canMark()?evMems(e):[],done=mem.filter(m=>AM[e.id+"|"+m.id]).length,open=S.evo===e.id&&canMark();
     return`<div class="card" style="padding:10px"><div class="row" style="flex-wrap:nowrap"><span style="font-size:22px">${EVI[e.kind]||"•"}</span><div style="flex:1;min-width:0"><b>${esc(e.title)}</b><div class="mu">${fmtD(e.d)} · ${esc(KN[e.kind]||e.kind)} · ${(e.committees||[]).length?e.committees.map(esc).join(" + "):"كل اللجان"}</div>${canMark()?`<div class="mu">اتسجّل ${done} من ${mem.length}</div>`:""}</div></div>
-    <div class="row" style="margin-top:6px">${canScan()?`<button onclick="scnOpen('${e.id}')">📷 مسح الحضور</button>`:""}${canMark()?`<button class="g" onclick="evOpen('${e.id}')">${open?"إغلاق":"تسجيل يدوي"}</button>`:""}${canEv()?`<button class="g" onclick="evForm('${e.id}')">تعديل</button>`:""}</div>${open?evPanel(e,mem,AM):""}</div>`}).join("")||'<p class="mu">مفيش أحداث في الشهر ده.</p>')}
+    <div class="row" style="margin-top:6px">${canScan()?`<button onclick="scnOpen('${e.id}')">📷 مسح الحضور</button>`:""}${canScan()&&(e.kind==="se"||e.kind==="mt")?`<button class="g" onclick="ckHostOpen('${e.id}')">🟢 حضور أونلاين</button>`:""}${canMark()&&(e.kind==="se"||e.kind==="mt")?`<button class="g" onclick="rpOpen('${e.id}')">⬆ استيراد تقرير</button>`:""}${canMark()?`<button class="g" onclick="evOpen('${e.id}')">${open?"إغلاق":"تسجيل يدوي"}</button>`:""}${canEv()?`<button class="g" onclick="evForm('${e.id}')">تعديل</button>`:""}</div>${open?evPanel(e,mem,AM):""}</div>`}).join("")||'<p class="mu">مفيش أحداث في الشهر ده.</p>')}
 
 /* ---------- QR (مولّد داخلي بدون مكتبات: ECC=M، إصدارات 1-3) ---------- */
 function qrMatrix(text){
@@ -2795,6 +2987,8 @@ function modal(){
   if(t.t==="flimp")return flImpHtml();
   if(t.t==="aximp")return axImpHtml();
   if(t.t==="myedit")return myEditHtml();
+  if(t.t==="ckhost")return ckHostHtml();
+  if(t.t==="rpimp")return rpImpHtml();
   if(t.t==="bdayadd"){const opts=[...D.members].sort((a,b)=>nm(a.name).localeCompare(nm(b.name),"ar")).map(m=>`<option value="${m.id}">${esc(nm(m.name))} · ${esc(m.committee||"")}</option>`).join("");return`<div class="ov" onclick="if(event.target===this)closeM()"><div class="card"><b>🎂 إضافة تاريخ ميلاد</b><label>العضو</label><select id="bdm">${opts}</select><label>تاريخ الميلاد</label><input id="bdd" type="date"><p class="err" id="mm"></p><div class="row"><button onclick="bdaySave()">حفظ</button><button class="g" onclick="closeM()">إلغاء</button></div></div></div>`}
    if(t.t==="bdayimp"){const r=S.bdImp;return`<div class="ov" onclick="if(event.target===this)closeM()"><div class="card"><b>⬆ استيراد أعياد الميلاد من Excel</b><p class="mu" style="margin:6px 0">لازم الملف يكون فيه عمود للاسم وعمود لتاريخ الميلاد (زي: الاسم، تاريخ الميلاد).</p><input type="file" accept=".xlsx,.csv" onchange="bdayImport(this.files[0])">${r?`<p style="margin:10px 0 4px"><b>${r.ok.length}</b> تاريخ جاهز للحفظ</p>${r.miss.length?`<p class="mu" style="font-size:12px">مش هيتحفظوا (${r.miss.length}): ${esc(r.miss.join("، "))}</p>`:""}`:""}<p class="err" id="mm"></p><div class="row"><button ${r&&r.ok.length?"":"disabled"} onclick="bdayImportSave()">حفظ</button><button class="g" onclick="S.bdImp=null;closeM()">إلغاء</button></div></div></div>`}
    if(t.t==="album"||t.t==="albadd"){const isNew=t.t==="album";const dr=JSON.parse(localStorage.getItem("albDraft")||"{}");const a=isNew?null:D.albums.find(x=>x.id===t.alb);return`<div class="ov" onclick="if(event.target===this)closeM()"><div class="card"><b>${isNew?"فعالية جديدة":"إضافة صور لـ "+esc(a?a.name:"")}</b>${isNew?`<label>اسم الفعالية</label><input id="an" value="${esc(dr.name||"")}" oninput="albDraftSave()"><label>التاريخ</label><input id="ad" type="date" value="${esc(dr.date||today())}" oninput="albDraftSave()">`:""}<label>الصور (تقدر تختار كذا صورة، بترفع بالحجم الأصلي)</label><input id="af" type="file" accept="image/*" multiple><label>أو لينكات درايف (صورة أو فولدر كامل، سطر لكل لينك)</label><textarea id="adl" rows="4" style="width:100%"></textarea><button type="button" class="g" style="margin-top:6px" onclick="albPickGo()">📂 عرض صور الفولدر واختيار منها</button>${albPickHtml()}<p class="mu" id="mm" style="margin:8px 0">${esc(ALBPEND.msg||"")}</p>${(ALBPEND.fail.length+(ALBPEND.dfail||[]).length)?`<button onclick="albRetry()">🔁 إعادة رفع اللي فشل (${ALBPEND.fail.length+(ALBPEND.dfail||[]).length})</button>`:""}<div class="row"><button onclick="${isNew?"albSave()":`albAddSave('${t.alb}')`}">رفع</button><button class="g" onclick="closeM()">إلغاء</button></div></div></div>`}
@@ -3652,7 +3846,7 @@ function render(){
   else if(isMgr())h=mgrView();
   else if(isBoardAcc())h=topbar()+tabBar([["bcom","📊 تقييمات لجنتي"],["me","حسابي"],["leaders","👥 مسؤولو اللجنة"]].concat(tkTab(),dTab(),evTab(),phTab(),ctTabs(),tecTab()))+(S.tab==="me"?memberView(me,true):S.tab==="leaders"?leadersView(me.committee):S.tab==="tasks"?tasksView():S.tab==="events"&&evOk()?eventsView():S.tab==="designs"&&canDesign()?designsView():S.tab==="photos"&&canDesign()?photosView():S.tab==="albums"&&canDesign()?albumsView():S.tab==="cards"&&ctOk()?cardsView():S.tab==="tec"&&isSMHead()?tecView():bcomView());
   else h=topbar()+tabBar([["me","حسابي"],["leaders","👥 مسؤولو اللجنة"]].concat(tkTab(),dTab(),evTab(),phTab(),ctTabs(),tecTab()))+(S.tab==="tec"&&isSMHead()?tecView():S.tab==="leaders"?leadersView(me.committee):S.tab==="tasks"?tasksView():S.tab==="events"&&evOk()?eventsView():S.tab==="designs"&&canDesign()?designsView():S.tab==="photos"&&canDesign()?photosView():S.tab==="albums"&&canDesign()?albumsView():S.tab==="cards"&&ctOk()?cardsView():memberView(me,true));
-  const ok=!!(S.modal&&me&&(isAdm()||(canDesign()&&["photo","album","albadd","albedit","albphoto"].includes(S.modal.t))||(isAdm()&&["bdayadd","bdayimp"].includes(S.modal.t))||(isMgr()&&["rec","view","hist"].includes(S.modal.t))||(S.modal.t==="warn"&&myWarnCom().length>0)||S.modal.t==="myedit"||(isBoardAcc()&&["view","hist"].includes(S.modal.t))));
+  const ok=!!(S.modal&&me&&(isAdm()||(canDesign()&&["photo","album","albadd","albedit","albphoto"].includes(S.modal.t))||(isAdm()&&["bdayadd","bdayimp"].includes(S.modal.t))||(isMgr()&&["rec","view","hist"].includes(S.modal.t))||(S.modal.t==="warn"&&myWarnCom().length>0)||S.modal.t==="myedit"||(canScan()&&["ckhost","rpimp"].includes(S.modal.t))||(isBoardAcc()&&["view","hist"].includes(S.modal.t))));
   const navH=navHtml(),key=[session?1:0,loaded?1:0,me?me.id:0,S.tab,S.recover?1:0,S.signup||""].join("|"),same=key===RKEY&&!S.hard;RKEY=key;S.hard=false;
   const app=$("#app"),mdl=$("#mdl"),y=window.scrollY,mc0=mdl.querySelector(".card"),my=mc0?mc0.scrollTop:0;
   if(same&&app.firstElementChild&&!app.querySelector(".sk")){try{morphInto(app,h)}catch(e){console.error(e);app.innerHTML=h}}
