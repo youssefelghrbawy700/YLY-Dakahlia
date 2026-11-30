@@ -1643,7 +1643,7 @@ function adminView(){
   const tabs=[["home","الرئيسية"],["members","الأعضاء"],["req","🆕 الطلبات"+(pend+chgN?` (${pend+chgN})`:"")],["committees","اللجان"],["evals","📊 التقييمات"],["dash","لوحة الشرف"],["announce","📢 الإعلان"],["seen","👁 الدخول"],["hr","✅ تسجيلات HR"],["hrmap","🔗 توزيع HR"],["events","📅 الأحداث"],["tasks","📝 التاسكات"],["axes","💚 لأهلنا"],["att","📋 سجل الحضور"],["security","🛡 الأمان"],["sheets","🔗 مزامنة الشيتات"],["board","🏛 البورد"],["photos","🖼 الصور"],["albums","📸 صور الفعاليات"],["birthdays","🎂 أعياد الميلاد"],["cards","📄 الكروت"],["trash","🗑 المحذوفات"],["designs","🎨 الديزاينات"]];
   const sc=D.members.map(score),avg=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):0;
   let sub="";
-  if(S.tab==="home")sub=homeView();
+  if(S.tab==="home")sub=ckMemberCard()+homeView();
   else if(S.tab==="members")sub=`<div class="row" style="margin-bottom:12px"><button onclick="S.modal={t:'mem'};render()">➕ عضو جديد</button><button class="g" onclick="S.modal={t:'imp'};render()">⬆ استيراد</button><button class="g" onclick="S.modal={t:'flimp'};S.flImp=null;render()">🔗 استيراد المتابعة</button><button class="g" onclick="backup()">⬇ Excel</button></div>`+(pend?`<div class="card" style="border-color:var(--warn)"><div class="row"><b style="flex:1">🆕 ${pend} طلب تسجيل جديد</b><button onclick="S.tab='req';render()">مراجعة</button></div></div>`:"")+`<div class="grid"><div class="card" style="cursor:pointer" onclick="S.mflt='all';S.mcf='all';S.mq='';render()"><div class="mu">إجمالي الأعضاء</div><div class="big">${D.members.length}</div></div><div class="card" style="cursor:pointer" onclick="navGo('dash')"><div class="mu">متوسط التقييم</div><div class="big">${avg}</div></div></div><div style="height:12px"></div>`+(()=>{const nb=D.members.filter(m=>m.role!=="Board"),bd=D.members.filter(m=>m.role==="Board"),cs=comms().filter(c=>nb.some(m=>m.committee===c)),cf=cs.includes(S.mcf)||S.mcf==="__b"?S.mcf:"all";return`<div class="tabs"><button class="${cf==="all"?"on":""}" onclick="S.mcf='all';render()">الكل (${nb.length})</button>${cs.map(c=>`<button class="${cf===c?"on":""}" onclick="S.mcf='${esc(c)}';render()">${esc(c)} (${nb.filter(m=>m.committee===c).length})</button>`).join("")}${bd.length?`<button class="${cf==="__b"?"on":""}" onclick="S.mcf='__b';render()">🏛 البورد (${bd.length})</button>`:""}</div><div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap"><input id="mq" placeholder="🔎 بحث بالاسم أو اللجنة أو الدور" value="${esc(S.mq||"")}" oninput="S.mq=this.value;$('#mlist').innerHTML=mlistHtml()" style="flex:1;min-width:160px"><select onchange="S.mflt=this.value;render()">${[["all","كل الأعضاء"],["need","محتاجين متابعة (أقل من 75% أو نازل)"],["warn","عندهم إنذارات"],["low","تقدير C أو أقل (آخر شهر)"],["noeval","مالهومش تقييم آخر شهر"]].map(([v,t])=>`<option value="${v}" ${(S.mflt||"all")===v?"selected":""}>${t}</option>`).join("")}</select><select onchange="S.msrt=this.value;render()">${MSRT.map(([v,t])=>`<option value="${v}" ${(S.msrt||"name_asc")===v?"selected":""}>${t}</option>`).join("")}</select></div>${tvSeg()}<div id="bulkbar">${bulkHtml()}</div><div id="mlist">${mlistHtml()}</div>`})();
   else if(S.tab==="evals")sub=evalsView();
   else if(S.tab==="events")sub=eventsView();
@@ -1871,11 +1871,16 @@ function tkExport(eid,all){
     rows.push([sf(nm(m.name)),m.committee,sf(e.title),e.submit_type==="text"?"نص":"لينك",fm(e.deadline),has?stt[s.state]:"لم يسلّم",has?fm(t):"",has?(t<=tkDl(e)?"أيوه":"متأخر (ممدّد)"):"",has?sf(s.content||s.link||""):"",a&&a.q!=null?a.q:"",has&&s.note?sf(s.note):"",has&&s.reviewed_by?by(s.reviewed_by):"",has&&s.reviewed_at?fm(s.reviewed_at):"",a?(rec[a.status]||a.status):""])});
   if(rows.length<2){toast("مفيش أعضاء للتصدير","err");return}
   csvDl(rows,"task-"+String(e.title).replace(/[\\\/:*?"<>|]+/g,"_").slice(0,40)+".csv")}
+function tkSheetBanner(){
+  if(!isAdm())return"";
+  const L=D.ev.filter(e=>e.kind==="tk"&&!e.submit_open&&!e.created_by).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,10);
+  if(!L.length)return"";
+  return`<div class="card" style="border-color:var(--warn)"><b>📥 تاسكات جت من الشيت ولسه مش مفتوحة للأعضاء</b><p class="mu" style="margin:4px 0 8px;font-size:13px">الأعضاء مش هيشوفوها في صفحة التاسكات ولا هيوصلهم إشعار غير لما تفتح التسليم وتحدد الديدلاين.</p>${L.map(e=>`<div class="lb"><div style="flex:1;min-width:0"><b>${esc(e.title)}</b><div class="mu" style="font-size:12px">${fmtD(e.d)} · ${(e.committees||[]).length?e.committees.map(esc).join(" + "):"كل اللجان"}</div></div><button onclick="tkEdit('${e.id}')">فتح للأعضاء</button></div>`).join("")}</div>`}
 function tasksView(){
   if(!D.tk||!D.tk.ok)return`<div class="card"><p class="mu">بحمّل التاسكات…</p></div>`;
   const err=D.tk.err?`<div class="card" style="border-color:#ef4444"><b>مشكلة في تحميل التاسكات</b><p class="mu">${esc(D.tk.err)}<br>لو دي أول مرة، لازم تشغّل ملف الـSQL الخاص بالتاسكات في Supabase.</p></div>`:"";
   const top=`<div class="row" style="margin-bottom:10px;justify-content:space-between"><b style="font-size:18px">📝 التاسكات</b><div class="row">${tkCanCreate()?`<button onclick="tkNew()">➕ تاسك جديد</button>`:""}<button class="g" onclick="tkRefresh().then(render)">🔄</button></div></div>`;
-  return top+tkFormHtml()+err+(isAdm()?tkAdminHtml():tkMyHtml()+(tkCanReview()?tkRevHtml():""))}
+  return top+tkFormHtml()+err+(isAdm()?tkSheetBanner()+tkAdminHtml():tkMyHtml()+(tkCanReview()?tkRevHtml():""))}
 function tkMyHtml(){
   const L=D.ev.filter(e=>tkIsTask(e)&&evApplies(e,me)),op=[],dn=[];
   L.forEach(e=>(tkOpenFor(e,tkSubOf(e.id,me.id))?op:dn).push(e));
@@ -2853,7 +2858,7 @@ async function tombSet(pairs,add){
   try{const cur=new Set(tombList());pairs.forEach(p=>{const k=p[0]+"|"+p[1];add?cur.add(k):cur.delete(k)});
     const arr=[...cur].slice(-3000),val=JSON.stringify(arr);D.cfg=D.cfg||{};D.cfg.rec_tombs=val;
     const r=await sb.from("app_settings").upsert({key:"rec_tombs",value:val},{onConflict:"key"});if(r.error)console.warn(r.error.message)}catch(e){console.warn(e)}}
-async function loadSS(){S.ssLoaded=1;const r=await sb.from("sheet_sync").select("committee,token,enabled");D.ss={};S.ssErr=r.error?r.error.message:null;if(!r.error)(r.data||[]).forEach(x=>{D.ss[x.committee]=x});render()}
+async function loadSS(){S.ssLoaded=1;S.ssAt=Date.now();const r=await sb.from("sheet_sync").select("*");D.ss={};S.ssErr=r.error?r.error.message:null;if(!r.error)(r.data||[]).forEach(x=>{D.ss[x.committee]=x});render()}
 async function ssRotate(c){if(D.ss&&D.ss[c]&&!confirm("تجديد الرمز هيوقف الشيت الحالي لحد ما تلزق الكود الجديد فيه. تكمل؟"))return;
   const r=await sb.rpc("sheet_token_rotate",{p_committee:c});if(r.error){alert(r.error.message);return}toast("اتعمل رمز جديد للجنة "+c+" ✓","ok");loadSS()}
 function ssCode(c){const t=D.ss&&D.ss[c]&&D.ss[c].token;if(!t)return"";return document.getElementById("gs-src").textContent.replace("__URL__",SUPABASE_URL).replace("__KEY__",SUPABASE_ANON_KEY).replace("__TOKEN__",t).replace("__COMMITTEE__",c)}
@@ -2864,15 +2869,25 @@ async function ssTest(c){const t=D.ss&&D.ss[c]&&D.ss[c].token;if(!t){alert("اع
     const j=await r.json();if(!r.ok){alert("فشل الاختبار: "+(j.message||r.status));return}
     toast(`شغّال ✓ شهر ${j.month}: ${j.events.length} حدث · ${j.members.length} عضو`,"ok")}catch(e){alert("فشل الاتصال: "+e.message)}}
 async function ssCycle(v){v=Math.max(1,Math.min(28,+v||26));const r=await sb.from("app_settings").upsert({key:"cycle_day",value:v},{onConflict:"key"});if(r.error){alert(r.error.message);return}D.cfg=D.cfg||{};D.cfg.cycle_day=v;toast("اتحفظ ✓","ok");RECB=false;evReconcile();render()}
+function ssAgo(t){const sec=Math.max(0,Math.round((Date.now()-new Date(t))/1000));return sec<90?"من "+sec+" ثانية":sec<5400?"من "+Math.round(sec/60)+" دقيقة":sec<172800?"من "+Math.round(sec/3600)+" ساعة":"من "+Math.round(sec/86400)+" يوم"}
+function ssStat(s){
+  if(!s||!s.token)return"";
+  const seen=s.last_seen?Date.now()-new Date(s.last_seen):null,i=s.info||{},R=[];
+  R.push(seen==null?"🔴 الشيت عمره ما اتصل بالموقع (الكود مش متركّب أو setup ما اتشغّلش)":(seen<180000?"🟢":"🟠")+" آخر اتصال من الشيت "+ssAgo(s.last_seen)+(seen<180000?"":" — واقف؟ افتح الشيت وشغّل 🔍 فحص المزامنة"));
+  if(seen!=null)R.push(s.script_ver?"✅ كود الشيت الجديد ("+esc(s.script_ver)+")":"⚠ مفيش مزامنة عكسية: الشيت لسه بالكود القديم، أو sheet_health.sql لسه ما اتشغّلش");
+  if(s.script_ver){R.push(`أحداث متربطة بالشيت ${i.ev??"؟"} من ${i.evTotal??"؟"} · أعضاء متربطين ${i.mem??"؟"} من ${i.memTotal??"؟"}${i.pending?` · عناوين جديدة مستنية ${i.pending}`:""} · شهر ${esc(i.month||"")}`);
+    R.push(s.last_import_at?"📥 آخر تعديل وصل من الشيت "+ssAgo(s.last_import_at):"📥 لسه ولا تعديل وصل من الشيت");
+    if(i.err)R.push(`<span style="color:var(--bad)">❌ ${esc(i.err)}</span>`);else if(i.notes)R.push(`<span class="mu">${esc(i.notes)}</span>`)}
+  return`<div style="margin-top:8px;font-size:13px;line-height:1.8">${R.map(x=>`<div>${x}</div>`).join("")}</div>`}
 function sheetsView(){
-  if(!S.ssLoaded)loadSS();
+  if(!S.ssLoaded||Date.now()-(S.ssAt||0)>20000)loadSS();
   const cy=CYC();
   const head=`<div class="card"><b>🔗 مزامنة الشيتات (موقع ⇄ Google Sheets)</b>
   <p class="mu" style="margin:6px 0">أي نزولة أو اجتماع أو تاسك أو حضور بيتسجّل على الموقع بيتكتب لوحده في شيت اللجنة بتاعته (كل دقيقة)، في الأعمدة والخانات بتاعة الشيت، والمعادلات بتحسب زي ما هي. <b>والعكس كمان:</b> أي حاجة بتتسجّل أو تتعدّل في الشيت (حضور، جودة، ميعاد، تفاعل، تدرج، بونص، TEC، أو عنوان نزولة/تاسك جديد) بتوصل للموقع لوحدها وتظهر عند الكل. لازم الشيت يكون <b>Google Sheet</b> (لو ملف Excel ارفعه على Drive وافتحه بـ Google Sheets).</p>
   <label>أول يوم في الشهر التقييمي (الشيتات بتبدأ يوم 26 وتخلص يوم 25)</label>
   <div class="row" style="flex-wrap:nowrap"><input type="number" min="1" max="28" value="${cy}" id="cyc" style="width:100px"><button onclick="ssCycle($('#cyc').value)">حفظ</button><span class="mu" style="font-size:12px">الحدث يوم ${cy} أو بعده بيتحسب على الشهر اللي بعده. اكتب 1 لو عايز شهور تقويمية.</span></div></div>`;
   const body=S.ssErr?`<div class="card"><p class="err">${esc(S.ssErr)} — شغّل setup.sql في Supabase.</p></div>`:COM4.map(c=>{const s=D.ss&&D.ss[c];return`<div class="card"><div class="row" style="justify-content:space-between"><b>لجنة ${c}</b><span class="pill ${s?"up":"st"}">${s?"الرمز جاهز":"لسه"}</span></div>
-    <div class="row" style="margin-top:8px"><button class="${s?"g":""}" onclick="ssRotate('${c}')">${s?"🔄 تجديد الرمز":"🔑 إنشاء الرمز"}</button>${s?`<button onclick="ssCopy('${c}')">📋 انسخ كود الشيت</button><button class="g" onclick="ssTest('${c}')">🔌 اختبار</button>`:""}</div></div>`}).join("");
+    <div class="row" style="margin-top:8px"><button class="${s?"g":""}" onclick="ssRotate('${c}')">${s?"🔄 تجديد الرمز":"🔑 إنشاء الرمز"}</button>${s?`<button onclick="ssCopy('${c}')">📋 انسخ كود الشيت</button><button class="g" onclick="ssTest('${c}')">🔌 اختبار</button><button class="g" onclick="loadSS()">🔄 الحالة</button>`:""}</div>${ssStat(s)}</div>`}).join("");
   const how=`<div class="card"><b>طريقة التركيب (مرة واحدة لكل لجنة — ولو كنت مركّب النسخة القديمة اعمل نفس الخطوات تاني)</b><ol class="mu" style="margin:8px 0 0;padding-inline-start:20px;line-height:1.9"><li>اضغط <b>إنشاء الرمز</b> (لو مش موجود) ثم <b>📋 انسخ كود الشيت</b> للجنة.</li><li>افتح شيت اللجنة في Google Sheets ← <b>Extensions</b> ← <b>Apps Script</b>.</li><li>امسح أي كود موجود (حتى القديم)، <b>الصق الكود الجديد</b> واحفظ (💾).</li><li>اختار الدالة <b>setup</b> من القايمة فوق ودوس <b>Run</b>، ووافق على الصلاحيات.</li><li>اكتب الشهر اللي الشيت ده بيمثله (مثلاً <b>2026-10</b>).</li><li>هيوريك الفرق بين اللي في الشيت واللي في الموقع: <b>YES</b> يبعت اللي في الشيت للموقع، <b>NO</b> الموقع يكتب بياناته فوق الشيت.</li><li>خلاص ✅ التعديل في أي اتجاه بيوصل (من الشيت في ثواني، ومن الموقع كل دقيقة). وفي الشيت قايمة <b>مزامنة</b> فيها \"مزامنة الآن\" و\"استيراد اللي في الشيت للموقع\".</li></ol>
   <p class="mu" style="font-size:12px;margin:8px 0 0">اللي بيتبعت من الشيت للموقع: الحضور (<b>1</b> حضر · <b>0.5</b> اعتذار مقبول · <b>0.25</b> اعتذار غير مقبول · <b>0</b> غياب · فاضي = مفيش تسجيل)، جودة التاسك (0 لـ 5) والتسليم في الميعاد (1 أو 0)، والتفاعل والتدرج والبونص و TEC. لو كتبت عنوان جديد فيه تاريخ زي <b>12/11</b> (ولو سيشن/اجتماع اكتب Session أو Meeting) في خانة عنوان فاضية وسجّلت حضور تحته، الموقع بيعمل الحدث للجنة دي لوحده. أي قيمة غلط بتتجاهل وبترجع للقيمة اللي في الموقع. تنبيه: أي حد معاه صلاحية تعديل الشيت يقدر يشوف الرمز من Apps Script، فلو اتسرّب دوس <b>تجديد الرمز</b>. لو حاجة مش واصلة افتح قايمة <b>مزامنة ← 🔍 فحص المزامنة</b> وهيقولك السبب بالظبط (وفي الخانة A1 بالشيت ملاحظة بتبيّن حالة المزامنة). أول شهر جديد: انسخ الشيت وغيّر الشهر من قايمة مزامنة.</p></div>`;
   return head+body+how}
@@ -4195,6 +4210,7 @@ function snapOf(model,exp,sp){var co=cellsOf(model,exp,sp),o={};co.cells.forEach
 if(typeof module!=="undefined")module.exports={syncPlan:syncPlan,detectLayout:detectLayout,normName:normName,colNum:colNum,colLetter:colLetter,canonTitle:canonTitle,cellNorm:cellNorm,cellsOf:cellsOf,importPlan:importPlan,snapOf:snapOf,parseEvDate:parseEvDate,defaultEvDate:defaultEvDate,hasDateText:hasDateText};
 
 /* ===== التشغيل داخل Google Sheets (مزامنة في الاتجاهين) ===== */
+var SCRIPT_VER="2w-5";
 var SUPABASE_URL="__URL__",SUPABASE_KEY="__KEY__",TOKEN="__TOKEN__",COMMITTEE="__COMMITTEE__",SHEET_NAME="Member Evaluation";
 function onOpen(){SpreadsheetApp.getUi().createMenu("مزامنة").addItem("مزامنة الآن","syncNow").addItem("🔍 فحص المزامنة","diagnose").addItem("استيراد اللي في الشيت للموقع","importAll").addItem("تحديد الشهر","setMonth").addItem("تشغيل المزامنة التلقائية","setup").addToUi()}
 function stamp_(){return Utilities.formatDate(new Date(),"Africa/Cairo","yyyy-MM-dd HH:mm:ss")}
@@ -4239,7 +4255,14 @@ function note_(P,ok,msg){
   if(prev===st&&now-at<600000)return;
   try{var sh=SpreadsheetApp.getActive().getSheetByName(SHEET_NAME)||SpreadsheetApp.getActiveSheet();sh.getRange("A1").setNote("مزامنة الموقع\n"+stamp_()+"\n"+st)}catch(e){}
   P.setProperty("NOTEST",st);P.setProperty("NOTEAT",String(now))}
-function err_(P,msg,ui){P.setProperty("LASTERR",stamp_()+" — "+msg);console.error(msg);note_(P,false,msg);if(ui)say_("⚠ "+msg,true)}
+function ping_(P,ok,extra){
+  try{var sig=(ok?"1":"0")+"|"+(extra.notes||"")+"|"+(extra.err||""),at=+P.getProperty("PINGAT")||0,now=Date.now();
+    if(P.getProperty("PINGSIG")===sig&&now-at<300000)return;
+    var info={ver:SCRIPT_VER,at:stamp_(),ok:ok};for(var k in extra)info[k]=extra[k];
+    var res=UrlFetchApp.fetch(SUPABASE_URL+"/rest/v1/rpc/sheet_ping",{method:"post",contentType:"application/json",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},payload:JSON.stringify({p_token:TOKEN,p_info:info}),muteHttpExceptions:true});
+    if(res.getResponseCode()===200){P.setProperty("PINGSIG",sig);P.setProperty("PINGAT",String(now))}
+  }catch(e){}}
+function err_(P,msg,ui){P.setProperty("LASTERR",stamp_()+" — "+msg);console.error(msg);note_(P,false,msg);ping_(P,false,{err:String(msg).slice(0,300)});if(ui)say_("⚠ "+msg,true)}
 function hint_(e){var s=String(e);
   if(/PGRST202|404|Could not find the function/.test(s))return"\n   ← الدالة مش موجودة في Supabase: شغّل two_way_sheets_patch.sql";
   if(/invalid token/.test(s))return"\n   ← الرمز غلط أو اتجدّد: انسخ كود الشيت تاني من الموقع";
@@ -4272,6 +4295,7 @@ function run_(force,mode,P,ui){
       var pr=push_(ip.changes,exp.month);
       if(!pr.ok){failed=true;ip.dirty.forEach(function(d){hold[d.r+","+d.c]=1;keep[d.key]=1});err_(P,"تعديلات الشيت ما وصلتش للموقع: "+pr.error+hint_(pr.error),ui);notes.push("⚠ تعديلات الشيت لسه ما وصلتش، هيحاول تاني")}
       else{bad=bad.concat(pr.rejected||[]);notes.push("اتبعت للموقع "+pr.applied+" تغيير"+(ip.changes.events.length?" + "+ip.changes.events.length+" حدث جديد":""));
+        if(ip.changes.events.some(function(x){return x.kind==="tk"}))notes.push("تاسك جديد من الشيت: افتح صفحة التاسكات في الموقع وافتح التسليم للأعضاء");
         exp=fetchExp_(month);if(exp.err){err_(P,"الاتصال بالموقع فشل ("+exp.err+")",ui);return}
         sd=readSheet_();sp=syncPlan(sd.model,exp,prev)}}}
   var writes=sp.writes.filter(function(o){return!hold[o.r+","+o.c]});
@@ -4284,8 +4308,9 @@ function run_(force,mode,P,ui){
   if(sp.log.unmatched.length)notes.push("أسماء مش لاقيها في الشيت: "+sp.log.unmatched.join("، "));
   if(sp.log.noSpace.length)notes.push("مفيش مكان لـ: "+sp.log.noSpace.join("، "));
   if(bad.length)notes.push("متجاهَل ("+bad.length+"): "+bad.slice(0,5).map(function(x){return x.what+" ["+x.why+"]"}).join("، "));
-  var msg=notes.join(" · ");
-  P.setProperty("LASTOK",stamp_());if(!failed)P.deleteProperty("LASTERR");
+  var msg=notes.join(" · "),co2=cellsOf(sd.model,exp,sp);
+  P.setProperty("LASTOK",stamp_());
+  ping_(P,!failed,{month:exp.month,ev:Object.keys(sp.colOf).length,evTotal:(exp.events||[]).length,mem:co2.mem.length,memTotal:(exp.members||[]).length,pending:co2.newEv.length,notes:msg.slice(0,500),err:failed?String(P.getProperty("LASTERR")||"").slice(0,300):""});if(!failed)P.deleteProperty("LASTERR");
   note_(P,!failed&&!bad.length,failed?notes[0]:(bad.length?"في حاجات متجاهَلة: "+bad.slice(0,3).map(function(x){return x.what+" ["+x.why+"]"}).join("، "):"آخر تحديث تمام"));
   if(force||(mode==="edit"&&(bad.length||notes.length>1||failed)))say_(msg,true);else console.log(msg)}
 /* فحص شامل: بيقولك بالظبط ليه المزامنة مش شغّالة */
