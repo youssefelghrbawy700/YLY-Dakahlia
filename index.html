@@ -1637,10 +1637,10 @@ function photosView(){
   <div class="grid3">${PH.map((x,i)=>`<div class="card" style="padding:8px;text-align:center;cursor:${x.u?"pointer":"default"}" ${x.u?`onclick="S.modal={t:'photo',i:${i}};render()"`:""}>${x.u?imgT(x.u,"","width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block"):`<div class="av" style="width:100%;height:auto;aspect-ratio:1;border-radius:12px;font-size:28px">${esc((x.n||"?")[0])}</div>`}<div style="font-size:12px;margin-top:6px">${esc(nm(x.n))}</div>${x.id&&isAdm()?`<label class="btn g" style="margin:6px 0 0;padding:5px 8px;font-size:12px;color:var(--tx);display:block" onclick="event.stopPropagation()">📷 ${x.u?"تغيير":"رفع"}<input type="file" hidden accept="image/*" onchange="adminAvatar('${x.id}',this.files[0]);this.value=''"></label>`:""}</div>`).join("")||'<p class="mu">لا يوجد.</p>'}</div>`;
 }
 function announceView(){const all=[...new Set(D.members.flatMap(m=>months(m)))].sort().reverse();
-  return`<div class="card"><b>📢 إعلان تقييم الشهر</b><p class="mu">تقييمات أي شهر بتفضل مخفية عن الأعضاء لحد ما تعلنها من هنا، وبتظهر لكل الأعضاء في نفس الوقت.</p>${all.map(k=>{const on=D.ann.includes(k),n=D.members.filter(m=>m.rec[k]).length;return`<div class="lb"><span style="flex:1"><b>${ml(k)}</b> <span class="mu">· ${n} تقييم من ${D.members.length}</span></span>${on?`<span class="pill up">معلن</span><button class="g" onclick="announce('${k}',false)">سحب الإعلان</button>`:`<span class="pill st">غير معلن</span><button onclick="announce('${k}',true)">📢 إعلان</button>`}</div>`}).join("")||'<p class="mu">سجّل تقييمات أولاً.</p>'}</div>`;}
+  return`<div class="card"><b>📢 إعلان تقييم الشهر</b><p class="mu">تقييمات أي شهر بتفضل مخفية عن الأعضاء لحد ما تعلنها من هنا، وبتظهر لكل الأعضاء في نفس الوقت.</p>${all.map(k=>{const on=D.ann.includes(k),n=D.members.filter(m=>m.rec[k]).length;return`<div class="lb"><span style="flex:1"><b>${ml(k)}</b> <span class="mu">· ${n} تقييم من ${D.members.length}</span></span>${on?`<span class="pill up">معلن</span><button class="g" onclick="announce('${k}',false)">سحب الإعلان</button>`:`<span class="pill st">غير معلن</span><button class="g" onclick="annReady('${k}')">🧭 جاهزية</button><button onclick="annReady('${k}')">📢 إعلان</button>`}</div>`}).join("")||'<p class="mu">سجّل تقييمات أولاً.</p>'}</div>`;}
 function adminView(){
   const pend=D.signups.filter(s=>s.status==="pending").length,chgN=(D.chg||[]).filter(x=>x.status==="pending").length;
-  const tabs=[["home","الرئيسية"],["members","الأعضاء"],["req","🆕 الطلبات"+(pend+chgN?` (${pend+chgN})`:"")],["committees","اللجان"],["evals","📊 التقييمات"],["dash","لوحة الشرف"],["announce","📢 الإعلان"],["seen","👁 الدخول"],["hr","✅ تسجيلات HR"],["hrmap","🔗 توزيع HR"],["events","📅 الأحداث"],["tasks","📝 التاسكات"],["axes","💚 لأهلنا"],["att","📋 سجل الحضور"],["security","🛡 الأمان"],["sheets","🔗 مزامنة الشيتات"],["board","🏛 البورد"],["photos","🖼 الصور"],["albums","📸 صور الفعاليات"],["birthdays","🎂 أعياد الميلاد"],["cards","📄 الكروت"],["trash","🗑 المحذوفات"],["designs","🎨 الديزاينات"]];
+  const tabs=[["home","الرئيسية"],["members","الأعضاء"],["req","🆕 الطلبات"+(pend+chgN?` (${pend+chgN})`:"")],["committees","اللجان"],["evals","📊 التقييمات"],["dash","لوحة الشرف"],["announce","📢 الإعلان"],["bc","📣 رسالة جماعية"],["seen","👁 الدخول"],["hr","✅ تسجيلات HR"],["hrmap","🔗 توزيع HR"],["events","📅 الأحداث"],["tasks","📝 التاسكات"],["axes","💚 لأهلنا"],["att","📋 سجل الحضور"],["security","🛡 الأمان"],["sheets","🔗 مزامنة الشيتات"],["board","🏛 البورد"],["photos","🖼 الصور"],["albums","📸 صور الفعاليات"],["birthdays","🎂 أعياد الميلاد"],["cards","📄 الكروت"],["trash","🗑 المحذوفات"],["designs","🎨 الديزاينات"]];
   const sc=D.members.map(score),avg=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):0;
   let sub="";
   if(S.tab==="home")sub=ckMemberCard()+homeView();
@@ -1652,6 +1652,7 @@ function adminView(){
   else if(S.tab==="att")sub=attView();
   else if(S.tab==="security")sub=secView();
   else if(S.tab==="sheets")sub=sheetsView();
+  else if(S.tab==="bc")sub=bcView();
   else if(S.tab==="req")sub=reqView();
   else if(S.tab==="committees")sub=comReportCard()+comms().map((c,ci)=>{const r=D.members.filter(m=>m.committee===c).sort((a,b)=>score(b)-score(a)),a=Math.round(r.reduce((s,m)=>s+score(m),0)/r.length);return`<div class="card"><div class="row" style="justify-content:space-between"><b>لجنة ${esc(c)}</b><span class="mu">${r.length} أعضاء · متوسط ${a}</span></div>${(()=>{const cnt={};r.forEach(m=>Object.keys(m.rec||{}).forEach(k=>cnt[k]=(cnt[k]||0)+1));const ks=Object.keys(cnt).sort().reverse();return ks.length?`<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><select id="dcm_${ci}" style="flex:1;min-width:150px;margin:0">${ks.map(k=>`<option value="${k}">${ml(k)} (${cnt[k]} تقييم)</option>`).join("")}</select><button class="g" style="color:#fca5a5" onclick="delComMonth(${ci})">🗑 حذف تقييم الشهر للجنة كلها</button></div>`:""})()}${r.map((m,i)=>`<div class="lb"><span>${denseRank(r)[i]}</span>${avatar(m)}<span style="flex:1">${esc(nm(m.name))}</span><b>${score(m)}</b></div>`).join("")}</div>`}).join("")||'<p class="mu">أضف أعضاء أولاً.</p>';
   else if(S.tab==="dash"){const wl=D.members.map(m=>[m,wc(m)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
@@ -2058,13 +2059,14 @@ async function evSync(mid,mo,quiet,auto){const m=D.members.find(x=>x.id===mid);i
   if(x.error){if(!quiet){S.evMsg="تعذر تحديث تقييم "+nm(m.name)+": "+x.error.message;if(S.tab==="events")render()}return}
   m.rec[mo]=r}
 async function evResync(eid,mos){const mids=[...new Set(D.att.filter(a=>a.event_id===eid).map(a=>a.member_id))];await Promise.all(mids.flatMap(mid=>[...new Set(mos)].map(mo=>evSync(mid,mo))))}
-function evForm(id){const e=id&&D.ev.find(x=>x.id===id);S.evf=e?{id:e.id,kind:e.kind,title:e.title,d:e.d,com:(e.committees||[]).length?[...e.committees]:[...COM4],sub:!!e.submit_open,st:e.submit_type||"link",dl:e.deadline?tkLocal(new Date(e.deadline).getTime()):tkLocal(Date.now()+3*864e5),det:e.details||""}:{id:null,kind:"sh",title:"",d:today(),com:[...COM4],sub:false,st:"link",dl:tkLocal(Date.now()+3*864e5),det:""};render()}
+function evForm(id){const e=id&&D.ev.find(x=>x.id===id);S.evf=e?{id:e.id,kind:e.kind,title:e.title,d:e.d,tm:e.starts_at?tmLocal(e.starts_at):"",com:(e.committees||[]).length?[...e.committees]:[...COM4],sub:!!e.submit_open,st:e.submit_type||"link",dl:e.deadline?tkLocal(new Date(e.deadline).getTime()):tkLocal(Date.now()+3*864e5),det:e.details||""}:{id:null,kind:"sh",title:"",d:today(),tm:"",com:[...COM4],sub:false,st:"link",dl:tkLocal(Date.now()+3*864e5),det:""};render()}
 const evTogC=c=>{const a=S.evf.com;S.evf.com=a.includes(c)?a.filter(x=>x!==c):[...a,c];render()};
 const evOpen=id=>{S.evo=S.evo===id?null:id;render()};
 async function evSave(){const f=S.evf,m=$("#evfm");if(!f.title.trim()||!f.d){m.textContent="اكتب الاسم والتاريخ";return}
   if(!f.com.length){m.textContent="اختار لجنة واحدة على الأقل";return}
   const tkOn=f.kind==="tk"&&!!f.sub;if(tkOn&&!f.dl){m.textContent="حدد الديدلاين";return}
   const row={kind:f.kind,title:f.title.trim(),d:f.d,committees:f.com.length===COM4.length?[]:f.com},old=f.id&&D.ev.find(x=>x.id===f.id),oldMems=old?evAffected(old):[];
+  if(f.kind!=="tk"&&(f.tm||(old&&old.starts_at))){const st=f.tm?new Date(f.d+"T"+f.tm).toISOString():null;Object.assign(row,{starts_at:st});if(!old||!old.starts_at||new Date(old.starts_at).toISOString()!==st)row.rem_sent_at=null}
   if(tkOn||(old&&old.submit_open))Object.assign(row,{submit_open:tkOn,submit_type:tkOn?(f.st==="text"?"text":"link"):"link",deadline:tkOn?new Date(f.dl).toISOString():null,details:tkOn?((f.det||"").trim()||null):null});
   const r=f.id?await sb.from("events").update(row).eq("id",f.id):await sb.from("events").insert(Object.assign({created_by:me.id},row));
   if(r.error){m.textContent=r.error.message;return}
@@ -2100,7 +2102,7 @@ function evPanel(e,mem,AM){
 function evFormHtml(){const f=S.evf;return`<div class="card" style="border-color:var(--pr)"><b>${f.id?"تعديل الحدث":"حدث جديد"}</b>
   <label>النوع</label><select onchange="S.evf.kind=this.value;render()">${KEYS.map(([k,n])=>`<option value="${k}" ${f.kind===k?"selected":""}>${EVI[k]||"•"} ${n}</option>`).join("")}</select>
   <label>الاسم / الوصف</label><input value="${esc(f.title)}" oninput="S.evf.title=this.value" placeholder="مثال: نزولة مستشفى أبو الريش">
-  <label>التاريخ</label><input type="date" value="${esc(f.d)}" oninput="S.evf.d=this.value">${f.kind==="tk"?`<label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" style="width:auto" ${f.sub?"checked":""} onchange="S.evf.sub=this.checked;render()"> تسليم من الأعضاء عبر الموقع (بديدلاين)</label>${f.sub?`<label>الديدلاين (التاريخ والوقت)</label><input type="datetime-local" value="${esc(f.dl)}" oninput="S.evf.dl=this.value"><label>التسليم يكون على</label><select onchange="S.evf.st=this.value"><option value="link" ${f.st!=="text"?"selected":""}>🔗 لينك</option><option value="text" ${f.st==="text"?"selected":""}>📝 نص</option></select><label>تفاصيل التاسك (اختياري)</label><textarea rows="3" oninput="S.evf.det=this.value">${esc(f.det||"")}</textarea>`:""}`:""}
+  <label>التاريخ</label><input type="date" value="${esc(f.d)}" oninput="S.evf.d=this.value">${f.kind!=="tk"?`<label>الساعة (اختياري، بنبعت تذكير للأعضاء قبلها بساعة)</label><input type="time" value="${esc(f.tm||"")}" oninput="S.evf.tm=this.value">`:""}${f.kind==="tk"?`<label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" style="width:auto" ${f.sub?"checked":""} onchange="S.evf.sub=this.checked;render()"> تسليم من الأعضاء عبر الموقع (بديدلاين)</label>${f.sub?`<label>الديدلاين (التاريخ والوقت)</label><input type="datetime-local" value="${esc(f.dl)}" oninput="S.evf.dl=this.value"><label>التسليم يكون على</label><select onchange="S.evf.st=this.value"><option value="link" ${f.st!=="text"?"selected":""}>🔗 لينك</option><option value="text" ${f.st==="text"?"selected":""}>📝 نص</option></select><label>تفاصيل التاسك (اختياري)</label><textarea rows="3" oninput="S.evf.det=this.value">${esc(f.det||"")}</textarea>`:""}`:""}
   <label>اللجان المشاركة</label><div class="row">${COM4.map(c=>`<button type="button" class="g chip ${f.com.includes(c)?"on":""}" onclick="evTogC('${c}')">${c}</button>`).join("")}</div>
   <p class="err" id="evfm"></p><div class="row"><button onclick="evSave()">حفظ</button><button class="g" onclick="S.evf=null;render()">إلغاء</button>${f.id?`<button class="d" onclick="evDel('${f.id}')">حذف</button>`:""}</div></div>`}
 function eventsView(){
@@ -2113,7 +2115,7 @@ function eventsView(){
   <p class="mu" style="margin:8px 0 0">${canMark()?"دوس على الحدث وسجّل حضور أعضائك. الاعتذار المقبول بيتحسب نص والغير مقبول ربع، وتقييم الشهر بيتحدّث تلقائي. اللي مش متسجّل مش بيتحسب عليه حاجة.":"ضيف الحدث (نزولة / تاسك / سيشن / اجتماع) بتاريخه، وبعدها مسؤولو الـHR يسجّلوا الحضور لأعضائهم."}</p></div>`+
   (S.evf&&canEv()?evFormHtml():"")+
   (L.map(e=>{const mem=canMark()?evMems(e):[],done=mem.filter(m=>AM[e.id+"|"+m.id]).length,open=S.evo===e.id&&canMark();
-    return`<div class="card" style="padding:10px"><div class="row" style="flex-wrap:nowrap"><span style="font-size:22px">${EVI[e.kind]||"•"}</span><div style="flex:1;min-width:0"><b>${esc(e.title)}</b><div class="mu">${fmtD(e.d)} · ${esc(KN[e.kind]||e.kind)} · ${(e.committees||[]).length?e.committees.map(esc).join(" + "):"كل اللجان"}</div>${canMark()?`<div class="mu">اتسجّل ${done} من ${mem.length}</div>`:""}</div></div>
+    return`<div class="card" style="padding:10px"><div class="row" style="flex-wrap:nowrap"><span style="font-size:22px">${EVI[e.kind]||"•"}</span><div style="flex:1;min-width:0"><b>${esc(e.title)}</b><div class="mu">${fmtD(e.d)}${e.starts_at?" · "+tmFmt(e.starts_at):""} · ${esc(KN[e.kind]||e.kind)} · ${(e.committees||[]).length?e.committees.map(esc).join(" + "):"كل اللجان"}</div>${canMark()?`<div class="mu">اتسجّل ${done} من ${mem.length}</div>`:""}</div></div>
     <div class="row" style="margin-top:6px">${canScan()?`<button onclick="scnOpen('${e.id}')">📷 مسح الحضور</button>`:""}${canScan()&&(e.kind==="se"||e.kind==="mt")?`<button class="g" onclick="ckHostOpen('${e.id}')">🟢 حضور أونلاين</button>`:""}${canMark()&&(e.kind==="se"||e.kind==="mt")?`<button class="g" onclick="rpOpen('${e.id}')">⬆ استيراد تقرير</button>`:""}${canMark()?`<button class="g" onclick="evOpen('${e.id}')">${open?"إغلاق":"تسجيل يدوي"}</button>`:""}${canEv()?`<button class="g" onclick="evForm('${e.id}')">تعديل</button>`:""}</div>${open?evPanel(e,mem,AM):""}</div>`}).join("")||'<p class="mu">مفيش أحداث في الشهر ده.</p>')}
 
 /* ---------- QR (مولّد داخلي بدون مكتبات: ECC=M، إصدارات 1-3) ---------- */
@@ -2412,7 +2414,7 @@ function ntAsk(){Notification.requestPermission().then(()=>render())}
 function ntHtml(){
   if(!S.nt||!me)return"";const L=D.nt||[],nw=S.ntNew||new Set();
   return`<div class="ov" onclick="if(event.target===this){S.nt=false;render()}"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:17px">🔔 الإشعارات</b><button class="g ico" onclick="S.nt=false;render()">✕</button></div>
-  ${L.length?L.map(n=>`<div class="lb nt ${nw.has(n.id)?"new":""}" onclick="ntGo('${n.kind}')"><span style="font-size:24px">${n.kind==="warn"?"⚠️":n.kind==="announce"?"📣":n.kind==="reminder"?"⏳":n.kind==="task"?"📝":n.kind==="change"?"✏️":"🔔"}</span><div style="flex:1;min-width:0"><b>${esc(n.title)}</b><div class="mu">${esc(n.body||"")}</div><div class="mu" style="font-size:11px;margin-top:2px">${ntAgo(n.created_at)}</div></div></div>`).join(""):'<p class="mu">مفيش إشعارات لسه.</p>'}
+  ${L.length?L.map(n=>`<div class="lb nt ${nw.has(n.id)?"new":""}" onclick="ntGo('${n.kind}')"><span style="font-size:24px">${n.kind==="warn"?"⚠️":n.kind==="announce"?"📣":n.kind==="reminder"?"⏳":n.kind==="task"?"📝":n.kind==="change"?"✏️":n.kind==="session"?"⏰":n.kind==="checkin"?"🟢":n.kind==="msg"?"📢":"🔔"}</span><div style="flex:1;min-width:0"><b>${esc(n.title)}</b><div class="mu">${esc(n.body||"")}</div><div class="mu" style="font-size:11px;margin-top:2px">${ntAgo(n.created_at)}</div></div></div>`).join(""):'<p class="mu">مفيش إشعارات لسه.</p>'}
   ${"Notification" in window&&Notification.permission==="default"?`<button class="g" style="margin-top:10px;width:100%" onclick="ntAsk()">🔔 تفعيل تنبيهات الجهاز</button><p class="mu" style="font-size:12px;margin:6px 0 0">بتظهر وانت فاتح الموقع أو التطبيق في الخلفية.</p>`:""}</div></div>`}
 setInterval(()=>{if(!document.hidden&&me&&loaded)loadNt(true)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me&&loaded)loadNt(true)});
@@ -3003,6 +3005,7 @@ function modal(){
   if(t.t==="aximp")return axImpHtml();
   if(t.t==="myedit")return myEditHtml();
   if(t.t==="ckhost")return ckHostHtml();
+  if(t.t==="annready")return annReadyHtml();
   if(t.t==="rpimp")return rpImpHtml();
   if(t.t==="bdayadd"){const opts=[...D.members].sort((a,b)=>nm(a.name).localeCompare(nm(b.name),"ar")).map(m=>`<option value="${m.id}">${esc(nm(m.name))} · ${esc(m.committee||"")}</option>`).join("");return`<div class="ov" onclick="if(event.target===this)closeM()"><div class="card"><b>🎂 إضافة تاريخ ميلاد</b><label>العضو</label><select id="bdm">${opts}</select><label>تاريخ الميلاد</label><input id="bdd" type="date"><p class="err" id="mm"></p><div class="row"><button onclick="bdaySave()">حفظ</button><button class="g" onclick="closeM()">إلغاء</button></div></div></div>`}
    if(t.t==="bdayimp"){const r=S.bdImp;return`<div class="ov" onclick="if(event.target===this)closeM()"><div class="card"><b>⬆ استيراد أعياد الميلاد من Excel</b><p class="mu" style="margin:6px 0">لازم الملف يكون فيه عمود للاسم وعمود لتاريخ الميلاد (زي: الاسم، تاريخ الميلاد).</p><input type="file" accept=".xlsx,.csv" onchange="bdayImport(this.files[0])">${r?`<p style="margin:10px 0 4px"><b>${r.ok.length}</b> تاريخ جاهز للحفظ</p>${r.miss.length?`<p class="mu" style="font-size:12px">مش هيتحفظوا (${r.miss.length}): ${esc(r.miss.join("، "))}</p>`:""}`:""}<p class="err" id="mm"></p><div class="row"><button ${r&&r.ok.length?"":"disabled"} onclick="bdayImportSave()">حفظ</button><button class="g" onclick="S.bdImp=null;closeM()">إلغاء</button></div></div></div>`}
@@ -3962,14 +3965,92 @@ function monthsCmp(m){
   const ks=months(m).slice(-6);if(ks.length<2)return"";const mx=maxS(m.committee);
   return`<div style="margin-top:10px">${ks.slice().reverse().map(k=>{const sc=mscore(m.rec[k],m.committee),pk=ks[ks.indexOf(k)-1],d=pk?Math.round((sc-mscore(m.rec[pk],m.committee))*10)/10:null;
     return`<div class="lb" style="padding:6px 0"><span style="flex:1"><b>${ml(k)}</b></span><span>${sc}<span class="mu">/${mx}</span></span>${gPill(grade(sc))}${isAdm()&&d!=null?`<span class="pill ${d>0?"up":d<0?"dn":"st"}" style="min-width:52px;text-align:center">${d>0?"↗ +"+d:d<0?"↘ "+d:"➡ 0"}</span>`:""}</div>`}).join("")}</div>`}
-/* ---- سجل تعديلات العضو (أدمن) ---- */
-async function histLog(id){S.hlog={id,rows:null};render();const r=await sb.from("audit_log").select("*").eq("target_id",id).eq("tbl","records").order("id",{ascending:false}).limit(40);S.hlog={id,rows:r.error?[]:(r.data||[]),err:r.error?r.error.message:null};render()}
+/* ---------- رسالة جماعية من الأدمن ---------- */
+async function bcLoad(){const r=await sb.from("broadcasts").select("*").order("created_at",{ascending:false}).limit(20);D.bcl=r.error?[]:(r.data||[]);S.bcErr=r.error?r.error.message:null;S.bcLoaded=1;render()}
+function bcTog(c){const b=S.bc=S.bc||{t:[],title:"",body:""};b.t=c==="ALL"?(b.t.includes("ALL")?[]:["ALL"]):(b.t.includes(c)?b.t.filter(x=>x!==c):b.t.filter(x=>x!=="ALL").concat(c));render()}
+const bcCount=t=>D.members.filter(m=>m.user_id&&(t.includes("ALL")||t.includes(m.committee))).length;
+function bcView(){
+  if(!S.bcLoaded){S.bcLoaded=1;bcLoad()}
+  const b=S.bc=S.bc||{t:[],title:"",body:""},n=bcCount(b.t);
+  const chip=c=>`<button type="button" class="g chip ${b.t.includes(c)?"on":""}" onclick="bcTog('${c}')">${c==="ALL"?"كل الأعضاء":esc(c)} <span class="mu">${bcCount([c])}</span></button>`;
+  const hist=(D.bcl||[]).map(x=>`<div class="lb" style="flex-wrap:wrap"><div style="flex:1;min-width:0"><b>${esc(x.title)}</b><div class="mu" style="font-size:13px;white-space:pre-wrap">${esc(x.body)}</div><div class="mu" style="font-size:11.5px;margin-top:2px">${(x.targets||[]).includes("ALL")?"كل الأعضاء":(x.targets||[]).map(esc).join(" + ")} · وصلت لـ ${x.sent_count} · ${ntAgo(x.created_at)}</div></div></div>`).join("");
+  return`<div class="card"><b>📣 رسالة جماعية</b><p class="mu" style="margin:4px 0 8px">بتوصل للأعضاء كإشعار في الموقع (وكتنبيه على الجهاز لو مفعّلينه). اكتب نص الرسالة واختار مين يستلمها.</p>
+  <label>العنوان (اختياري)</label><input maxlength="80" value="${esc(b.title)}" oninput="S.bc.title=this.value" placeholder="رسالة من الإدارة">
+  <label>نص الرسالة</label><textarea rows="5" maxlength="1000" oninput="S.bc.body=this.value;const c=$('#bcn');if(c)c.textContent=this.value.length+'/1000'" placeholder="اكتب الرسالة هنا">${esc(b.body)}</textarea><div class="mu" style="font-size:11px" id="bcn">${(b.body||"").length}/1000</div>
+  <label>تبعتها لـ</label><div class="row">${["ALL",...COM].map(chip).join("")}</div>
+  <div class="mu" style="margin:8px 0">هتوصل لـ <b>${n}</b> عضو (اللي ليهم حساب على الموقع).</div>
+  <p class="err" id="bcm">${S.bcErr?esc(S.bcErr):""}</p>
+  <button onclick="bcSend()" ${n?"":"disabled"}>📣 إرسال</button></div>
+  ${hist?`<div class="card"><b>آخر الرسائل</b>${hist}</div>`:""}`}
+async function bcSend(){
+  const b=S.bc||{},m=$("#bcm"),body=(b.body||"").trim();
+  if(!body){m.textContent="اكتب نص الرسالة";return}
+  if(!(b.t||[]).length){m.textContent="اختار اللجنة أو كل الأعضاء";return}
+  const n=bcCount(b.t);if(!confirm("هتبعت الرسالة دي لـ "+n+" عضو. متأكد؟"))return;
+  const r=await sb.rpc("broadcast_send",{p_title:(b.title||"").trim(),p_body:body,p_targets:b.t});
+  if(r.error){m.textContent=r.error.message;return}
+  toast("اتبعتت لـ "+r.data.count+" عضو ✓","ok");S.bc={t:[],title:"",body:""};await bcLoad()}
+
+/* ---------- لوحة جاهزية الإعلان ---------- */
+function annReady(k){S.modal={t:"annready",k};if(!S.ssLoaded)loadSS();render()}
+function annChecks(k){
+  const C=[],mem=D.members.filter(m=>m.role!=="Board"),nmH=m=>esc(nm2(m.name)),td=today();
+  const byCom=L=>{const g={};L.forEach(m=>(g[m.committee]=g[m.committee]||[]).push(m));return Object.entries(g).map(([c,a])=>`<b>${esc(c)}</b> (${a.length}): ${a.slice(0,25).map(nmH).join("، ")}${a.length>25?" …":""}`)};
+  const miss=mem.filter(m=>!(m.rec&&m.rec[k]));
+  C.push({lvl:miss.length?"bad":"ok",t:"تقييم الشهر",ok:"كل الأعضاء ليهم تقييم للشهر ده",s:miss.length+" عضو من غير تقييم للشهر",L:byCom(miss)});
+  const rr=m=>m.rec&&m.rec[k],man=m=>rr(m)&&rr(m).man!=null;
+  const part=mem.filter(m=>rr(m)&&!man(m)&&(rr(m).int==null||rr(m).car==null));
+  C.push({lvl:part.length?"warn":"ok",t:"التفاعل والتدرج",ok:"التفاعل والتدرج مسجّلين للكل",s:part.length+" عضو لسه التفاعل أو التدرج بتاعهم ما اتسجّلش",L:byCom(part)});
+  const tec=mem.filter(m=>m.committee==="SM"&&rr(m)&&!man(m)&&rr(m).tec==null);
+  if(mem.some(m=>m.committee==="SM"))C.push({lvl:tec.length?"bad":"ok",t:"TEC (لجنة SM)",ok:"درجة TEC مسجّلة لكل أعضاء SM",s:tec.length+" عضو من SM درجة TEC بتاعتهم ناقصة",L:byCom(tec)});
+  const evs=D.ev.filter(e=>evMo(e.d)===k&&!tkIsTask(e)),past=evs.filter(e=>e.d<=td),fut=evs.filter(e=>e.d>td);
+  const ap=e=>mem.filter(m=>evApplies(e,m)),marked=e=>new Set(D.att.filter(a=>a.event_id===e.id).map(a=>a.member_id));
+  const none=past.filter(e=>!marked(e).size&&ap(e).length);
+  C.push({lvl:none.length?"warn":"ok",t:"أحداث من غير أي تسجيل حضور",ok:"كل الأحداث اللي عدّت فيها تسجيل",s:none.length+" حدث عدّى وما اتسجّلش فيه حضور لحد",L:none.map(e=>`${esc(e.title)} · ${fmtD(e.d)} · ${(e.committees||[]).length?e.committees.map(esc).join(" + "):"كل اللجان"}`)});
+  const part2=past.map(e=>{const mk=marked(e),a=ap(e),u=a.filter(m=>!mk.has(m.id)).length;return{e,u,n:a.length,mk:mk.size}}).filter(x=>x.mk&&x.u);
+  if(part2.length)C.push({lvl:"info",t:"أحداث فيها أعضاء لسه من غير تسجيل",s:"اللي مش متسجّل مش بيتحسب عليه حاجة (زي الغياب)",L:part2.slice(0,15).map(x=>`${esc(x.e.title)} · ${fmtD(x.e.d)} — ${x.u} من ${x.n} من غير تسجيل`)});
+  if(fut.length)C.push({lvl:"info",t:"أحداث لسه ما حصلتش",s:fut.length+" حدث في الشهر ده تاريخه لسه جاي، فنتايجه مش هتتحسب لحد ما يحصل",L:fut.map(e=>`${esc(e.title)} · ${fmtD(e.d)}`)});
+  const tks=D.ev.filter(e=>tkIsTask(e)&&evMo(e.d)===k).map(e=>({e,n:tkSubs().filter(s=>s.event_id===e.id&&s.state==="pending"&&tkHas(s)).length})).filter(x=>x.n);
+  C.push({lvl:tks.length?"warn":"ok",t:"تسليمات تاسكات مستنية مراجعة",ok:"مفيش تسليمات متعلّقة",s:tks.reduce((a,x)=>a+x.n,0)+" تسليم لسه ما اتراجعش",L:tks.map(x=>`${esc(x.e.title)} — ${x.n} تسليم`)});
+  const ss=(D.ss||[]).filter(s=>s.token&&s.enabled!==false);
+  if(ss.length){const bad=ss.map(s=>{const a=s.last_seen?Date.now()-new Date(s.last_seen):null;return a==null?`${esc(s.committee)}: الشيت عمره ما اتصل بالموقع`:a>30*60000?`${esc(s.committee)}: الشيت واقف ${ssAgo(s.last_seen)}`:null}).filter(Boolean);
+    C.push({lvl:bad.length?"warn":"ok",t:"مزامنة الشيتات",ok:"كل الشيتات متصلة",s:bad.length+" شيت مش بيتصل بالموقع",L:bad})}
+  const pend=D.signups.filter(s=>s.status==="pending").length,chg=(D.chg||[]).filter(x=>x.status==="pending").length;
+  if(pend||chg)C.push({lvl:"info",t:"طلبات معلّقة عندك",s:(pend?pend+" طلب تسجيل":"")+(pend&&chg?" و":"")+(chg?chg+" طلب تعديل بيانات":""),L:[]});
+  return C}
+function annReadyHtml(){
+  const k=S.modal.k,C=annChecks(k),bad=C.filter(c=>c.lvl==="bad").length,warn=C.filter(c=>c.lvl==="warn").length;
+  const col={bad:"var(--bad)",warn:"var(--warn)",info:"var(--bd)",ok:"var(--ok)"},ic={bad:"❌",warn:"⚠️",info:"ℹ️",ok:"✅"};
+  return`<div class="ov"><div class="card" style="max-height:92vh;overflow:auto"><div class="row" style="justify-content:space-between"><b style="font-size:17px">🧭 جاهزية إعلان ${ml(k)}</b><button class="g ico" onclick="closeM()">✕</button></div>
+  <div class="row" style="margin:8px 0"><span class="pill ${bad?"dn":warn?"st":"up"}">${bad?bad+" مشكلة"+(warn?" و"+warn+" ملاحظة":""):warn?warn+" ملاحظة":"جاهز للإعلان ✓"}</span>${D.ann.includes(k)?'<span class="pill st">الشهر ده معلن بالفعل</span>':""}</div>
+  ${C.map(c=>`<div class="card" style="padding:10px;margin:8px 0;border-color:${col[c.lvl]}"><b>${ic[c.lvl]} ${c.t}</b><div class="mu" style="font-size:13px">${c.lvl==="ok"?c.ok:c.s}</div>${c.L&&c.L.length?`<details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px">التفاصيل (${c.L.length})</summary>${c.L.map(x=>`<div style="font-size:13px;margin-top:6px">${x}</div>`).join("")}</details>`:""}</div>`).join("")}
+  <div class="row" style="margin-top:12px"><button class="${bad?"d":""}" onclick="S.modal=null;announce('${k}',true)">${bad||warn?"📢 إعلان رغم الملاحظات":"📢 إعلان الآن"}</button><button class="g" onclick="closeM()">رجوع</button></div></div></div>`}
+
+/* ---------- سجل تعديلات العضو (خط زمني) ---------- */
+async function histLog(id,f){S.hlog={id,rows:null,f:f||"all"};render();
+  const r=await sb.from("audit_log").select("*").eq("target_id",id).in("tbl",["records","warnings","members","follows","task_subs"]).order("id",{ascending:false}).limit(150);
+  S.hlog={id,f:f||"all",rows:r.error?[]:(r.data||[]),err:r.error?r.error.message:null};render()}
+const hlSrc=e=>/^Google Sheet/.test(e.actor_name||"")?["📊 الشيت","up"]:e.actor_name?["👤 الموقع","st"]:["⚙ النظام","st"];
+const hlDay=t=>new Date(t).toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"});
 function histLogHtml(m){
   const h=S.hlog&&S.hlog.id===m.id?S.hlog:null;
   if(!h)return`<button class="g" style="margin-top:10px;width:100%" onclick="histLog('${m.id}')">🕘 سجل التعديلات (مين عدّل وإمتى)</button>`;
   if(!h.rows)return`<div style="margin-top:10px">${skel(2)}</div>`;
-  const sc=e=>e.action==="delete"&&e.old_data?`<div class="mu">كان ${mscore(e.old_data,m.committee)}</div>`:auScore(e);
-  return`<div style="margin-top:12px"><b>🕘 سجل التعديلات</b>${h.err?`<p class="err">${esc(h.err)}</p>`:""}${h.rows.map(e=>`<div class="lb" style="flex-wrap:wrap"><div style="flex:1;min-width:0"><div style="font-size:13px">${esc(e.summary||"")}${e.auto?` <span class="pill st" style="font-size:10px">تلقائي</span>`:""}</div><div class="mu" style="font-size:11.5px">${esc(e.actor_name||"النظام")} · ${auTime(e.at)}</div>${sc(e)}</div></div>`).join("")||'<p class="mu" style="margin:6px 0 0">مفيش تعديلات مسجّلة.</p>'}</div>`}
+  const f=h.f||"all",rows=h.rows.filter(e=>f==="all"||(f==="records"?e.tbl==="records":f==="warnings"?e.tbl==="warnings":!["records","warnings"].includes(e.tbl)));
+  const sc=e=>e.action==="delete"&&e.old_data&&e.tbl==="records"?`<div class="mu">كان ${mscore(e.old_data,m.committee)}</div>`:auScore(e);
+  let last="",out="";
+  rows.forEach(e=>{const d=String(e.at).slice(0,10);if(d!==last){last=d;out+=`<div class="mu" style="margin:12px 0 2px;font-weight:700">${hlDay(e.at)}</div>`}
+    const[sl,sk]=hlSrc(e);
+    out+=`<div style="display:flex;gap:10px;margin:0"><div style="display:flex;flex-direction:column;align-items:center"><span style="width:10px;height:10px;border-radius:50%;background:var(--pr);margin-top:6px"></span><span style="flex:1;width:2px;background:var(--bd)"></span></div><div style="flex:1;min-width:0;padding:2px 0 12px"><div style="font-size:13px">${esc(e.summary||"")}</div><div class="row" style="gap:6px;margin-top:3px"><span class="pill ${sk}" style="font-size:10.5px">${sl}</span>${e.auto?'<span class="pill st" style="font-size:10.5px">⚙ تلقائي</span>':""}<span class="mu" style="font-size:11.5px">${esc(e.actor_name||"النظام")} · ${auTime(e.at)}</span></div>${sc(e)}</div></div>`});
+  const chips=[["all","الكل"],["records","التقييمات"],["warnings","الإنذارات"],["other","بيانات العضو"]];
+  return`<div style="margin-top:12px"><b>🕘 سجل التعديلات</b>${h.err?`<p class="err">${esc(h.err)}</p>`:""}<div class="row" style="margin:8px 0">${chips.map(([v,l])=>`<button class="g chip ${f===v?"on":""}" style="padding:4px 10px;font-size:12px" onclick="S.hlog.f='${v}';render()">${l}</button>`).join("")}</div>${out||'<p class="mu" style="margin:6px 0 0">مفيش تعديلات مسجّلة.</p>'}</div>`}
+
+/* ---------- ساعة الحدث + تشغيل التذكيرات ---------- */
+const tmLocal=iso=>{const d=new Date(iso);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const tmFmt=iso=>{const d=new Date(iso),h=d.getHours(),m=String(d.getMinutes()).padStart(2,"0");return(h%12||12)+":"+m+" "+(h<12?"ص":"م")};
+/* أي حد فاتح الموقع بيشغّل فحص التذكيرات كل 5 دقايق (احتياطي لو pg_cron مش متفعّل) */
+setInterval(()=>{if(!document.hidden&&me&&loaded)sb.rpc("send_event_reminders").then(()=>{},()=>{})},300000);
+
 /* ---- تقرير شهري للجان ---- */
 function prevMonthKey(k){const[y,m]=k.split("-").map(Number),d=new Date(Date.UTC(y,m-2,1));return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")}
 const rd1=x=>Math.round(x*10)/10;
