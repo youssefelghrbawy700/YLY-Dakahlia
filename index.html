@@ -73,6 +73,13 @@ body{background:#fff!important}
 }
 .ft{text-align:center;direction:ltr;font-size:12px;letter-spacing:.3px;color:var(--mu);opacity:.85;padding:18px 12px 26px}@media print{.ft{display:none}body::before{display:none}}
 .chip{padding:8px 16px;border-radius:999px;font-weight:700}.chip.on{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;border-color:transparent}
+.pg{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:var(--bg);overflow:auto}
+.pg .box{width:100%;max-width:420px;text-align:center}
+.pg ol{text-align:right;line-height:2;padding-inline-start:22px;margin:12px 0}
+.bl-ta{width:100%;background:var(--inp);border:1px solid var(--bd);border-radius:11px;padding:10px 12px;color:var(--tx);font:inherit;resize:vertical;min-height:90px}
+.bl-m{max-width:88%;padding:8px 12px;border-radius:14px;margin:6px 0;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.bl-m.u{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;margin-inline-start:auto;border-end-start-radius:4px}
+.bl-m.a{background:var(--inp);border:1px solid var(--bd);margin-inline-end:auto;border-end-end-radius:4px}
 
 .edx{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;color:var(--tx)}
 .ed-top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--bd);background:var(--card)}
@@ -368,7 +375,7 @@ async function setNewPw(){
   if(r.error){S.msg=r.error.message;return render()}
   S.recover=false;S.msg="";await load();render();
 }
-async function logout(){await sb.auth.signOut();session=null;me=null;S.modal=null;S.more=false;S.nt=false;S.landed=false;LASTME=null;S.tab="members";S.hard=true;render()}
+async function logout(){try{await pushForget()}catch(e){}await sb.auth.signOut();PUSH_SYNC=false;session=null;me=null;S.modal=null;S.more=false;S.nt=false;S.landed=false;LASTME=null;S.tab="members";S.hard=true;render()}
 
 function recoverView(){
   return`<div class="auth"><div class="box"><img class="crest" src="logo.png" alt="YLY"><h1 class="ttl">كلمة مرور جديدة</h1>
@@ -479,7 +486,7 @@ setTimeout(evReconcile,0);if(isAdm())setTimeout(()=>{try{sb.rpc("backup_if_due")
   const c=await sb.rpc("my_warning_count");myWarn=c.data||0;
   if(me&&!touched){touched=true;startPing()}
   else{const st=await sb.rpc("my_signup_status");S.signup=st.data||null}
-  const AT=["chat","home","members","req","committees","evals","dash","announce","seen","hr","hrmap","board","photos","albums","birthdays","cards","trash","designs","events","att","security","sheets","tasks","axes"];
+  const AT=["chat","bello","home","members","req","committees","evals","dash","announce","seen","hr","hrmap","board","photos","albums","birthdays","cards","trash","designs","events","att","security","sheets","tasks","axes"];
   if(me&&LASTME!==me.id){LASTME=me.id;S.more=false;S.nt=false;S.landed=false;UN.st=[];UN.rd=[]}
   if(isAdm()&&!S.landed){S.landed=1;S.tab="home"}
   else if(isAdm()&&!AT.includes(S.tab))S.tab="home";
@@ -1640,7 +1647,7 @@ function announceView(){const all=[...new Set(D.members.flatMap(m=>months(m)))].
   return`<div class="card"><b>📢 إعلان تقييم الشهر</b><p class="mu">تقييمات أي شهر بتفضل مخفية عن الأعضاء لحد ما تعلنها من هنا، وبتظهر لكل الأعضاء في نفس الوقت.</p>${all.map(k=>{const on=D.ann.includes(k),n=D.members.filter(m=>m.rec[k]).length;return`<div class="lb"><span style="flex:1"><b>${ml(k)}</b> <span class="mu">· ${n} تقييم من ${D.members.length}</span></span>${on?`<span class="pill up">معلن</span><button class="g" onclick="announce('${k}',false)">سحب الإعلان</button>`:`<span class="pill st">غير معلن</span><button class="g" onclick="annReady('${k}')">🧭 جاهزية</button><button onclick="annReady('${k}')">📢 إعلان</button>`}</div>`}).join("")||'<p class="mu">سجّل تقييمات أولاً.</p>'}</div>`;}
 function adminView(){
   const pend=D.signups.filter(s=>s.status==="pending").length,chgN=(D.chg||[]).filter(x=>x.status==="pending").length;
-  const tabs=[["home","الرئيسية"],["members","الأعضاء"],["req","🆕 الطلبات"+(pend+chgN?` (${pend+chgN})`:"")],["committees","اللجان"],["evals","📊 التقييمات"],["dash","لوحة الشرف"],["announce","📢 الإعلان"],["bc","📣 رسالة جماعية"],["seen","👁 الدخول"],["hr","✅ تسجيلات HR"],["hrmap","🔗 توزيع HR"],["events","📅 الأحداث"],["tasks","📝 التاسكات"],["axes","💚 لأهلنا"],["att","📋 سجل الحضور"],["security","🛡 الأمان"],["sheets","🔗 مزامنة الشيتات"],["board","🏛 البورد"],["photos","🖼 الصور"],["albums","📸 صور الفعاليات"],["birthdays","🎂 أعياد الميلاد"],["cards","📄 الكروت"],["trash","🗑 المحذوفات"],["designs","🎨 الديزاينات"]];
+  const tabs=[["home","الرئيسية"],["members","الأعضاء"],["req","🆕 الطلبات"+(pend+chgN?` (${pend+chgN})`:"")],["committees","اللجان"],["evals","📊 التقييمات"],["dash","لوحة الشرف"],["announce","📢 الإعلان"],["bc","📣 رسالة جماعية"],["seen","👁 الدخول"],["hr","✅ تسجيلات HR"],["hrmap","🔗 توزيع HR"],["events","📅 الأحداث"],["tasks","📝 التاسكات"],["axes","💚 لأهلنا"],["bello","💙 بيلو"],["att","📋 سجل الحضور"],["security","🛡 الأمان"],["sheets","🔗 مزامنة الشيتات"],["board","🏛 البورد"],["photos","🖼 الصور"],["albums","📸 صور الفعاليات"],["birthdays","🎂 أعياد الميلاد"],["cards","📄 الكروت"],["trash","🗑 المحذوفات"],["designs","🎨 الديزاينات"]];
   const sc=D.members.map(score),avg=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):0;
   let sub="";
   if(S.tab==="chat")sub="";else if(S.tab==="home")sub=ckMemberCard()+homeView();
@@ -1649,6 +1656,7 @@ function adminView(){
   else if(S.tab==="events")sub=eventsView();
   else if(S.tab==="tasks")sub=tasksView();
   else if(S.tab==="axes")sub=axesView();
+  else if(S.tab==="bello")sub=belloView();
   else if(S.tab==="att")sub=attView();
   else if(S.tab==="security")sub=secView();
   else if(S.tab==="sheets")sub=sheetsView();
@@ -1668,6 +1676,95 @@ function adminView(){
   else if(S.tab==="albums")sub=albumsView();else if(S.tab==="birthdays")sub=bdayView();else if(S.tab==="cards")sub=cardsView();else if(S.tab==="trash")sub=trashView();else sub=photosView();
   return topbar()+tabBar(tabs)+sub;
 }
+
+/* ============ تاب بيلو (الأدمن): معلومات + متابعة محادثات الأعضاء معاه ============ */
+let BL_LOAD=false;
+async function loadBl(){
+  const [k,r,m]=await Promise.all([
+    sb.from("ai_knowledge").select("*").order("sort").order("created_at"),
+    sb.rpc("bello_admin_recent",{p_limit:400}),
+    sb.rpc("bello_admin_members")]);
+  D.bl={ok:true,kb:k.data||[],recent:r.data||[],mem:m.data||[],err:(k.error||r.error||m.error||{}).message||""};
+  render()}
+const blNorm=s=>String(s||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").toLowerCase();
+const BL_STOP=new Set(("في من على علي الى إلى ال ايه إيه اية ازاي إزاي ليه ليش هو هي هم انا أنا انت أنت ده دي دا دول اللي الي عن مع لو بس كان كانت كل يعني عايز عاوز عايزه عاوزه ممكن طيب لا اه ايوه يا هل ما ماذا كيف لماذا بيلو مساعد لسه لسة هنا هناك بعد قبل زي اكتر أكتر تاني ثاني كده كدا عشان علشان حاجه حاجة شوية فين امتى إمتى مين كام قولي قولى عايزة اعرف هو هيا انتا").split(/\s+/).map(blNorm));
+function blKeywords(rows){
+  const c=new Map(),disp=new Map();
+  rows.forEach(r=>{const seen=new Set();String(r.body||"").replace(/@\S+/g," ").split(/[^\u0621-\u063A\u0641-\u064A\u064B-\u0652a-zA-Z0-9]+/).forEach(w0=>{
+    const w=blNorm(w0);if(w.length<3||BL_STOP.has(w)||/^\d+$/.test(w)||seen.has(w))return;seen.add(w);c.set(w,(c.get(w)||0)+1);if(!disp.has(w))disp.set(w,w0.replace(/[\u064B-\u0652]/g,""))})});
+  return [...c.entries()].filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"ar")).slice(0,24).map(([k,n])=>({k,n,d:disp.get(k)||k}))}
+function belloView(){
+  if(!D.bl||!D.bl.ok)return`<div class="card"><p class="mu">بحمّل بيانات بيلو…</p></div>`;
+  const B=D.bl,sec=S.bls||"kb",unans=B.recent.filter(x=>!x.answered).length;
+  const top=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><b style="font-size:18px">💙 بيلو</b><button class="g" onclick="D.bl=null;render()">🔄 تحديث</button></div>`;
+  const err=B.err?`<div class="card" style="border-color:#ef4444"><b>مشكلة في التحميل</b><p class="mu">${esc(B.err)}<br>لو دي أول مرة، شغّل ملف full_setup.sql في Supabase.</p></div>`:"";
+  const stats=`<div class="grid3" style="margin-bottom:10px"><div class="card" style="text-align:center"><div class="big">${B.mem.length}</div><div class="mu">عضو كلّموه</div></div><div class="card" style="text-align:center"><div class="big">${B.recent.length}</div><div class="mu">سؤال (آخر 400)</div></div><div class="card" style="text-align:center"><div class="big" style="${unans?"color:var(--warn)":""}">${unans}</div><div class="mu">من غير رد</div></div></div>`;
+  const tabs=[["kb","📚 معلومات بيلو ("+B.kb.length+")"],["q","❓ بيسألوه في إيه"],["m","👥 المحادثات ("+B.mem.length+")"]];
+  const bar=`<div class="tabs">${tabs.map(([k,l])=>`<button class="${sec===k?"on":""}" onclick="S.bls='${k}';render()">${l}</button>`).join("")}</div>`;
+  return top+err+stats+bar+(sec==="kb"?blKbHtml(B):sec==="q"?blQHtml(B):blMHtml(B))}
+function blKbHtml(B){
+  const ed=S.ble?B.kb.find(x=>x.id===S.ble):null;
+  const form=`<div class="card"><b>${ed?"✏️ تعديل معلومة":"➕ معلومة جديدة لبيلو"}</b>
+  <label>العنوان (مثال: ميعاد الاجتماع، سياسة الغياب)</label><input id="bl-t" maxlength="120" value="${esc(ed?ed.title:"")}">
+  <label>المعلومة</label><textarea id="bl-b" class="bl-ta" rows="5" maxlength="3000">${esc(ed?ed.content:"")}</textarea>
+  <div class="row" style="margin-top:10px"><button onclick="blSave()">${ed?"حفظ التعديل":"إضافة"}</button>${ed?`<button class="g" onclick="S.ble=null;render()">إلغاء</button>`:""}</div>
+  <p class="mu" style="font-size:12px;margin:8px 0 0">⚠️ بيلو ممكن يقول أي معلومة هنا لأي عضو يسأله، فما تكتبش حاجة سرية. بيلو بيقرا أول 40 معلومة بس (عندك ${B.kb.length}).</p></div>`;
+  const list=B.kb.length?B.kb.map(k=>`<div class="card"><b>${esc(k.title)}</b><div style="white-space:pre-wrap;margin:6px 0;line-height:1.7">${esc(k.content)}</div><div class="row" style="gap:6px"><button class="g" onclick="blEdit('${k.id}')">✏️ تعديل</button><button class="g d" onclick="blDel('${k.id}')">🗑 مسح</button></div></div>`).join(""):emptyCard("📚","لسه مفيش معلومات","اكتب أي حاجة عايز بيلو يعرفها (مواعيد، قواعد، لينكات…) وهيستخدمها في إجاباته.");
+  return form+list}
+function blQHtml(B){
+  const kws=blKeywords(B.recent),k=S.blk||"",kn=blNorm(k);
+  const rows=B.recent.filter(r=>!kn||blNorm(r.body).includes(kn));
+  const chips=kws.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="g chip ${k?"":"on"}" style="font-size:12.5px;padding:5px 11px" onclick="S.blk='';render()">الكل</button>${kws.map(w=>`<button class="g chip ${k===w.d?"on":""}" style="font-size:12.5px;padding:5px 11px" onclick="S.blk='${esc(w.d).replace(/'/g,"")}';render()">${esc(w.d)} <b>${w.n}</b></button>`).join("")}</div>`:`<p class="mu">الكلمات الأكتر تكرارًا هتظهر هنا لما الأسئلة تزيد.</p>`;
+  const list=rows.length?rows.slice(0,120).map(r=>`<div class="card" style="padding:10px;margin:6px 0"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><a class="lnk" href="javascript:void 0" onclick="S.bls='m';blOpen('${r.mid}')"><b>${esc(nm2(r.mname))}</b> <span class="mu">· ${esc(r.mcommittee||"")}</span></a>${r.answered?"":`<span class="pill st">من غير رد</span>`}</div><div style="margin:4px 0;white-space:pre-wrap;line-height:1.6">${esc(r.body)}</div><div class="mu" style="font-size:11px">${ntAgo(r.at)}</div></div>`).join(""):emptyCard("❓","مفيش أسئلة","لما الأعضاء يكلموا بيلو هتظهر أسئلتهم هنا.");
+  return`<p class="mu" style="margin:0 0 8px">الكلمات المتكررة في أسئلة الأعضاء — دوس على كلمة تفلتر.</p>`+chips+list}
+function blMHtml(B){
+  if(S.blt){const th=D.blTh&&D.blTh.mid===S.blt?D.blTh:null,m=B.mem.find(x=>x.mid===S.blt);
+    const head=`<div class="row" style="margin-bottom:10px"><button class="g" onclick="S.blt=null;D.blTh=null;render()">← رجوع</button><b>${esc(m?nm2(m.mname):"")}</b><span class="mu">${esc(m?m.mcommittee||"":"")}</span></div>`;
+    if(!th)return head+`<div class="card"><p class="mu">بحمّل المحادثة…</p></div>`;
+    if(th.err)return head+`<div class="card"><p class="mu">${esc(th.err)}</p></div>`;
+    return head+(th.rows.length?`<div class="card">${th.rows.map(x=>`<div class="bl-m ${x.kind==="ai"?"a":"u"}">${esc(x.body)}<div style="font-size:10.5px;opacity:.7;margin-top:3px">${x.kind==="ai"?"💙 بيلو · ":""}${ntAgo(x.at)}</div></div>`).join("")}</div>`:emptyCard("💬","المحادثة فاضية","")) }
+  return B.mem.length?B.mem.map(m=>`<div class="card" style="padding:10px;margin:6px 0;cursor:pointer" onclick="blOpen('${m.mid}')"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div><b>${esc(nm2(m.mname))}</b> <span class="mu">· ${esc(m.mcommittee||"")}</span></div><span class="pill up">${m.n_user} سؤال</span></div><div class="mu" style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.last_q||"")}</div><div class="mu" style="font-size:11px">${ntAgo(m.last_at)}</div></div>`).join(""):emptyCard("👥","لسه حد ما كلّم بيلو","");}
+async function blOpen(mid){S.blt=mid;D.blTh=null;render();const r=await sb.rpc("bello_admin_thread",{p_member:mid,p_limit:300});D.blTh={mid,rows:r.data||[],err:r.error?r.error.message:""};render()}
+async function blSave(){
+  const t=($("#bl-t").value||"").trim(),b=($("#bl-b").value||"").trim();
+  if(!t||!b){toast("اكتب العنوان والمعلومة","bad");return}
+  const x=S.ble?await sb.from("ai_knowledge").update({title:t,content:b}).eq("id",S.ble):await sb.from("ai_knowledge").insert({title:t,content:b,sort:D.bl.kb.reduce((a,k)=>Math.max(a,k.sort||0),0)+1});
+  if(x.error){toast(x.error.message,"bad");return}
+  S.ble=null;toast("اتحفظت ✓","ok");await loadBl()}
+function blEdit(id){S.ble=id;render();window.scrollTo(0,0)}
+async function blDel(id){if(!confirm("تمسح المعلومة دي؟"))return;const x=await sb.from("ai_knowledge").delete().eq("id",id);if(x.error){toast(x.error.message,"bad");return}await loadBl()}
+/* ============ الإشعارات الإجبارية (Web Push) ============ */
+const PUSH_REQUIRED=true;                         // غيّرها false لو عايز تلغي الإجبار
+const VAPID_PUBLIC="BAoHW1L-blXmg1uawn6nvQqzXyrZK5MyNlYj8Zp8DTLpH58R3y7Qw9gAVimQ-dYdRt_Kvs7x2-FDm4m4Axnh7gQ"; // المفتاح العام من: npx web-push generate-vapid-keys
+let PUSH_SYNC=false;
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isStandalone=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}};
+function pushState(){
+  if(isIOS&&!isStandalone())return"install";
+  if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window))return"unsupported";
+  return Notification.permission==="granted"?"ok":Notification.permission==="denied"?"denied":"ask"}
+const pushNeeded=()=>{if(!PUSH_REQUIRED||!session||!me||!loaded)return false;const st=pushState();return st!=="ok"&&!(st==="unsupported"&&S.pushSkip)};
+const b64u8=b=>{const p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+async function pushSubscribe(){
+  if(!/^[A-Za-z0-9_-]{60,}$/.test(VAPID_PUBLIC))return;
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub){try{sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u8(VAPID_PUBLIC)})}catch(e){const o=await reg.pushManager.getSubscription();if(o){await o.unsubscribe();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u8(VAPID_PUBLIC)})}else throw e}}
+  const j=sub.toJSON();if(!j.endpoint||!j.keys)return;
+  const r=await sb.rpc("push_save",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent});
+  if(r.error)console.warn("push_save",r.error.message)}
+async function pushForget(){
+  const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+  if(sub)await sb.rpc("push_remove",{p_endpoint:sub.endpoint})}
+async function pushEnable(){
+  try{const p=await Notification.requestPermission();if(p==="granted"){PUSH_SYNC=true;await pushSubscribe().catch(e=>console.warn("push",e))}}catch(e){console.warn(e)}
+  render()}
+function pushGateView(){
+  const st=pushState();let ic="🔔",t="فعّل الإشعارات",d="عشان أي رسالة جديدة في الشات أو إشعار من الإدارة توصلك فورًا حتى لو الموقع مقفول.",btn=`<button style="width:100%;padding:13px;font-size:16px" onclick="pushEnable()">🔔 تفعيل الإشعارات</button>`;
+  if(st==="install"){ic="📲";t="ثبّت التطبيق الأول";d=`على الآيفون الإشعارات بتشتغل بس لما التطبيق يكون على الشاشة الرئيسية:<ol><li>اضغط زر المشاركة <b>⬆️</b> في Safari</li><li>اختار <b>إضافة إلى الشاشة الرئيسية</b></li><li>افتح التطبيق من الأيقونة الجديدة</li><li>اضغط <b>تفعيل الإشعارات</b> ووافق</li></ol>`;btn=`<button style="width:100%;padding:13px" onclick="location.reload()">فتحت التطبيق؟ حدّث</button>`}
+  else if(st==="denied"){ic="🔕";t="الإشعارات متقفلة";d=isIOS?`افتح <b>الإعدادات ← الإشعارات ← YLY Dakahlia</b> وفعّل السماح بالإشعارات، وبعدين ارجع هنا.`:`افتح إعدادات الموقع في المتصفح (أيقونة القفل جنب العنوان) وغيّر <b>الإشعارات</b> إلى <b>سماح</b>، وبعدين ارجع هنا.`;btn=`<button style="width:100%;padding:13px" onclick="location.reload()">فعّلتها؟ جرّب تاني</button>`}
+  else if(st==="unsupported"){ic="⚠️";t="المتصفح ده مش بيدعم الإشعارات";d="جرّب تفتح الموقع من Chrome أو Safari محدّث.";btn=`<button style="width:100%;padding:13px" onclick="S.pushSkip=1;render()">كمّل من غير إشعارات</button>`}
+  return`<div class="pg"><div class="box"><img class="crest" src="logo.png" alt="YLY"><div style="font-size:44px">${ic}</div><h2 style="margin:6px 0 8px">${t}</h2><div class="mu" style="font-size:14px;line-height:1.8">${d}</div><div style="margin-top:16px">${btn}</div><button class="g" style="margin-top:10px;width:100%" onclick="logout()">تسجيل خروج</button></div></div>`}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&pushNeeded())render()});
 /* ---------- تاب التقييمات (الأدمن + هيد HR): تابس لكل لجنة + "كل اللجان" + اختيار الشهر ---------- */
 const hhTabs=()=>(!isAdm()&&isHRHead())?[["hrmap","🔗 توزيع HR"],["announce","📢 الإعلان"]]:[];
 const evalsTabs=()=>(!isAdm()&&isHRHead())?[["evals","📊 التقييمات"]]:[];
@@ -2283,8 +2380,8 @@ async function scnHandle(raw){
   SC.busy=false}
 /* ---------- واجهة: تنقل سفلي / انتقالات / إشعارات / تحديث ناعم ---------- */
 let CUR_ADJ=null,NAV=null,RKEY="",MKEY="",DEFI=null,LASTME=null;
-const NI={chat:"💬",home:"🏠",members:"👥",req:"🆕",committees:"🧩",dash:"🏆",announce:"📢",seen:"👁",hr:"✅",events:"📅",att:"📋",security:"🛡",sheets:"🔗",board:"🏛",photos:"🖼",designs:"🎨",follow:"👥",me:"👤",leaders:"🛡",bcom:"📊",evals:"📊",tec:"🧪",hrmap:"🔗",tasks:"📝",axes:"💚"};
-const NLB={chat:"الشات",home:"الرئيسية",members:"الأعضاء",req:"الطلبات",committees:"اللجان",dash:"لوحة الشرف",announce:"الإعلان",seen:"الدخول",hr:"تسجيلات HR",events:"الأحداث",att:"سجل الحضور",security:"الأمان",sheets:"الشيتات",board:"البورد",photos:"الصور",designs:"الديزاينات",follow:"المتابعة",me:"حسابي",leaders:"المسؤولون",bcom:"لجنتي",evals:"التقييمات",tec:"TEC",hrmap:"توزيع HR",tasks:"التاسكات",axes:"لأهلنا"};
+const NI={chat:"💬",home:"🏠",members:"👥",req:"🆕",committees:"🧩",dash:"🏆",announce:"📢",seen:"👁",hr:"✅",events:"📅",att:"📋",security:"🛡",sheets:"🔗",board:"🏛",photos:"🖼",designs:"🎨",follow:"👥",me:"👤",leaders:"🛡",bcom:"📊",evals:"📊",tec:"🧪",hrmap:"🔗",tasks:"📝",axes:"💚",bello:"💙"};
+const NLB={chat:"الشات",home:"الرئيسية",members:"الأعضاء",req:"الطلبات",committees:"اللجان",dash:"لوحة الشرف",announce:"الإعلان",seen:"الدخول",hr:"تسجيلات HR",events:"الأحداث",att:"سجل الحضور",security:"الأمان",sheets:"الشيتات",board:"البورد",photos:"الصور",designs:"الديزاينات",follow:"المتابعة",me:"حسابي",leaders:"المسؤولون",bcom:"لجنتي",evals:"التقييمات",tec:"TEC",hrmap:"توزيع HR",tasks:"التاسكات",axes:"لأهلنا",bello:"بيلو"};
 const ADM_MAIN=["home","members","events","req"];
 const navSplit=()=>{const ids=(NAV||[]).map(t=>t[0]);if(!isAdm()&&ids.length<=4)return[ids,[]];let pins=null;try{pins=JSON.parse(localStorage.getItem("tm-pins:"+(me&&me.id))||"null")}catch(e){}pins=Array.isArray(pins)?pins.filter(x=>ids.includes(x)).slice(0,4):[];let m=pins.length?pins:(isAdm()?ADM_MAIN.filter(x=>ids.includes(x)):ids.slice(0,4));if(ids.includes("chat")&&!m.includes("chat"))m=m.concat("chat");return[m,ids.filter(x=>!m.includes(x))]};
 function navHtml(){
@@ -2295,7 +2392,7 @@ function navGo(id,fresh){if(id==="security")S.auLoaded=0;if(id==="sheets")S.ssLo
   try{if(OVH){OVH=false;if(id===S.tab){_ign++;history.back()}else history.replaceState({tab:id},"")}else if(id!==S.tab){if(!(history.state&&history.state.tab))history.replaceState({tab:S.tab},"");history.pushState({tab:id},"")}}catch(e){}
   S.tab=id;S.more=false;render()}
 const MM_EXTRA={albums:["📸","صور الفعاليات"],birthdays:["🎂","أعياد الميلاد"],cards:["📄","الكروت"],trash:["🗑","المحذوفات"]};
-const MM_GROUPS=[["👥 الأعضاء",["members","req","committees","board","leaders","axes"]],["📊 التقييم والحضور",["evals","dash","hr","hrmap","att","events","tasks"]],["📢 المحتوى",["announce","photos","albums","birthdays","cards","designs"]],["⚙️ النظام",["security","sheets","seen","trash"]]];
+const MM_GROUPS=[["👥 الأعضاء",["members","req","committees","board","leaders","axes"]],["📊 التقييم والحضور",["evals","dash","hr","hrmap","att","events","tasks"]],["📢 المحتوى",["announce","photos","albums","birthdays","cards","designs"]],["⚙️ النظام",["bello","security","sheets","seen","trash"]]];
 function moreHtml(){
   if(!S.more||!NAV||!me)return"";const[main,rest]=navSplit(),canPin=(NAV||[]).length>4,all=canPin?[...main,...rest]:rest,ios=/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone;
   const used=new Set(),btn=id=>`<button class="mm-btn" onclick="navGo('${id}')">${canPin?`<span class="pin" onclick="event.stopPropagation();pinTog('${id}')">${main.includes(id)?"⭐":"☆"}</span>`:""}<i>${NI[id]||(MM_EXTRA[id]||[])[0]||"•"}</i><span>${NLB[id]||(MM_EXTRA[id]||[])[1]||id}</span></button>`;
@@ -2410,7 +2507,7 @@ function ntSys(n){try{if("Notification" in window&&Notification.permission==="gr
 function ntOpen(){S.ntNew=new Set((D.nt||[]).filter(n=>!n.read_at).map(n=>n.id));S.nt=true;S.more=false;
   if(S.ntNew.size){D.nt.forEach(n=>{if(!n.read_at)n.read_at=new Date().toISOString()});sb.rpc("mark_notifs_read")}render()}
 function ntGo(k){S.nt=false;const to=k==="reminder"?"follow":k==="task"?"tasks":"me";if(NAV&&NAV.some(t=>t[0]===to))S.tab=to;render()}
-function ntAsk(){Notification.requestPermission().then(()=>render())}
+function ntAsk(){pushEnable()}
 function ntHtml(){
   if(!S.nt||!me)return"";const L=D.nt||[],nw=S.ntNew||new Set();
   return`<div class="ov" onclick="if(event.target===this){S.nt=false;render()}"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:17px">🔔 الإشعارات</b><button class="g ico" onclick="S.nt=false;render()">✕</button></div>
@@ -3859,13 +3956,14 @@ function render(){
   else if(!session)h=loginView();
   else if(!loaded)h=`<div class="auth"><div class="box"><img class="crest" src="logo.png" alt="YLY"><p class="sub">جاري تحميل بياناتك…</p><div class="sk" style="height:14px;margin:18px auto 10px;width:70%"></div><div class="sk" style="height:14px;margin:0 auto;width:45%"></div></div></div>`;
   else if(!me){const st=S.signup;h=topbar()+`<div class="card"><b>${st==="rejected"?"تم رفض طلبك":"طلبك قيد المراجعة"}</b><p>${st==="rejected"?"تواصل مع الإدارة لو فيه خطأ.":st==="pending"?"تم استلام طلب تسجيلك، وهيتفعّل حسابك أول ما الإدارة توافق عليه.":(S.msg?esc(S.msg):"الإيميل ده مش مسجل عند الأدمن. كلّمه عشان يضيفك ثم سجل دخول تاني.")}</p><button class="g" onclick="refresh()">تحديث</button></div>`}
+  else if(pushNeeded())h=pushGateView();
   else if(!isAdm()&&!me.avatar_url)h=avatarGate();
   else if(isAdm())h=adminView();
   else if(isMgr())h=mgrView();
   else if(isBoardAcc())h=topbar()+tabBar([["bcom","📊 تقييمات لجنتي"],["me","حسابي"],["leaders","👥 مسؤولو اللجنة"]].concat(tkTab(),dTab(),evTab(),phTab(),ctTabs(),tecTab()))+(S.tab==="chat"?"":S.tab==="me"?memberView(me,true):S.tab==="leaders"?leadersView(me.committee):S.tab==="tasks"?tasksView():S.tab==="events"&&evOk()?eventsView():S.tab==="designs"&&canDesign()?designsView():S.tab==="photos"&&canDesign()?photosView():S.tab==="albums"&&canDesign()?albumsView():S.tab==="cards"&&ctOk()?cardsView():S.tab==="tec"&&isSMHead()?tecView():bcomView());
   else h=topbar()+tabBar([["me","حسابي"],["leaders","👥 مسؤولو اللجنة"]].concat(tkTab(),dTab(),evTab(),phTab(),ctTabs(),tecTab()))+(S.tab==="chat"?"":S.tab==="tec"&&isSMHead()?tecView():S.tab==="leaders"?leadersView(me.committee):S.tab==="tasks"?tasksView():S.tab==="events"&&evOk()?eventsView():S.tab==="designs"&&canDesign()?designsView():S.tab==="photos"&&canDesign()?photosView():S.tab==="albums"&&canDesign()?albumsView():S.tab==="cards"&&ctOk()?cardsView():memberView(me,true));
   const ok=!!(S.modal&&me&&(isAdm()||(canDesign()&&["photo","album","albadd","albedit","albphoto"].includes(S.modal.t))||(isAdm()&&["bdayadd","bdayimp"].includes(S.modal.t))||(isMgr()&&["rec","view","hist"].includes(S.modal.t))||(S.modal.t==="warn"&&myWarnCom().length>0)||S.modal.t==="myedit"||(canScan()&&["ckhost","rpimp"].includes(S.modal.t))||(isBoardAcc()&&["view","hist"].includes(S.modal.t))));
-  const navH=navHtml(),key=[session?1:0,loaded?1:0,me?me.id:0,S.tab,S.recover?1:0,S.signup||""].join("|"),same=key===RKEY&&!S.hard;RKEY=key;S.hard=false;
+  const navH=navHtml(),key=[session?1:0,loaded?1:0,me?me.id:0,S.tab,S.recover?1:0,S.signup||"",pushNeeded()?1:0].join("|"),same=key===RKEY&&!S.hard;RKEY=key;S.hard=false;
   const app=$("#app"),mdl=$("#mdl"),y=window.scrollY,mc0=mdl.querySelector(".card"),my=mc0?mc0.scrollTop:0;
   if(same&&app.firstElementChild&&!app.querySelector(".sk")){try{morphInto(app,h)}catch(e){console.error(e);app.innerHTML=h}}
   else{app.innerHTML=h;app.classList.remove("pg-in");void app.offsetWidth;app.classList.add("pg-in")}
@@ -3880,6 +3978,8 @@ function render(){
   if(session&&me&&S.tab==="designs"&&canDesign()){if(!TPL_OK){TPL_OK=true;loadTpl().then(render)}if(!isAdm()&&D.dr===undefined)drLoad();setTimeout(()=>{dDrawAll();drawPresets()},0)}
   if(session&&me&&S.tab==="tasks"&&!(D.tk&&D.tk.ok)&&!TK_LOAD){TK_LOAD=true;loadTk().finally(()=>{TK_LOAD=false})}
   if(session&&me&&!(D.ax&&D.ax.ok)&&!AX_LOAD){AX_LOAD=true;loadAx().finally(()=>{AX_LOAD=false})}
+  if(session&&me&&isAdm()&&S.tab==="bello"&&!(D.bl&&D.bl.ok)&&!BL_LOAD){BL_LOAD=true;loadBl().finally(()=>{BL_LOAD=false})}
+  if(session&&me&&loaded&&!PUSH_SYNC&&"Notification" in window&&Notification.permission==="granted"){PUSH_SYNC=true;pushSubscribe().catch(e=>console.warn("push",e))}
   if(ok&&S.modal.t==="rec")fillRec(S.modal.id);
   if(ok&&S.modal.t==="mem")applyMemDraft();
   try{if(ok&&["rec","mem"].includes(S.modal.t))localStorage.setItem("tm-open-modal",JSON.stringify(S.modal));else if(!S.modal)localStorage.removeItem("tm-open-modal")}catch(e){}
@@ -4951,7 +5051,7 @@ function paintMsgs(o){
   const prevTop=el.scrollTop,near=el.scrollHeight-el.scrollTop-el.clientHeight<140;
   let h="",last="";
   if(C.more[r])h+=`<button class="more" onclick="chtOlder()">⬆ رسايل أقدم</button>`;
-  if(isPriv(r))h+=`<div class="pvt">🔒 المحادثة دي خاصة بيك بس. بيلو هنا بيشوف تقييماتك المعلنة عشان يجاوب عليك، ومحدش في اللجنة أو الأدمن بيشوفها.</div>`;
+  if(isPriv(r))h+=`<div class="pvt">💙 المحادثة دي بينك وبين بيلو. بيلو بيشوف تقييماتك المعلنة عشان يجاوب عليك، ومحدش في اللجنة بيشوفها. الأدمن بس ممكن يطّلع على الأسئلة عشان يعرف الأعضاء محتاجين إيه ويطوّر بيلو.</div>`;
   if(!ms.length)h+=isPriv(r)?`<div class="cemp">💙<br>أنا بيلو! اسألني عن درجتك وترتيبك وتفاصيل تقييمك<br><small>مثال: ليه درجتي نزلت الشهر ده؟</small></div>`:`<div class="cemp">💬<br>ابدأ المحادثة في ${E(roomName(r))}<br><small>اكتب @بيلو عشان تسأل المساعد الذكي</small></div>`;
   ms.forEach((m,i)=>{
     const dl=dayLbl(m.created_at);if(dl!==last){h+=`<div class="dday">${dl}</div>`;last=dl}
@@ -5342,7 +5442,7 @@ window.chtClear=async function(){
 window.chtInfo=function(){
   const r=C.cur;if(!r)return;chtSheetClose();
   if(isGrp(r)||rIs(r)){gInfo();return}
-  if(isPriv(r)){sheet(`<div style="text-align:center;padding:8px"><div class="cav" style="width:84px;height:84px;margin:0 auto 8px"><img src="${BELLO}" alt=""></div><b style="font-size:18px">بيلو</b><div class="mu2">المساعد الذكي لمنظمة YLY Dakahlia 💙<br>المحادثة دي خاصة بيك، وبيلو بيشوف تقييماتك المعلنة عشان يجاوب عليك.</div></div>`);return}
+  if(isPriv(r)){sheet(`<div style="text-align:center;padding:8px"><div class="cav" style="width:84px;height:84px;margin:0 auto 8px"><img src="${BELLO}" alt=""></div><b style="font-size:18px">بيلو</b><div class="mu2">المساعد الذكي لمنظمة YLY Dakahlia 💙<br>المحادثة دي بينك وبين بيلو، ومحدش في اللجنة بيشوفها. الأدمن بس ممكن يطّلع على الأسئلة عشان يطوّر بيلو.</div></div>`);return}
   const L=recips(r).slice().sort((a,b)=>(C.online.has(b.id)-C.online.has(a.id))||String(a.name).localeCompare(String(b.name),"ar"));
   sheet(`<div style="text-align:center;padding:4px 0 8px">${avHtml(r,"","width:76px;height:76px;margin:0 auto 6px;font-size:22px")}<b style="font-size:18px">${E(roomName(r))}</b><div class="mu2" style="padding:4px">${L.length} عضو</div></div><div class="ac"><button onclick="chtMute()"><i>${muted().includes(r)?"🔔":"🔇"}</i>${muted().includes(r)?"إلغاء الكتم":"كتم الإشعارات"}</button></div><h4>الأعضاء</h4>`+L.map(m=>`<div class="pr1">${initAv(m.id)}<b>${E(m.name)}${m.id===me.id?" <small>(أنت)</small>":""}</b><small>${E(m.role==="Board"?"بورد":m.committee||"")}</small>${C.online.has(m.id)?`<span class="dot" title="متصل"></span>`:""}</div>`).join(""))};
 /* ============ البحث داخل المحادثة ============ */
