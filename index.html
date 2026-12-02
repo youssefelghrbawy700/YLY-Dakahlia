@@ -1680,6 +1680,9 @@ function adminView(){
 }
 
 
+/* رجوع من المحادثة المفتوحة جوه التابات (زرار الشاشة وزرار الموبايل) */
+function subOpen(){try{if(!(history.state&&history.state.sub))history.pushState({tab:S.tab,sub:1},"")}catch(e){}}
+function subClose(){const had=history.state&&history.state.sub;S.blt=null;S.mdt=null;D.blTh=null;D.mdTh=null;render();if(had){_ign++;try{history.back()}catch(e){_ign--}}}
 /* ============ تاب الرقابة (الأدمن): شاتات خاصة + بلاغات + سجل ============ */
 let MD_LOAD=false;
 async function loadMd(){
@@ -1704,13 +1707,13 @@ function modView(){
 function mdDmHtml(B){
   if(S.mdt){
     const th=D.mdTh&&D.mdTh.room===S.mdt?D.mdTh:null,m=B.dms.find(x=>x.room===S.mdt);
-    const head=`<div class="row" style="margin-bottom:10px"><button class="g" onclick="S.mdt=null;D.mdTh=null;render()">← رجوع</button><b>${m?esc(nm2(m.a_name))+" ↔ "+esc(nm2(m.b_name)):""}</b></div>`;
+    const head=`<div class="row" style="margin-bottom:10px"><button class="g" onclick="subClose()">← رجوع</button><b>${m?esc(nm2(m.a_name))+" ↔ "+esc(nm2(m.b_name)):""}</b></div>`;
     if(!th)return head+`<div class="card"><p class="mu">بحمّل المحادثة…</p></div>`;
     if(th.err)return head+`<div class="card"><p class="mu">${esc(th.err)}</p></div>`;
     const nmOf=id=>m?(id===m.a_id?m.a_name:id===m.b_id?m.b_name:""):"";
     return head+(th.rows.length?`<div class="card">${th.rows.map(x=>`<div class="bl-m ${m&&x.mid===m.a_id?"u":"a"}"><div style="font-size:11px;opacity:.8;margin-bottom:2px">${esc(nm2(nmOf(x.mid)))}</div>${x.deleted?`<i>🚫 رسالة محذوفة</i>`:esc(x.body)}<div style="font-size:10.5px;opacity:.7;margin-top:3px">${ntAgo(x.at)}</div></div>`).join("")}</div>`:emptyCard("💬","المحادثة فاضية",""))}
   return B.dms.length?B.dms.map(m=>`<div class="card" style="padding:10px;margin:6px 0;cursor:pointer" onclick="mdOpen('${m.room}')"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><b>${esc(nm2(m.a_name))} ↔ ${esc(nm2(m.b_name))}</b><span class="pill up">${m.n} رسالة</span></div><div class="mu" style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.last_body||"")}</div><div class="mu" style="font-size:11px">${ntAgo(m.last_at)}</div></div>`).join(""):emptyCard("💬","مفيش شاتات خاصة لسه","")}
-async function mdOpen(room){S.mdt=room;D.mdTh=null;render();const r=await sb.rpc("dm_admin_thread",{p_room:room,p_limit:300});D.mdTh={room,rows:r.data||[],err:r.error?r.error.message:""};render()}
+async function mdOpen(room){S.mdt=room;D.mdTh=null;subOpen();render();const r=await sb.rpc("dm_admin_thread",{p_room:room,p_limit:300});D.mdTh={room,rows:r.data||[],err:r.error?r.error.message:""};render()}
 function mdRpHtml(B){
   return B.rp.length?B.rp.map(x=>`<div class="card" style="padding:10px;margin:6px 0;${x.status==="done"?"opacity:.6":""}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><b>${esc(nm2(x.reporter_name||"؟"))} ← ${esc(nm2(x.reported_name||"؟"))}</b><span class="pill ${x.status==="open"?"st":"up"}">${x.status==="open"?"مفتوح":"تم"}</span></div><div style="margin:4px 0"><b>السبب:</b> ${esc(x.reason)}</div><div class="mu" style="white-space:pre-wrap">${esc(x.snippet||"")}</div><div class="mu" style="font-size:11px;margin:4px 0">${ntAgo(x.created_at)}</div><div class="row" style="gap:6px">${x.room.indexOf("d:")===0?`<button class="g" onclick="S.mds='dm';mdOpen('${x.room}')">💬 افتح المحادثة</button>`:""}${x.status==="open"?`<button class="g" onclick="mdDone('${x.id}')">✓ تم التعامل</button>`:""}</div></div>`).join(""):emptyCard("🚩","مفيش بلاغات","")}
 async function mdDone(id){const x=await sb.rpc("chat_report_done",{p_id:id});if(x.error){toast(x.error.message,"bad");return}D.md=null;render()}
@@ -1758,12 +1761,12 @@ function blQHtml(B){
   return`<p class="mu" style="margin:0 0 8px">الكلمات المتكررة في أسئلة الأعضاء — دوس على كلمة تفلتر.</p>`+chips+list}
 function blMHtml(B){
   if(S.blt){const th=D.blTh&&D.blTh.mid===S.blt?D.blTh:null,m=B.mem.find(x=>x.mid===S.blt);
-    const head=`<div class="row" style="margin-bottom:10px"><button class="g" onclick="S.blt=null;D.blTh=null;render()">← رجوع</button><b>${esc(m?nm2(m.mname):"")}</b><span class="mu">${esc(m?m.mcommittee||"":"")}</span></div>`;
+    const head=`<div class="row" style="margin-bottom:10px"><button class="g" onclick="subClose()">← رجوع</button><b>${esc(m?nm2(m.mname):"")}</b><span class="mu">${esc(m?m.mcommittee||"":"")}</span></div>`;
     if(!th)return head+`<div class="card"><p class="mu">بحمّل المحادثة…</p></div>`;
     if(th.err)return head+`<div class="card"><p class="mu">${esc(th.err)}</p></div>`;
     return head+(th.rows.length?`<div class="card">${th.rows.map(x=>`<div class="bl-m ${x.kind==="ai"?"a":"u"}">${esc(x.body)}<div style="font-size:10.5px;opacity:.7;margin-top:3px">${x.kind==="ai"?"💙 بيلو · ":""}${ntAgo(x.at)}</div></div>`).join("")}</div>`:emptyCard("💬","المحادثة فاضية","")) }
   return B.mem.length?B.mem.map(m=>`<div class="card" style="padding:10px;margin:6px 0;cursor:pointer" onclick="blOpen('${m.mid}')"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div><b>${esc(nm2(m.mname))}</b> <span class="mu">· ${esc(m.mcommittee||"")}</span></div><span class="pill up">${m.n_user} سؤال</span></div><div class="mu" style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.last_q||"")}</div><div class="mu" style="font-size:11px">${ntAgo(m.last_at)}</div></div>`).join(""):emptyCard("👥","لسه حد ما كلّم بيلو","");}
-async function blOpen(mid){S.blt=mid;D.blTh=null;render();const r=await sb.rpc("bello_admin_thread",{p_member:mid,p_limit:300});D.blTh={mid,rows:r.data||[],err:r.error?r.error.message:""};render()}
+async function blOpen(mid){S.blt=mid;D.blTh=null;subOpen();render();const r=await sb.rpc("bello_admin_thread",{p_member:mid,p_limit:300});D.blTh={mid,rows:r.data||[],err:r.error?r.error.message:""};render()}
 async function blSave(){
   const t=($("#bl-t").value||"").trim(),b=($("#bl-b").value||"").trim();
   if(!t||!b){toast("اكتب العنوان والمعلومة","bad");return}
@@ -4031,6 +4034,7 @@ const SCR={};let CURT=null,_rn=false,OVH=false,_ign=0,HINIT=false;
 addEventListener("scroll",()=>{if(!_rn&&CURT)SCR[CURT]=window.scrollY},{passive:true});
 addEventListener("popstate",e=>{
   if(_ign>0){_ign--;return}
+  if(S.blt||S.mdt){S.blt=null;S.mdt=null;D.blTh=null;D.mdTh=null;render();return}
   if(OVH){OVH=false;S.more=false;S.nt=false;if(S.modal)closeM();else render();return}
   const t=e.state&&e.state.tab;
   if(t&&NAV&&NAV.some(x=>x[0]===t)&&t!==S.tab){S.tab=t;S.more=false;render()}
@@ -5159,7 +5163,7 @@ window.chtOpen=async function(room){
 function closeConv(){
   saveDraft();C.cur=null;C.divider={};C.reply=null;C.edit=null;
   $("#cht").classList.remove("conv");chtSheetClose();vv();paintList()}
-window.chtBack=function(){if(isMob()&&history.state&&history.state.conv){history.back()}else closeConv()};
+window.chtBack=function(){const had=isMob()&&history.state&&history.state.conv;closeConv();if(had){try{history.back()}catch(e){}}};
 addEventListener("popstate",e=>{if(C.cur&&isMob()&&!(e.state&&e.state.conv))closeConv()});
 window.chtOlder=async function(){
   const el=$("#cm"),h0=el.scrollHeight,t0=el.scrollTop;
