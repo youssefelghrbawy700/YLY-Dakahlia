@@ -5051,7 +5051,7 @@ function paintMsgs(o){
   const prevTop=el.scrollTop,near=el.scrollHeight-el.scrollTop-el.clientHeight<140;
   let h="",last="";
   if(C.more[r])h+=`<button class="more" onclick="chtOlder()">⬆ رسايل أقدم</button>`;
-  if(isPriv(r))h+=`<div class="pvt">💙 المحادثة دي بينك وبين بيلو. بيلو بيشوف تقييماتك المعلنة عشان يجاوب عليك، ومحدش في اللجنة بيشوفها. الأدمن بس ممكن يطّلع على الأسئلة عشان يعرف الأعضاء محتاجين إيه ويطوّر بيلو.</div>`;
+  if(isPriv(r))h+=`<div class="pvt"> المحادثة دي بينك وبين بيلو. محادثتك مع بيلو محدش يقدر يشوفها</div>`;
   if(!ms.length)h+=isPriv(r)?`<div class="cemp">💙<br>أنا بيلو! اسألني عن درجتك وترتيبك وتفاصيل تقييمك<br><small>مثال: ليه درجتي نزلت الشهر ده؟</small></div>`:`<div class="cemp">💬<br>ابدأ المحادثة في ${E(roomName(r))}<br><small>اكتب @بيلو عشان تسأل المساعد الذكي</small></div>`;
   ms.forEach((m,i)=>{
     const dl=dayLbl(m.created_at);if(dl!==last){h+=`<div class="dday">${dl}</div>`;last=dl}
