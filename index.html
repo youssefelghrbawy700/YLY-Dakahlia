@@ -4679,7 +4679,7 @@ body.chat-on #cht{display:flex}
 </style>
 <div id="cht">
   <div id="cht-lp">
-    <div class="cl-h"><span>💬 الشات</span><button class="ib" onclick="chtNewGroup()" title="مجموعة جديدة">➕</button></div>
+    <div class="cl-h"><span>💬 الشات</span><button class="ib" onclick="chtNewDm()" title="محادثة خاصة">✉️</button><button class="ib" id="cht-ng" onclick="chtNewGroup()" title="مجموعة جديدة" style="display:none">👥</button></div>
     <div class="cl-s"><input id="cht-q" type="search" placeholder="🔍 ابحث في المحادثات" oninput="chtFilter(this.value)" autocomplete="off"></div>
     <div class="cl-f" id="cht-f"></div>
     <div id="cht-rows"></div>
@@ -4723,7 +4723,7 @@ const AI_RE=/@بيلو|@مساعد|@ai\b/i;
 const QR=["👍","❤️","😂","😮","😢","🙏"];
 const EMO=["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","😉","😍","🥰","😘","😋","😛","😜","🤪","🤔","😐","😶","🙄","😏","😴","😌","😔","😷","🤒","🤯","🤠","😎","🤓","😕","🙁","😮","😲","😳","🥺","😢","😭","😱","😖","😞","😓","😩","😤","😡","🤬","👍","👎","👏","🙌","🙏","🤝","💪","👌","✌️","🤞","👋","🤗","❤️","🧡","💛","💚","💙","💜","🖤","💔","🔥","✨","🎉","🎊","💯","✅","❌","⭐","🌟","💡","📌","📢","📅","📝","🏆","🎯","🚀","🌹","☕","🍕"];
 const PAL=["#e8604c","#e29a2d","#3aa675","#2fa0d9","#8a6be0","#d6538f","#16a3a3","#b7791f"];
-const C={groups:{},gm:{},rcfg:{},rov:[],pk:null,ready:false,cur:null,msgs:{},byId:{},more:{},loading:{},rx:{},st:{},_sig:{},ov:{},typing:{},online:new Set(),pin:{},draft:{},
+const C={dms:[],groups:{},gm:{},rcfg:{},rov:[],pk:null,ready:false,cur:null,msgs:{},byId:{},more:{},loading:{},rx:{},st:{},_sig:{},ov:{},typing:{},online:new Set(),pin:{},draft:{},
   reply:null,edit:null,newBelow:0,divider:{},openUnread:0,q:"",db:null,live:null,aiTyping:{},sending:false,mn:[],lastMe:null,srch:0};
 const $=s=>document.querySelector(s);
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -4738,12 +4738,15 @@ const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;ret
 const col=id=>PAL[hash(id)%PAL.length];
 const aiRoom=()=>"ai:"+me.id;
 const isPriv=r=>!!r&&r.indexOf("ai:")===0;
+const isDm=r=>!!r&&r.indexOf("d:")===0;
+const dmRoom=(a,b)=>"d:"+(a<b?a+"_"+b:b+"_"+a);
+const dmOther=r=>{const p=String(r).slice(2).split("_");return p[0]===me.id?p[1]:p[0]};
 const reg=m=>!("user_id" in m)||!!m.user_id;
 const isGrp=r=>!!r&&r.indexOf("g:")===0;
 const gOf=r=>C.groups[String(r).slice(2)];
 const gAdmin=r=>(C.gm[String(r).slice(2)]||[]).some(x=>x.member_id===me.id&&x.role==="admin");
 /* ---- الجروبات القديمة (عام / لجان / بورد): نفس إعدادات المجموعات ---- */
-const rIs=r=>!!r&&!isGrp(r)&&r.indexOf("ai:")!==0;
+const rIs=r=>!!r&&!isGrp(r)&&!isDm(r)&&r.indexOf("ai:")!==0;
 const rcfg=r=>C.rcfg[r]||{send_admins_only:false,edit_admins_only:true,add_admins_only:true,description:"",avatar:null};
 function rAdminOf(r,mid){
   const m=mem(mid);if(m&&m.is_admin)return true;
@@ -4762,11 +4765,13 @@ function rooms(){
   (D.board||[]).filter(b=>b.member_id===me.id).forEach(b=>(b.committees||[]).forEach(c=>s.add(c)));
   C.rov.forEach(o=>{if(o.member_id!==me.id)return;if(o.extra&&!o.removed)s.add(o.room);if(o.removed&&!me.is_admin)s.delete(o.room)});
   Object.keys(C.groups).forEach(g=>s.add("g:"+g));
+  C.dms.forEach(r=>s.add(r));
   return[...s]}
 const allRooms=()=>rooms().concat([aiRoom()]);
-const roomName=r=>isGrp(r)?((gOf(r)||{}).name||"مجموعة"):r==="general"?"عام — كل الأعضاء":isPriv(r)?"بيلو":((typeof COMAR!=="undefined"&&COMAR[r])||(r==="Board"?"البورد":r));
+const roomName=r=>isDm(r)?(memName(dmOther(r))||"عضو"):isGrp(r)?((gOf(r)||{}).name||"مجموعة"):r==="general"?"عام — كل الأعضاء":isPriv(r)?"بيلو":((typeof COMAR!=="undefined"&&COMAR[r])||(r==="Board"?"البورد":r));
 function recips(r){
   if(isPriv(r))return[];
+  if(isDm(r)){const m=mem(dmOther(r));return m?[m]:[]}
   if(isGrp(r))return(C.gm[r.slice(2)]||[]).map(x=>mem(x.member_id)).filter(Boolean);
   const L=(r==="general"?D.members.filter(reg):D.members.filter(m=>reg(m)&&m.committee===r));
   (D.board||[]).filter(b=>(b.committees||[]).includes(r)).forEach(b=>{const m=mem(b.member_id);if(m&&!L.includes(m))L.push(m)});
@@ -4794,6 +4799,7 @@ function body(t,ai){
 function avHtml(r,cls,st){
   cls=cls||"";st=st||"";
   if(isPriv(r))return`<div class="cav ${cls}" style="${st}"><img src="${BELLO}" alt=""></div>`;
+  if(isDm(r)){const o=dmOther(r),m=mem(o);return m&&m.avatar_url?`<div class="cav ${cls}" style="${st}"><img src="${E(m.avatar_url)}" alt=""></div>`:`<div class="cav ${cls}" style="background:${col(o)};${st}">${E((memName(o)||"؟").trim()[0]||"؟")}</div>`}
   if(isGrp(r)){const g=gOf(r)||{};return g.avatar?`<div class="cav ${cls}" style="${st}"><img src="${E(g.avatar)}" alt=""></div>`:`<div class="cav ${cls}" style="background:${col(r)};${st}">${E((g.name||"م").trim()[0]||"م")}</div>`}
   if(rIs(r)){const c=C.rcfg[r];if(c&&c.avatar)return`<div class="cav ${cls}" style="${st}"><img src="${E(c.avatar)}" alt=""></div>`}
   const t=r==="general"?"🌐":r==="Board"?"🏛":E(r.length<=3?r:r[0]);
@@ -4810,6 +4816,11 @@ async function loadGroups(){
   gone.forEach(id=>{const r="g:"+id;delete C.ov[r];delete C.msgs[r];if(C.cur===r){closeConv();toast("مبقيتش عضو في المجموعة دي","bad")}});
   paintList();
   if(C.cur&&isGrp(C.cur)){paintHeader();paintComposer()}
+  return true}
+async function loadDms(){
+  const x=await sb.rpc("chat_dm_rooms");
+  if(x.error){console.warn("chat_dm_rooms",x.error.message);return false}
+  (x.data||[]).forEach(o=>{if(o.room&&!C.dms.includes(o.room))C.dms.push(o.room)});
   return true}
 async function loadRooms(){
   const [c,o]=await Promise.all([sb.from("chat_room_cfg").select("*"),sb.from("chat_room_ov").select("*")]);
@@ -4876,6 +4887,7 @@ async function refreshStatus(r){
 /* ============ استلام لحظي ============ */
 function viewing(r){return C.cur===r&&onChat()&&!document.hidden}
 function onMsgIns(m){
+  if(m&&isDm(m.room)&&m.room.indexOf(me.id)>0&&!C.dms.includes(m.room))C.dms.push(m.room);
   if(!m||!allRooms().includes(m.room))return;
   const had=!!(C.msgs[m.room]||[]).find(x=>x.id===m.id);
   C.byId[m.id]=Object.assign(C.byId[m.id]||{},m);
@@ -4935,9 +4947,9 @@ function startLive(){
   C.live=ch}
 function stopAll(){
   try{if(C.db)sb.removeChannel(C.db)}catch(e){}try{if(C.live)sb.removeChannel(C.live)}catch(e){}try{if(C.dbg)sb.removeChannel(C.dbg)}catch(e){}C.dbg=null;try{if(C.dbr)sb.removeChannel(C.dbr)}catch(e){}C.dbr=null;
-  C.db=null;C.live=null;C.msgs={};C.byId={};C.rx={};C.st={};C._sig={};C.ov={};C.typing={};C.online=new Set();C.pin={};C._st=null;C.groups={};C.gm={};C.rcfg={};C.rov=[];C.pk=null;C.cur=null;C.ready=false;
+  C.db=null;C.live=null;C.msgs={};C.byId={};C.rx={};C.st={};C._sig={};C.ov={};C.typing={};C.online=new Set();C.pin={};C._st=null;C.groups={};C.gm={};C.rcfg={};C.rov=[];C.dms=[];C.pk=null;C.cur=null;C.ready=false;
   const r=$("#cht");if(r)r.classList.remove("conv");paintBadge()}
-async function resync(){await loadGroups();await loadRooms();await loadOv();if(C.cur){await loadRoom(C.cur);paintMsgs({mode:"auto"});refreshStatus(C.cur);markReadSoon(C.cur)}ackSoon()}
+async function resync(){await loadGroups();await loadRooms();await loadDms();await loadOv();if(C.cur){await loadRoom(C.cur);paintMsgs({mode:"auto"});refreshStatus(C.cur);markReadSoon(C.cur)}ackSoon()}
 /* ============ وصلت / اتقرت ============ */
 let _ackT=null,_rdT={};
 function ackSoon(){clearTimeout(_ackT);_ackT=setTimeout(()=>{sb.rpc("chat_ack_delivered",{p_rooms:rooms()}).then(()=>{},()=>{})},1200+Math.random()*2500)}
@@ -4973,6 +4985,7 @@ function previewHtml(r){
   return E(who+oneLine(o.body))}
 function paintList(){
   const el=$("#cht-rows");if(!el||!me)return;
+  const ng=$("#cht-ng");if(ng)ng.style.display=canGroup()?"":"none";
   const q=(C.q||"").trim().toLowerCase(),pins=pinnedChats(),mu=muted();
   const fb=$("#cht-f");if(fb)fb.innerHTML=[["all","الكل"],["un","غير مقروءة"],["pin","مثبّتة"]].map(([k,t])=>`<button class="${(C.f||"all")===k?"on":""}" onclick="chtChip('${k}')">${t}${k==="un"&&totalUnread(false)+totalUnread(true)?" ("+(totalUnread(false)+totalUnread(true))+")":""}</button>`).join("");
   let L=allRooms().map(r=>({r,o:C.ov[r]||{},n:roomName(r)}));
@@ -5004,6 +5017,7 @@ function fab(){
 function subtitle(r){
   const ty=typingNames(r);if(ty)return`<small class="ty">${E(ty)}</small>`;
   if(isPriv(r))return`<small>المساعد الذكي · خاص بيك</small>`;
+  if(isDm(r)){const o=dmOther(r);return`<small>${C.online.has(o)?"متصل الآن":E((mem(o)||{}).committee||"")}</small>`}
   const L=recips(r),on=L.filter(m=>C.online.has(m.id)).length;
   return`<small>${isGrp(r)?(C.gm[r.slice(2)]||[]).length:L.length} عضو${on?` · ${on} متصل`:""}</small>`}
 function paintHeader(){
@@ -5042,7 +5056,7 @@ function msgHtml(m,prev){
   const cont=prev&&prev.member_id===m.member_id&&prev.kind===m.kind&&!prev.deleted_at&&sameDay(prev.created_at,m.created_at)&&(new Date(m.created_at)-new Date(prev.created_at))<300000;
   const cls=`mr ${ai?"ai ot":mine?"me":"ot"} ${cont?"cont":""}`;
   if(m.deleted_at)return`<div class="${cls}" id="m-${m.id}"><div class="mb del">🚫 ${mine?"حذفت هذه الرسالة":"تم حذف هذه الرسالة"}<div class="mf">${fmtT(m.created_at)}</div></div></div>`;
-  const nm=(!mine&&!priv&&!cont)?`<div class="mn1" style="color:${ai?"var(--ok)":col(m.member_id)}">${ai?"💙 بيلو":E(s?s.name:"عضو")}${!ai&&s&&s.committee?`<small>${E(s.committee)}</small>`:""}</div>`:"";
+  const nm=(!mine&&!priv&&!cont&&!isDm(m.room))?`<div class="mn1" style="color:${ai?"var(--ok)":col(m.member_id)}">${ai?"💙 بيلو":E(s?s.name:"عضو")}${!ai&&s&&s.committee?`<small>${E(s.committee)}</small>`:""}</div>`:"";
   const qt=(m.reply_to&&!(ai&&priv))?quoteHtml(m.reply_to):"";
   const tk=(mine&&!priv)?ticksHtml(m):"";
   return`<div class="${cls}" id="m-${m.id}" data-id="${m.id}"><div class="mb">${nm}${qt}<div class="mt" dir="auto">${m.body.startsWith(FW)?`<div class="fw">↪ محوّلة</div>`+body(m.body.slice(FW.length),ai):body(m.body,ai)}</div><div class="mf">${stars()[m.id]?"⭐":""}${m.pinned_at?"📌":""}${m.edited_at?"<span>معدّلة</span>":""}<span>${fmtT(m.created_at)}</span>${tk}</div><button class="mx" onclick="chtMenuMsg('${m.id}',event)">⌄</button></div>${rxHtml(m.id)}</div>`}
@@ -5053,7 +5067,8 @@ function paintMsgs(o){
   let h="",last="";
   if(C.more[r])h+=`<button class="more" onclick="chtOlder()">⬆ رسايل أقدم</button>`;
   if(isPriv(r))h+=`<div class="pvt">💙 المحادثة دي بينك وبين بيلو. بيلو بيشوف تقييماتك المعلنة عشان يجاوب عليك، ومحدش في اللجنة بيشوفها. الأدمن بس ممكن يطّلع على الأسئلة عشان يعرف الأعضاء محتاجين إيه ويطوّر بيلو.</div>`;
-  if(!ms.length)h+=isPriv(r)?`<div class="cemp">💙<br>أنا بيلو! اسألني عن درجتك وترتيبك وتفاصيل تقييمك<br><small>مثال: ليه درجتي نزلت الشهر ده؟</small></div>`:`<div class="cemp">💬<br>ابدأ المحادثة في ${E(roomName(r))}<br><small>اكتب @بيلو عشان تسأل المساعد الذكي</small></div>`;
+  if(isDm(r))h+=`<div class="pvt">🔒 محادثة خاصة بينك وبين ${E(roomName(r))}، مش بتظهر لأي حد تاني في الموقع.</div>`;
+  if(!ms.length)h+=isDm(r)?`<div class="cemp">💬<br>ابدأ المحادثة مع ${E(roomName(r))}</div>`:isPriv(r)?`<div class="cemp">💙<br>أنا بيلو! اسألني عن درجتك وترتيبك وتفاصيل تقييمك<br><small>مثال: ليه درجتي نزلت الشهر ده؟</small></div>`:`<div class="cemp">💬<br>ابدأ المحادثة في ${E(roomName(r))}<br><small>اكتب @بيلو عشان تسأل المساعد الذكي</small></div>`;
   ms.forEach((m,i)=>{
     const dl=dayLbl(m.created_at);if(dl!==last){h+=`<div class="dday">${dl}</div>`;last=dl}
     if(C.divider[r]===m.id)h+=`<div class="ud" id="dv">⬇ رسايل غير مقروءة</div>`;
@@ -5167,7 +5182,7 @@ window.chtSend=async function(){
   $("#cp-men").classList.remove("on");
   onMsgIns(x.data);
   setTimeout(()=>refreshStatus(room),1800);
-  if(AI_RE.test(txt)||isPriv(room))callAI(x.data.id,room);
+  if((AI_RE.test(txt)&&!isDm(room))||isPriv(room))callAI(x.data.id,room);
   if(!isMob())ta.focus()};
 async function doEdit(txt){
   const id=C.edit.id,x=await sb.from("chat_messages").update({body:txt}).eq("id",id).select().single();
@@ -5200,7 +5215,7 @@ window.chtPickMn=function(i){
 function sheet(html){const s=$("#cht-sheet");s.innerHTML=`<div class="cs">${html}</div>`;s.classList.add("on")}
 window.chtSheetClose=function(){const s=$("#cht-sheet");if(s){s.classList.remove("on");s.innerHTML=""}};
 function canPin(r){
-  if(isPriv(r))return false;if(isGrp(r))return gAdmin(r);if(me.is_admin||rAdmin(r))return true;
+  if(isPriv(r))return false;if(isDm(r))return true;if(isGrp(r))return gAdmin(r);if(me.is_admin||rAdmin(r))return true;
   if(me.role==="Board"&&(r==="general"||me.committee===r))return true;
   return(D.board||[]).some(b=>b.member_id===me.id&&(r==="general"||(b.committees||[]).includes(r)))}
 window.chtMenuMsg=function(id,ev){
@@ -5263,7 +5278,16 @@ window.chtFwdTo=async function(room){
   const x=await sb.from("chat_messages").insert({room,member_id:me.id,body:txt}).select().single();
   if(x.error){toast(x.error.message,"bad");return}
   onMsgIns(x.data);toast("اتحوّلت إلى "+roomName(room)+" ✓","ok")};
-window.chtNewGroup=function(){C.pk={mode:"new",sel:new Set(),q:"",gid:null};pkSheet()};
+const canGroup=()=>!!(me&&(me.is_admin||(D.board||[]).some(b=>b.member_id===me.id&&/(head|هيد|رئيس|vice|فايس|فيس|نائب)/i.test(b.position||"")&&(b.eval_committees||[]).includes("HR"))));
+window.chtNewDm=function(){C.dq="";dmSheet()};
+function dmSheet(){sheet(`<h4>✉️ محادثة خاصة</h4><input id="dm-q" type="search" placeholder="🔍 ابحث عن عضو أو لجنة" oninput="chtDmQ(this.value)" autocomplete="off"><div id="dm-l" style="max-height:50vh;overflow:auto"></div>`);dmList();if(!isMob())setTimeout(()=>{const i=$("#dm-q");i&&i.focus()},50)}
+function dmList(){
+  const el=$("#dm-l");if(!el)return;const q=(C.dq||"").trim().toLowerCase();
+  const L=D.members.filter(m=>reg(m)&&m.id!==me.id&&(!q||String(m.name).toLowerCase().includes(q)||String(m.committee||"").toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar")).slice(0,100);
+  el.innerHTML=L.length?L.map(m=>`<div class="pr1" style="cursor:pointer" onclick="chtDmGo('${m.id}')">${avHtml(dmRoom(me.id,m.id))}<b>${E(m.name)}<small>${E(m.committee||"")}</small></b></div>`).join(""):`<div class="mu2">مفيش أعضاء</div>`}
+window.chtDmQ=function(v){C.dq=v;dmList()};
+window.chtDmGo=function(id){const r=dmRoom(me.id,id);if(!C.dms.includes(r))C.dms.push(r);chtSheetClose();paintList();chtOpen(r)};
+window.chtNewGroup=function(){if(!canGroup()){toast("إنشاء المجموعات للأدمن وهيد الـ HR بس","bad");return}C.pk={mode:"new",sel:new Set(),q:"",gid:null};pkSheet()};
 window.chtGAdd=function(){if(!C.cur||isPriv(C.cur))return;C.pk={mode:"add",sel:new Set(),q:"",gid:isGrp(C.cur)?C.cur.slice(2):null,room:C.cur};pkSheet()};
 function pkSheet(){
   const p=C.pk,nw=p.mode==="new";
@@ -5429,7 +5453,7 @@ window.chtMenu=function(){
   a+=`<button onclick="chtMute()"><i>${mu?"🔔":"🔇"}</i>${mu?"إلغاء الكتم":"كتم الإشعارات"}</button>`;
   a+=`<button onclick="chtPinChat()"><i>📌</i>${pn?"إلغاء تثبيت المحادثة":"تثبيت المحادثة في الأعلى"}</button>`;
   a+=`<button onclick="chtStarList()"><i>⭐</i>الرسايل المميزة</button>`;
-  if(!isPriv(r))a+=`<button onclick="chtInfo()"><i>👥</i>معلومات المجموعة</button>`;
+  if(!isPriv(r)&&!isDm(r))a+=`<button onclick="chtInfo()"><i>👥</i>معلومات المجموعة</button>`;
   if(isGrp(r))a+=`<button class="bad" onclick="chtLeave()"><i>🚪</i>مغادرة المجموعة</button>`;
   else if(isPriv(r))a+=`<button class="bad" onclick="chtClear()"><i>🗑</i>مسح المحادثة</button>`;
   sheet(`<div class="ac">${a}</div>`)};
@@ -5442,6 +5466,7 @@ window.chtClear=async function(){
   C.msgs[aiRoom()]=[];C.ov[aiRoom()]={unread:0};paintMsgs({mode:"bottom"});paintList()};
 window.chtInfo=function(){
   const r=C.cur;if(!r)return;chtSheetClose();
+  if(isDm(r)){const m=mem(dmOther(r))||{};sheet(`<div style="text-align:center;padding:8px">${avHtml(r,"","width:84px;height:84px;margin:0 auto 8px;font-size:34px")}<b style="font-size:18px">${E(m.name||"عضو")}</b><div class="mu2">${E(m.committee||"")}</div></div>`);return}
   if(isGrp(r)||rIs(r)){gInfo();return}
   if(isPriv(r)){sheet(`<div style="text-align:center;padding:8px"><div class="cav" style="width:84px;height:84px;margin:0 auto 8px"><img src="${BELLO}" alt=""></div><b style="font-size:18px">بيلو</b><div class="mu2">المساعد الذكي لمنظمة YLY Dakahlia 💙<br>المحادثة دي بينك وبين بيلو، ومحدش في اللجنة بيشوفها. الأدمن بس ممكن يطّلع على الأسئلة عشان يطوّر بيلو.</div></div>`);return}
   const L=recips(r).slice().sort((a,b)=>(C.online.has(b.id)-C.online.has(a.id))||String(a.name).localeCompare(String(b.name),"ar"));
@@ -5502,7 +5527,7 @@ window.chtOnRender=function(){
 function boot(){
   if(!(session&&me&&loaded)||C.ready)return;
   C.ready=true;C.lastMe=me.id;startDb();
-  loadGroups().then(()=>loadRooms()).then(()=>loadOv()).then(()=>ackSoon())}
+  loadGroups().then(()=>loadRooms()).then(()=>loadDms()).then(()=>loadOv()).then(()=>ackSoon())}
 const onReady=fn=>document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fn):fn();
 onReady(()=>{
   const t=$("#cht-ta");
