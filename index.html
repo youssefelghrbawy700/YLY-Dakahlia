@@ -486,7 +486,7 @@ setTimeout(evReconcile,0);if(isAdm())setTimeout(()=>{try{sb.rpc("backup_if_due")
   const c=await sb.rpc("my_warning_count");myWarn=c.data||0;
   if(me&&!touched){touched=true;startPing()}
   else{const st=await sb.rpc("my_signup_status");S.signup=st.data||null}
-  const AT=["chat","bello","home","members","req","committees","evals","dash","announce","seen","hr","hrmap","board","photos","albums","birthdays","cards","trash","designs","events","att","security","sheets","tasks","axes"];
+  const AT=["chat","bello","mod","home","members","req","committees","evals","dash","announce","seen","hr","hrmap","board","photos","albums","birthdays","cards","trash","designs","events","att","security","sheets","tasks","axes"];
   if(me&&LASTME!==me.id){LASTME=me.id;S.more=false;S.nt=false;S.landed=false;UN.st=[];UN.rd=[]}
   if(isAdm()&&!S.landed){S.landed=1;S.tab="home"}
   else if(isAdm()&&!AT.includes(S.tab))S.tab="home";
@@ -1648,7 +1648,7 @@ function announceView(){const all=[...new Set(D.members.flatMap(m=>months(m)))].
   return`<div class="card"><b>📢 إعلان تقييم الشهر</b><p class="mu">تقييمات أي شهر بتفضل مخفية عن الأعضاء لحد ما تعلنها من هنا، وبتظهر لكل الأعضاء في نفس الوقت.</p>${all.map(k=>{const on=D.ann.includes(k),n=D.members.filter(m=>m.rec[k]).length;return`<div class="lb"><span style="flex:1"><b>${ml(k)}</b> <span class="mu">· ${n} تقييم من ${D.members.length}</span></span>${on?`<span class="pill up">معلن</span><button class="g" onclick="announce('${k}',false)">سحب الإعلان</button>`:`<span class="pill st">غير معلن</span><button class="g" onclick="annReady('${k}')">🧭 جاهزية</button><button onclick="annReady('${k}')">📢 إعلان</button>`}</div>`}).join("")||'<p class="mu">سجّل تقييمات أولاً.</p>'}</div>`;}
 function adminView(){
   const pend=D.signups.filter(s=>s.status==="pending").length,chgN=(D.chg||[]).filter(x=>x.status==="pending").length;
-  const tabs=[["home","الرئيسية"],["members","الأعضاء"],["req","🆕 الطلبات"+(pend+chgN?` (${pend+chgN})`:"")],["committees","اللجان"],["evals","📊 التقييمات"],["dash","لوحة الشرف"],["announce","📢 الإعلان"],["bc","📣 رسالة جماعية"],["seen","👁 الدخول"],["hr","✅ تسجيلات HR"],["hrmap","🔗 توزيع HR"],["events","📅 الأحداث"],["tasks","📝 التاسكات"],["axes","💚 لأهلنا"],["bello","💙 بيلو"],["att","📋 سجل الحضور"],["security","🛡 الأمان"],["sheets","🔗 مزامنة الشيتات"],["board","🏛 البورد"],["photos","🖼 الصور"],["albums","📸 صور الفعاليات"],["birthdays","🎂 أعياد الميلاد"],["cards","📄 الكروت"],["trash","🗑 المحذوفات"],["designs","🎨 الديزاينات"]];
+  const tabs=[["home","الرئيسية"],["members","الأعضاء"],["req","🆕 الطلبات"+(pend+chgN?` (${pend+chgN})`:"")],["committees","اللجان"],["evals","📊 التقييمات"],["dash","لوحة الشرف"],["announce","📢 الإعلان"],["bc","📣 رسالة جماعية"],["seen","👁 الدخول"],["hr","✅ تسجيلات HR"],["hrmap","🔗 توزيع HR"],["events","📅 الأحداث"],["tasks","📝 التاسكات"],["axes","💚 لأهلنا"],["bello","💙 بيلو"],["mod","🛡️ رقابة"],["att","📋 سجل الحضور"],["security","🛡 الأمان"],["sheets","🔗 مزامنة الشيتات"],["board","🏛 البورد"],["photos","🖼 الصور"],["albums","📸 صور الفعاليات"],["birthdays","🎂 أعياد الميلاد"],["cards","📄 الكروت"],["trash","🗑 المحذوفات"],["designs","🎨 الديزاينات"]];
   const sc=D.members.map(score),avg=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):0;
   let sub="";
   if(S.tab==="chat")sub="";else if(S.tab==="home")sub=ckMemberCard()+homeView();
@@ -1658,6 +1658,7 @@ function adminView(){
   else if(S.tab==="tasks")sub=tasksView();
   else if(S.tab==="axes")sub=axesView();
   else if(S.tab==="bello")sub=belloView();
+  else if(S.tab==="mod")sub=modView();
   else if(S.tab==="att")sub=attView();
   else if(S.tab==="security")sub=secView();
   else if(S.tab==="sheets")sub=sheetsView();
@@ -1678,6 +1679,43 @@ function adminView(){
   return topbar()+tabBar(tabs)+sub;
 }
 
+
+/* ============ تاب الرقابة (الأدمن): شاتات خاصة + بلاغات + سجل ============ */
+let MD_LOAD=false;
+async function loadMd(){
+  const [a,b,c]=await Promise.all([sb.rpc("dm_admin_rooms"),sb.rpc("chat_reports_list"),sb.rpc("audit_list",{p_limit:300})]);
+  D.md={ok:true,dms:a.data||[],rp:b.data||[],au:c.data||[],err:(a.error||b.error||c.error||{}).message||""};render()}
+const MD_ACT={kb_insert:"أضاف معلومة لبيلو",kb_update:"عدّل معلومة لبيلو",kb_delete:"مسح معلومة من بيلو",group_insert:"أنشأ مجموعة",group_delete:"مسح مجموعة",member_add:"أضاف عضو",member_delete:"مسح عضو",member_update:"عدّل بيانات عضو",dm_view:"فتح محادثة خاصة",bello_view:"فتح محادثة بيلو",report_done:"قفل بلاغ"};
+function mdDetail(x){
+  const d=x.detail||{};
+  if(x.action==="dm_view"&&d.names)return d.names.join(" ↔ ");
+  if(x.action==="bello_view"&&d.name)return d.name;
+  if(x.action==="member_update")return["role","committee","is_admin"].filter(k=>d[k]&&String(d[k][0])!==String(d[k][1])).map(k=>({role:"الدور",committee:"اللجنة",is_admin:"أدمن"}[k])+": "+d[k][0]+" ← "+d[k][1]).join(" | ");
+  return""}
+function modView(){
+  if(!D.md||!D.md.ok)return`<div class="card"><p class="mu">بحمّل…</p></div>`;
+  const B=D.md,sec=S.mds||"dm",open=B.rp.filter(x=>x.status==="open").length;
+  const top=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><b style="font-size:18px">🛡️ الرقابة</b><button class="g" onclick="D.md=null;render()">🔄 تحديث</button></div>`;
+  const err=B.err?`<div class="card" style="border-color:#ef4444"><b>مشكلة في التحميل</b><p class="mu">${esc(B.err)}<br>لو دي أول مرة، شغّل ملف dm_private.sql في Supabase.</p></div>`:"";
+  const note=`<p class="mu" style="font-size:12px;margin:0 0 8px">🔍 أي فتح لمحادثة خاصة بيتسجّل في السجل باسمك، والأعضاء متنبّهين إن الإدارة ممكن تراجع الشاتات الخاصة.</p>`;
+  const tabs=[["dm","💬 الشاتات الخاصة ("+B.dms.length+")"],["rp","🚩 بلاغات"+(open?" ("+open+")":"")],["au","📜 السجل"]];
+  const bar=`<div class="tabs">${tabs.map(([k,l])=>`<button class="${sec===k?"on":""}" onclick="S.mds='${k}';S.mdt=null;render()">${l}</button>`).join("")}</div>`;
+  return top+err+note+bar+(sec==="dm"?mdDmHtml(B):sec==="rp"?mdRpHtml(B):mdAuHtml(B))}
+function mdDmHtml(B){
+  if(S.mdt){
+    const th=D.mdTh&&D.mdTh.room===S.mdt?D.mdTh:null,m=B.dms.find(x=>x.room===S.mdt);
+    const head=`<div class="row" style="margin-bottom:10px"><button class="g" onclick="S.mdt=null;D.mdTh=null;render()">← رجوع</button><b>${m?esc(nm2(m.a_name))+" ↔ "+esc(nm2(m.b_name)):""}</b></div>`;
+    if(!th)return head+`<div class="card"><p class="mu">بحمّل المحادثة…</p></div>`;
+    if(th.err)return head+`<div class="card"><p class="mu">${esc(th.err)}</p></div>`;
+    const nmOf=id=>m?(id===m.a_id?m.a_name:id===m.b_id?m.b_name:""):"";
+    return head+(th.rows.length?`<div class="card">${th.rows.map(x=>`<div class="bl-m ${m&&x.mid===m.a_id?"u":"a"}"><div style="font-size:11px;opacity:.8;margin-bottom:2px">${esc(nm2(nmOf(x.mid)))}</div>${x.deleted?`<i>🚫 رسالة محذوفة</i>`:esc(x.body)}<div style="font-size:10.5px;opacity:.7;margin-top:3px">${ntAgo(x.at)}</div></div>`).join("")}</div>`:emptyCard("💬","المحادثة فاضية",""))}
+  return B.dms.length?B.dms.map(m=>`<div class="card" style="padding:10px;margin:6px 0;cursor:pointer" onclick="mdOpen('${m.room}')"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><b>${esc(nm2(m.a_name))} ↔ ${esc(nm2(m.b_name))}</b><span class="pill up">${m.n} رسالة</span></div><div class="mu" style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.last_body||"")}</div><div class="mu" style="font-size:11px">${ntAgo(m.last_at)}</div></div>`).join(""):emptyCard("💬","مفيش شاتات خاصة لسه","")}
+async function mdOpen(room){S.mdt=room;D.mdTh=null;render();const r=await sb.rpc("dm_admin_thread",{p_room:room,p_limit:300});D.mdTh={room,rows:r.data||[],err:r.error?r.error.message:""};render()}
+function mdRpHtml(B){
+  return B.rp.length?B.rp.map(x=>`<div class="card" style="padding:10px;margin:6px 0;${x.status==="done"?"opacity:.6":""}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><b>${esc(nm2(x.reporter_name||"؟"))} ← ${esc(nm2(x.reported_name||"؟"))}</b><span class="pill ${x.status==="open"?"st":"up"}">${x.status==="open"?"مفتوح":"تم"}</span></div><div style="margin:4px 0"><b>السبب:</b> ${esc(x.reason)}</div><div class="mu" style="white-space:pre-wrap">${esc(x.snippet||"")}</div><div class="mu" style="font-size:11px;margin:4px 0">${ntAgo(x.created_at)}</div><div class="row" style="gap:6px">${x.room.indexOf("d:")===0?`<button class="g" onclick="S.mds='dm';mdOpen('${x.room}')">💬 افتح المحادثة</button>`:""}${x.status==="open"?`<button class="g" onclick="mdDone('${x.id}')">✓ تم التعامل</button>`:""}</div></div>`).join(""):emptyCard("🚩","مفيش بلاغات","")}
+async function mdDone(id){const x=await sb.rpc("chat_report_done",{p_id:id});if(x.error){toast(x.error.message,"bad");return}D.md=null;render()}
+function mdAuHtml(B){
+  return B.au.length?B.au.map(x=>`<div class="card" style="padding:9px 12px;margin:5px 0"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><b>${esc(nm2(x.actor_name||"النظام"))}</b><span class="mu" style="font-size:11px">${ntAgo(x.at)}</span></div><div>${esc(MD_ACT[x.action]||x.action)}${x.target?` · <b>${esc(x.target.indexOf("d:")===0||x.target.indexOf("ai:")===0?"":x.target)}</b>`:""}</div><div class="mu" style="font-size:12px">${esc(mdDetail(x))}</div></div>`).join(""):emptyCard("📜","السجل فاضي","")}
 /* ============ تاب بيلو (الأدمن): معلومات + متابعة محادثات الأعضاء معاه ============ */
 let BL_LOAD=false;
 async function loadBl(){
@@ -2381,8 +2419,8 @@ async function scnHandle(raw){
   SC.busy=false}
 /* ---------- واجهة: تنقل سفلي / انتقالات / إشعارات / تحديث ناعم ---------- */
 let CUR_ADJ=null,NAV=null,RKEY="",MKEY="",DEFI=null,LASTME=null;
-const NI={chat:"💬",home:"🏠",members:"👥",req:"🆕",committees:"🧩",dash:"🏆",announce:"📢",seen:"👁",hr:"✅",events:"📅",att:"📋",security:"🛡",sheets:"🔗",board:"🏛",photos:"🖼",designs:"🎨",follow:"👥",me:"👤",leaders:"🛡",bcom:"📊",evals:"📊",tec:"🧪",hrmap:"🔗",tasks:"📝",axes:"💚",bello:"💙"};
-const NLB={chat:"الشات",home:"الرئيسية",members:"الأعضاء",req:"الطلبات",committees:"اللجان",dash:"لوحة الشرف",announce:"الإعلان",seen:"الدخول",hr:"تسجيلات HR",events:"الأحداث",att:"سجل الحضور",security:"الأمان",sheets:"الشيتات",board:"البورد",photos:"الصور",designs:"الديزاينات",follow:"المتابعة",me:"حسابي",leaders:"المسؤولون",bcom:"لجنتي",evals:"التقييمات",tec:"TEC",hrmap:"توزيع HR",tasks:"التاسكات",axes:"لأهلنا",bello:"بيلو"};
+const NI={chat:"💬",home:"🏠",members:"👥",req:"🆕",committees:"🧩",dash:"🏆",announce:"📢",seen:"👁",hr:"✅",events:"📅",att:"📋",security:"🛡",sheets:"🔗",board:"🏛",photos:"🖼",designs:"🎨",follow:"👥",me:"👤",leaders:"🛡",bcom:"📊",evals:"📊",tec:"🧪",hrmap:"🔗",tasks:"📝",axes:"💚",bello:"💙",mod:"🛡️"};
+const NLB={chat:"الشات",home:"الرئيسية",members:"الأعضاء",req:"الطلبات",committees:"اللجان",dash:"لوحة الشرف",announce:"الإعلان",seen:"الدخول",hr:"تسجيلات HR",events:"الأحداث",att:"سجل الحضور",security:"الأمان",sheets:"الشيتات",board:"البورد",photos:"الصور",designs:"الديزاينات",follow:"المتابعة",me:"حسابي",leaders:"المسؤولون",bcom:"لجنتي",evals:"التقييمات",tec:"TEC",hrmap:"توزيع HR",tasks:"التاسكات",axes:"لأهلنا",bello:"بيلو",mod:"رقابة"};
 const ADM_MAIN=["home","members","events","req"];
 const navSplit=()=>{const ids=(NAV||[]).map(t=>t[0]);if(!isAdm()&&ids.length<=4)return[ids,[]];let pins=null;try{pins=JSON.parse(localStorage.getItem("tm-pins:"+(me&&me.id))||"null")}catch(e){}pins=Array.isArray(pins)?pins.filter(x=>ids.includes(x)).slice(0,4):[];let m=pins.length?pins:(isAdm()?ADM_MAIN.filter(x=>ids.includes(x)):ids.slice(0,4));if(ids.includes("chat")&&!m.includes("chat"))m=m.concat("chat");return[m,ids.filter(x=>!m.includes(x))]};
 function navHtml(){
@@ -2393,7 +2431,7 @@ function navGo(id,fresh){if(id==="security")S.auLoaded=0;if(id==="sheets")S.ssLo
   try{if(OVH){OVH=false;if(id===S.tab){_ign++;history.back()}else history.replaceState({tab:id},"")}else if(id!==S.tab){if(!(history.state&&history.state.tab))history.replaceState({tab:S.tab},"");history.pushState({tab:id},"")}}catch(e){}
   S.tab=id;S.more=false;render()}
 const MM_EXTRA={albums:["📸","صور الفعاليات"],birthdays:["🎂","أعياد الميلاد"],cards:["📄","الكروت"],trash:["🗑","المحذوفات"]};
-const MM_GROUPS=[["👥 الأعضاء",["members","req","committees","board","leaders","axes"]],["📊 التقييم والحضور",["evals","dash","hr","hrmap","att","events","tasks"]],["📢 المحتوى",["announce","photos","albums","birthdays","cards","designs"]],["⚙️ النظام",["bello","security","sheets","seen","trash"]]];
+const MM_GROUPS=[["👥 الأعضاء",["members","req","committees","board","leaders","axes"]],["📊 التقييم والحضور",["evals","dash","hr","hrmap","att","events","tasks"]],["📢 المحتوى",["announce","photos","albums","birthdays","cards","designs"]],["⚙️ النظام",["bello","mod","security","sheets","seen","trash"]]];
 function moreHtml(){
   if(!S.more||!NAV||!me)return"";const[main,rest]=navSplit(),canPin=(NAV||[]).length>4,all=canPin?[...main,...rest]:rest,ios=/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone;
   const used=new Set(),btn=id=>`<button class="mm-btn" onclick="navGo('${id}')">${canPin?`<span class="pin" onclick="event.stopPropagation();pinTog('${id}')">${main.includes(id)?"⭐":"☆"}</span>`:""}<i>${NI[id]||(MM_EXTRA[id]||[])[0]||"•"}</i><span>${NLB[id]||(MM_EXTRA[id]||[])[1]||id}</span></button>`;
@@ -3979,6 +4017,7 @@ function render(){
   if(session&&me&&S.tab==="designs"&&canDesign()){if(!TPL_OK){TPL_OK=true;loadTpl().then(render)}if(!isAdm()&&D.dr===undefined)drLoad();setTimeout(()=>{dDrawAll();drawPresets()},0)}
   if(session&&me&&S.tab==="tasks"&&!(D.tk&&D.tk.ok)&&!TK_LOAD){TK_LOAD=true;loadTk().finally(()=>{TK_LOAD=false})}
   if(session&&me&&!(D.ax&&D.ax.ok)&&!AX_LOAD){AX_LOAD=true;loadAx().finally(()=>{AX_LOAD=false})}
+  if(session&&me&&isAdm()&&S.tab==="mod"&&!(D.md&&D.md.ok)&&!MD_LOAD){MD_LOAD=true;loadMd().finally(()=>{MD_LOAD=false})}
   if(session&&me&&isAdm()&&S.tab==="bello"&&!(D.bl&&D.bl.ok)&&!BL_LOAD){BL_LOAD=true;loadBl().finally(()=>{BL_LOAD=false})}
   if(session&&me&&loaded&&!PUSH_SYNC&&"Notification" in window&&Notification.permission==="granted"){PUSH_SYNC=true;pushSubscribe().catch(e=>console.warn("push",e))}
   if(ok&&S.modal.t==="rec")fillRec(S.modal.id);
@@ -4723,7 +4762,7 @@ const AI_RE=/@بيلو|@مساعد|@ai\b/i;
 const QR=["👍","❤️","😂","😮","😢","🙏"];
 const EMO=["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","😉","😍","🥰","😘","😋","😛","😜","🤪","🤔","😐","😶","🙄","😏","😴","😌","😔","😷","🤒","🤯","🤠","😎","🤓","😕","🙁","😮","😲","😳","🥺","😢","😭","😱","😖","😞","😓","😩","😤","😡","🤬","👍","👎","👏","🙌","🙏","🤝","💪","👌","✌️","🤞","👋","🤗","❤️","🧡","💛","💚","💙","💜","🖤","💔","🔥","✨","🎉","🎊","💯","✅","❌","⭐","🌟","💡","📌","📢","📅","📝","🏆","🎯","🚀","🌹","☕","🍕"];
 const PAL=["#e8604c","#e29a2d","#3aa675","#2fa0d9","#8a6be0","#d6538f","#16a3a3","#b7791f"];
-const C={dms:[],groups:{},gm:{},rcfg:{},rov:[],pk:null,ready:false,cur:null,msgs:{},byId:{},more:{},loading:{},rx:{},st:{},_sig:{},ov:{},typing:{},online:new Set(),pin:{},draft:{},
+const C={dms:[],blocks:[],mutes:null,groups:{},gm:{},rcfg:{},rov:[],pk:null,ready:false,cur:null,msgs:{},byId:{},more:{},loading:{},rx:{},st:{},_sig:{},ov:{},typing:{},online:new Set(),pin:{},draft:{},
   reply:null,edit:null,newBelow:0,divider:{},openUnread:0,q:"",db:null,live:null,aiTyping:{},sending:false,mn:[],lastMe:null,srch:0};
 const $=s=>document.querySelector(s);
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -4778,7 +4817,7 @@ function recips(r){
   C.rov.filter(o=>o.room===r&&o.extra&&!o.removed).forEach(o=>{const m=mem(o.member_id);if(m&&!L.includes(m))L.push(m)});
   const rem=new Set(C.rov.filter(o=>o.room===r&&o.removed).map(o=>o.member_id));
   return L.filter(m=>!rem.has(m.id))}
-const muted=()=>ls.get("chtmute:"+me.id,[]);
+const muted=()=>C.mutes||ls.get("chtmute:"+me.id,[]);
 const pinnedChats=()=>ls.get("chtpin:"+me.id,[]);
 const fmtT=t=>new Date(t).toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"});
 const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
@@ -4822,6 +4861,17 @@ async function loadDms(){
   if(x.error){console.warn("chat_dm_rooms",x.error.message);return false}
   (x.data||[]).forEach(o=>{if(o.room&&!C.dms.includes(o.room))C.dms.push(o.room)});
   return true}
+async function loadMutes(){
+  const x=await sb.from("chat_mutes").select("room");
+  if(x.error){console.warn("chat_mutes",x.error.message);return false}
+  const srv=(x.data||[]).map(o=>o.room),flag="chtmute_mig:"+me.id;let u=srv;
+  if(!ls.get(flag,false)){const loc=ls.get("chtmute:"+me.id,[]);u=[...new Set(srv.concat(loc))];
+    loc.filter(r=>!srv.includes(r)).forEach(r=>sb.rpc("chat_mute_set",{p_room:r,p_muted:true}).then(()=>{},()=>{}));ls.set(flag,true)}
+  C.mutes=u;ls.set("chtmute:"+me.id,u);paintList();paintBadge();return true}
+async function loadBlocks(){
+  const x=await sb.from("chat_blocks").select("blocked");
+  if(x.error){console.warn("chat_blocks",x.error.message);return false}
+  C.blocks=(x.data||[]).map(o=>o.blocked);if(C.cur)paintComposer();return true}
 async function loadRooms(){
   const [c,o]=await Promise.all([sb.from("chat_room_cfg").select("*"),sb.from("chat_room_ov").select("*")]);
   if(c.error||o.error){console.warn("chat rooms cfg:",(c.error||o.error).message);return false}
@@ -4836,9 +4886,9 @@ let _gT=null;
 function gSoon(){clearTimeout(_gT);_gT=setTimeout(()=>loadGroups().then(()=>loadOv()),400)}
 function paintComposer(){
   const r=C.cur;if(!r)return;
-  const ro=sendRO(r);
+  const blk=isDm(r)&&C.blocks.includes(dmOther(r)),ro=sendRO(r)||blk;
   const cin=document.querySelector("#cht .cin");if(cin)cin.style.display=ro?"none":"";
-  const b=$("#cp-ro");if(b)b.style.display=ro?"block":"none"}
+  const b=$("#cp-ro");if(b){b.style.display=ro?"block":"none";b.textContent=blk?"🚫 انت حاظر الشخص ده. ألغِ الحظر من القائمة ⋮ عشان تبعتله.":"🔒 الأدمن بس هو اللي يقدر يبعت رسايل في المجموعة دي"}}
 /* ============ تحميل البيانات ============ */
 async function loadOv(){
   const x=await sb.rpc("chat_overview",{p_rooms:allRooms()});
@@ -4947,7 +4997,7 @@ function startLive(){
   C.live=ch}
 function stopAll(){
   try{if(C.db)sb.removeChannel(C.db)}catch(e){}try{if(C.live)sb.removeChannel(C.live)}catch(e){}try{if(C.dbg)sb.removeChannel(C.dbg)}catch(e){}C.dbg=null;try{if(C.dbr)sb.removeChannel(C.dbr)}catch(e){}C.dbr=null;
-  C.db=null;C.live=null;C.msgs={};C.byId={};C.rx={};C.st={};C._sig={};C.ov={};C.typing={};C.online=new Set();C.pin={};C._st=null;C.groups={};C.gm={};C.rcfg={};C.rov=[];C.dms=[];C.pk=null;C.cur=null;C.ready=false;
+  C.db=null;C.live=null;C.msgs={};C.byId={};C.rx={};C.st={};C._sig={};C.ov={};C.typing={};C.online=new Set();C.pin={};C._st=null;C.groups={};C.gm={};C.rcfg={};C.rov=[];C.dms=[];C.blocks=[];C.mutes=null;C.pk=null;C.cur=null;C.ready=false;
   const r=$("#cht");if(r)r.classList.remove("conv");paintBadge()}
 async function resync(){await loadGroups();await loadRooms();await loadDms();await loadOv();if(C.cur){await loadRoom(C.cur);paintMsgs({mode:"auto"});refreshStatus(C.cur);markReadSoon(C.cur)}ackSoon()}
 /* ============ وصلت / اتقرت ============ */
@@ -5067,7 +5117,7 @@ function paintMsgs(o){
   let h="",last="";
   if(C.more[r])h+=`<button class="more" onclick="chtOlder()">⬆ رسايل أقدم</button>`;
   if(isPriv(r))h+=`<div class="pvt">💙 المحادثة دي بينك وبين بيلو. بيلو بيشوف تقييماتك المعلنة عشان يجاوب عليك، ومحدش في اللجنة بيشوفها. الأدمن بس ممكن يطّلع على الأسئلة عشان يعرف الأعضاء محتاجين إيه ويطوّر بيلو.</div>`;
-  if(isDm(r))h+=`<div class="pvt">🔒 محادثة خاصة بينك وبين ${E(roomName(r))}، مش بتظهر لأي حد تاني في الموقع.</div>`;
+  if(isDm(r))h+=`<div class="pvt">🔒 محادثة خاصة بينك وبين ${E(roomName(r))}. باقي الأعضاء مش بيشوفوها، لكن إدارة المنظمة (الأدمن) ممكن تراجعها للرقابة.</div>`;
   if(!ms.length)h+=isDm(r)?`<div class="cemp">💬<br>ابدأ المحادثة مع ${E(roomName(r))}</div>`:isPriv(r)?`<div class="cemp">💙<br>أنا بيلو! اسألني عن درجتك وترتيبك وتفاصيل تقييمك<br><small>مثال: ليه درجتي نزلت الشهر ده؟</small></div>`:`<div class="cemp">💬<br>ابدأ المحادثة في ${E(roomName(r))}<br><small>اكتب @بيلو عشان تسأل المساعد الذكي</small></div>`;
   ms.forEach((m,i)=>{
     const dl=dayLbl(m.created_at);if(dl!==last){h+=`<div class="dday">${dl}</div>`;last=dl}
@@ -5177,7 +5227,7 @@ window.chtSend=async function(){
   const room=C.cur,row={room,member_id:me.id,body:txt};if(C.reply)row.reply_to=C.reply.id;
   const x=await sb.from("chat_messages").insert(row).select().single();
   C.sending=false;$("#cht-send").disabled=false;
-  if(x.error){toast(x.error.message,"bad");return}
+  if(x.error){toast(isDm(room)&&/row-level|policy/i.test(x.error.message)?"مش قادر تبعت في المحادثة دي":x.error.message,"bad");return}
   ta.value="";grow();C.reply=null;paintBar();delete C.draft[room];
   $("#cp-men").classList.remove("on");
   onMsgIns(x.data);
@@ -5229,6 +5279,7 @@ window.chtMenuMsg=function(id,ev){
   if(canEdit)a+=`<button onclick="chtEditMsg('${id}')"><i>✏️</i>تعديل</button>`;
   if(canInfo)a+=`<button onclick="chtMsgInfo('${id}')"><i>ℹ️</i>معلومات الرسالة</button>`;
   if(canPin(m.room))a+=`<button onclick="chtPinMsg('${id}',${m.pinned_at?"false":"true"})"><i>📌</i>${m.pinned_at?"إلغاء التثبيت":"تثبيت"}</button>`;
+  if(!priv&&!mine&&m.kind==="user")a+=`<button class="bad" onclick="chtReport('${id}')"><i>🚩</i>إبلاغ للإدارة</button>`;
   if(canDel)a+=`<button class="bad" onclick="chtDelMsg('${id}')"><i>🗑</i>${priv?"حذف":"حذف للجميع"}</button>`;
   sheet(`<div class="qr">${QR.map(e=>`<button onclick="chtReact('${id}','${e}')">${e}</button>`).join("")}<button onclick="chtMoreEmo('${id}')">➕</button></div><div class="mpv" dir="auto">${E(oneLine(m.body))}</div><div class="ac">${a}</div>`)};
 window.chtMoreEmo=function(id){sheet(`<div class="eg">${EMO.map(e=>`<button onclick="chtReact('${id}','${e}')">${e}</button>`).join("")}</div>`)};
@@ -5287,6 +5338,31 @@ function dmList(){
   el.innerHTML=L.length?L.map(m=>`<div class="pr1" style="cursor:pointer" onclick="chtDmGo('${m.id}')">${avHtml(dmRoom(me.id,m.id))}<b>${E(m.name)}<small>${E(m.committee||"")}</small></b></div>`).join(""):`<div class="mu2">مفيش أعضاء</div>`}
 window.chtDmQ=function(v){C.dq=v;dmList()};
 window.chtDmGo=function(id){const r=dmRoom(me.id,id);if(!C.dms.includes(r))C.dms.push(r);chtSheetClose();paintList();chtOpen(r)};
+
+/* ---- حظر / بلاغات / فتح الشات من الإشعار ---- */
+window.chtBlock=async function(){
+  const r=C.cur;if(!r||!isDm(r))return;const o=dmOther(r),was=C.blocks.includes(o);chtSheetClose();
+  if(!was&&!confirm("تحظر "+roomName(r)+"؟ مش هتقدروا تبعتوا لبعض لحد ما تلغي الحظر."))return;
+  const x=await sb.rpc("chat_block",{p_member:o,p_block:!was});
+  if(x.error){toast(x.error.message,"bad");return}
+  C.blocks=was?C.blocks.filter(i=>i!==o):C.blocks.concat(o);paintComposer();toast(was?"اتلغى الحظر":"اتحظر","ok")};
+const RPT=["مضايقة أو إساءة","محتوى غير لائق","إزعاج أو سبام","سبب تاني"];
+window.chtReport=function(id){sheet(`<h4>🚩 إبلاغ عن رسالة</h4><div class="ac">${RPT.map((t,i)=>`<button onclick="chtReportGo('${id}',${i})"><i>🚩</i>${t}</button>`).join("")}</div>`)};
+window.chtReportGo=async function(id,i){
+  let why=RPT[i];if(i===3){const t=prompt("اكتب السبب");if(!t||!t.trim())return;why=t.trim()}
+  chtSheetClose();const x=await sb.rpc("chat_report",{p_msg:id,p_reason:why});
+  if(x.error){toast(x.error.message,"bad");return}toast("اتبعت البلاغ للإدارة ✓","ok")};
+function openRoomFromPush(room){
+  if(!room)return;let n=0,nav=false;
+  const t=setInterval(()=>{
+    if(++n>40){clearInterval(t);return}
+    if(!(session&&me&&loaded))return;
+    if(isDm(room)&&room.indexOf(me.id)>0&&!C.dms.includes(room))C.dms.push(room);
+    if(!onChat()&&!nav){nav=true;navGo("chat")}
+    if(C.ready&&allRooms().includes(room)){clearInterval(t);chtOpen(room)}},400)}
+window.openRoomFromPush=openRoomFromPush;
+try{if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="open-chat")openRoomFromPush(e.data.room)})}catch(e){}
+try{const q=new URLSearchParams(location.search).get("chat");if(q){openRoomFromPush(q);history.replaceState(history.state,"",location.pathname+location.hash)}}catch(e){}
 window.chtNewGroup=function(){if(!canGroup()){toast("إنشاء المجموعات للأدمن وهيد الـ HR بس","bad");return}C.pk={mode:"new",sel:new Set(),q:"",gid:null};pkSheet()};
 window.chtGAdd=function(){if(!C.cur||isPriv(C.cur))return;C.pk={mode:"add",sel:new Set(),q:"",gid:isGrp(C.cur)?C.cur.slice(2):null,room:C.cur};pkSheet()};
 function pkSheet(){
@@ -5454,10 +5530,11 @@ window.chtMenu=function(){
   a+=`<button onclick="chtPinChat()"><i>📌</i>${pn?"إلغاء تثبيت المحادثة":"تثبيت المحادثة في الأعلى"}</button>`;
   a+=`<button onclick="chtStarList()"><i>⭐</i>الرسايل المميزة</button>`;
   if(!isPriv(r)&&!isDm(r))a+=`<button onclick="chtInfo()"><i>👥</i>معلومات المجموعة</button>`;
+  if(isDm(r)){const bk=C.blocks.includes(dmOther(r));a+=`<button class="bad" onclick="chtBlock()"><i>${bk?"✅":"🚫"}</i>${bk?"إلغاء حظر":"حظر"} ${E(fname(roomName(r)))}</button>`}
   if(isGrp(r))a+=`<button class="bad" onclick="chtLeave()"><i>🚪</i>مغادرة المجموعة</button>`;
   else if(isPriv(r))a+=`<button class="bad" onclick="chtClear()"><i>🗑</i>مسح المحادثة</button>`;
   sheet(`<div class="ac">${a}</div>`)};
-window.chtMute=function(){const r=C.cur,m=muted(),i=m.indexOf(r);if(i>=0)m.splice(i,1);else m.push(r);ls.set("chtmute:"+me.id,m);chtSheetClose();paintList();paintBadge();toast(i>=0?"اتفعّلت الإشعارات":"اتكتمت المحادثة","ok")};
+window.chtMute=function(){const r=C.cur,m=muted(),i=m.indexOf(r);if(i>=0)m.splice(i,1);else m.push(r);ls.set("chtmute:"+me.id,m);C.mutes=m;sb.rpc("chat_mute_set",{p_room:r,p_muted:i<0}).then(x=>{if(x.error)toast("تعذر حفظ الكتم على السيرفر","bad")});chtSheetClose();paintList();paintBadge();toast(i>=0?"اتفعّلت الإشعارات":"اتكتمت المحادثة","ok")};
 window.chtPinChat=function(){const r=C.cur,p=pinnedChats(),i=p.indexOf(r);if(i>=0)p.splice(i,1);else p.push(r);ls.set("chtpin:"+me.id,p);chtSheetClose();paintList()};
 window.chtClear=async function(){
   if(!confirm("تمسح المحادثة مع بيلو كلها؟"))return;chtSheetClose();
@@ -5527,7 +5604,7 @@ window.chtOnRender=function(){
 function boot(){
   if(!(session&&me&&loaded)||C.ready)return;
   C.ready=true;C.lastMe=me.id;startDb();
-  loadGroups().then(()=>loadRooms()).then(()=>loadDms()).then(()=>loadOv()).then(()=>ackSoon())}
+  loadGroups().then(()=>loadRooms()).then(()=>loadDms()).then(()=>loadMutes()).then(()=>loadBlocks()).then(()=>loadOv()).then(()=>ackSoon())}
 const onReady=fn=>document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fn):fn();
 onReady(()=>{
   const t=$("#cht-ta");
