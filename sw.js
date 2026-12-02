@@ -14,10 +14,10 @@ self.addEventListener("push",e=>{
   e.waitUntil(self.registration.showNotification(d.title||"YLY Dakahlia",{
     body:d.body||"",icon:"icon-192.png",badge:"icon-192.png",
     tag:d.tag||undefined,renotify:!!d.tag,dir:"rtl",lang:"ar",
-    data:{url:d.url||"./"}}))});
+    data:{url:d.url||"./",room:d.room||""}}))});
 self.addEventListener("notificationclick",e=>{
   e.notification.close();
-  const url=(e.notification.data&&e.notification.data.url)||"./";
+  const d=e.notification.data||{},room=d.room||"";
   e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(cs=>{
-    for(const c of cs){if("focus" in c)return c.focus()}
-    return self.clients.openWindow(url)}))});
+    for(const c of cs){if("focus" in c){if(room)c.postMessage({type:"open-chat",room});return c.focus()}}
+    return self.clients.openWindow(room?"./?chat="+encodeURIComponent(room):(d.url||"./"))}))});
