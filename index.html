@@ -4616,6 +4616,71 @@ body.chat-on #cht{display:flex}
 .dmav{position:relative;display:inline-block}
 .dmav .dot{position:absolute;bottom:0;inset-inline-end:0;width:11px;height:11px;border-radius:50%;background:var(--ok);border:2px solid var(--bg)}
 .dmh{font-size:12px;font-weight:700;color:var(--mu);padding:10px 6px 2px}
+/* ===== فقاعات بذيل ===== */
+.mr:not(.cont) .mb:not(.del)::after{content:"";position:absolute;top:0;width:9px;height:13px}
+.mr.me:not(.cont) .mb:not(.del){border-top-right-radius:3px}
+.mr.me:not(.cont) .mb:not(.del)::after{right:-8px;background:var(--pr);clip-path:polygon(0 0,100% 0,0 100%)}
+.mr.ot:not(.cont) .mb:not(.del){border-top-left-radius:3px}
+.mr.ot:not(.cont) .mb:not(.del)::after{left:-8px;background:color-mix(in srgb,var(--card) 100%,#000);clip-path:polygon(0 0,100% 0,100% 100%)}
+.mr.ai:not(.cont) .mb:not(.del)::after{background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+/* ===== خلفيات المحادثة ===== */
+#cm[data-cbg=dots],.sw[data-cbg=dots]{background-image:radial-gradient(circle,rgba(255,255,255,.08) 1.2px,transparent 1.7px);background-size:18px 18px}
+#cm[data-cbg=blue],.sw[data-cbg=blue]{background-image:linear-gradient(160deg,rgba(59,130,246,.28),transparent 65%)}
+#cm[data-cbg=green],.sw[data-cbg=green]{background-image:linear-gradient(160deg,rgba(16,185,129,.26),transparent 65%)}
+#cm[data-cbg=sun],.sw[data-cbg=sun]{background-image:linear-gradient(160deg,rgba(249,115,22,.28),rgba(236,72,153,.16) 60%,transparent)}
+#cm[data-cbg=night],.sw[data-cbg=night]{background:#04060d}
+#cm[data-cbg=paper],.sw[data-cbg=paper]{background-image:repeating-linear-gradient(0deg,transparent 0 27px,rgba(255,255,255,.06) 27px 28px)}
+#cm[data-cbg=mono],.sw[data-cbg=mono]{background:#1c212d}
+.bgs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.sw{height:64px;border-radius:12px;border:2px solid var(--bd);background-color:var(--inp);color:var(--tx);font-size:12px;display:grid;place-items:end center;padding:4px;cursor:pointer}
+.sw.on{border-color:var(--pr)}
+.sw span{background:rgba(0,0,0,.45);color:#fff;border-radius:8px;padding:1px 6px}
+/* ===== استطلاع ===== */
+.poll{min-width:210px}
+.poll>b{display:block;margin-bottom:2px}
+.poll>small{display:block;opacity:.75;margin-bottom:6px;font-size:11.5px}
+.po{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:4px 0;padding:7px 10px;border-radius:10px;border:1px solid var(--bd);background:rgba(255,255,255,.06);color:inherit;overflow:hidden;text-align:start;cursor:pointer;font-size:13.5px}
+.po .pb{position:absolute;inset:0 auto 0 0;background:rgba(99,102,241,.35);z-index:0;transition:width .3s}
+.po .pl,.po .pn{position:relative;z-index:1}
+.po.on{border-color:var(--ok)}
+.po:disabled{opacity:.75;cursor:default}
+.pf{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;opacity:.8;margin-top:2px}
+.pf .pc{background:none;border:1px solid var(--bd);color:inherit;border-radius:8px;padding:1px 8px;font-size:11.5px;cursor:pointer}
+.pq-i{width:100%;margin:4px 0}
+/* ===== معاينة لينك ===== */
+.lp{display:block;margin-top:6px;padding:7px 9px;border-radius:10px;border-inline-start:3px solid var(--ok);background:rgba(0,0,0,.18);color:inherit!important;text-decoration:none!important;font-size:12.5px;line-height:1.45}
+.lp b{display:block;font-size:13px}
+.lp span{display:block;opacity:.8;margin-top:1px}
+.lp small{display:block;opacity:.65;margin-top:2px;font-size:11px}
+/* ===== حالة المنظمة ===== */
+.stp{display:flex;gap:12px;overflow-x:auto;padding:8px 12px 2px;scrollbar-width:none}
+.sti{flex:none;width:58px;text-align:center;font-size:11px;cursor:pointer;color:var(--mu)}
+.sti .rg{width:54px;height:54px;border-radius:50%;padding:2.5px;background:conic-gradient(var(--pr),var(--ok),var(--pr));display:grid;margin:0 auto 3px}
+.sti.seen .rg{background:var(--bd)}
+.sti .in{border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:19px;border:2px solid var(--bg)}
+.sti.add .rg{background:none;border:2px dashed var(--bd);padding:0;place-items:center;font-size:24px;color:var(--mu)}
+.sti span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stv{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;color:#fff}
+.stv .bars{display:flex;gap:4px;padding:10px 10px 4px}
+.stv .bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+.stv .bars i b{display:block;height:100%;width:0;background:#fff}
+.stv .bars i.done b{width:100%}
+.stv .bars i.run b{width:100%;transition:width 6s linear}
+.stv .hd{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:13px}
+.stv .hd b{flex:1}
+.stv .hd button{background:none!important;box-shadow:none!important;border:0;color:#fff!important;font-size:20px;cursor:pointer;padding:4px 8px}
+.stv .tx{flex:1;display:grid;place-items:center;padding:24px;text-align:center;font-size:24px;font-weight:700;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.stv .vw{background:rgba(0,0,0,.55);padding:10px 14px;max-height:40vh;overflow:auto;font-size:13px}
+.stbg-blue{background:linear-gradient(135deg,#3b82f6,#6366f1)}
+.stbg-green{background:linear-gradient(135deg,#10b981,#0ea5e9)}
+.stbg-sun{background:linear-gradient(135deg,#f97316,#ec4899)}
+.stbg-pink{background:linear-gradient(135deg,#ec4899,#8b5cf6)}
+.stbg-purple{background:linear-gradient(135deg,#7c3aed,#312e81)}
+.stbg-dark{background:linear-gradient(135deg,#1f2937,#030712)}
+.stpal{display:flex;gap:8px;margin:8px 0}
+.stpal button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.stpal button.on{border-color:#fff;box-shadow:0 0 0 2px var(--pr)}
+
 .pr1 b .dmsub{display:block;margin:0;font-size:11.5px}
 .tg{font-size:11px;border:1px solid var(--ok);color:var(--ok);border-radius:8px;padding:1px 7px}
 .cl-none{padding:40px 20px;text-align:center;color:var(--mu)}
@@ -4732,6 +4797,7 @@ body.chat-on #cht{display:flex}
 <div id="cht">
   <div id="cht-lp">
     <div class="cl-h"><span>💬 الشات</span><button class="ib" onclick="chtNewDm()" title="محادثة خاصة">✉️</button><button class="ib" id="cht-ng" onclick="chtNewGroup()" title="مجموعة جديدة" style="display:none">👥</button></div>
+    <div id="cht-st"></div>
     <div class="cl-s"><input id="cht-q" type="search" placeholder="🔍 ابحث في المحادثات" oninput="chtFilter(this.value)" autocomplete="off"></div>
     <div class="cl-f" id="cht-f"></div>
     <div id="cht-rows"></div>
@@ -4775,7 +4841,7 @@ const AI_RE=/@بيلو|@مساعد|@ai\b/i;
 const QR=["👍","❤️","😂","😮","😢","🙏"];
 const EMO=["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","😉","😍","🥰","😘","😋","😛","😜","🤪","🤔","😐","😶","🙄","😏","😴","😌","😔","😷","🤒","🤯","🤠","😎","🤓","😕","🙁","😮","😲","😳","🥺","😢","😭","😱","😖","😞","😓","😩","😤","😡","🤬","👍","👎","👏","🙌","🙏","🤝","💪","👌","✌️","🤞","👋","🤗","❤️","🧡","💛","💚","💙","💜","🖤","💔","🔥","✨","🎉","🎊","💯","✅","❌","⭐","🌟","💡","📌","📢","📅","📝","🏆","🎯","🚀","🌹","☕","🍕"];
 const PAL=["#e8604c","#e29a2d","#3aa675","#2fa0d9","#8a6be0","#d6538f","#16a3a3","#b7791f"];
-const C={dms:[],blocks:[],mutes:null,groups:{},gm:{},rcfg:{},rov:[],pk:null,ready:false,cur:null,msgs:{},byId:{},more:{},loading:{},rx:{},st:{},_sig:{},ov:{},typing:{},online:new Set(),pin:{},draft:{},
+const C={dms:[],blocks:[],mutes:null,polls:{},lp:{},sts:[],groups:{},gm:{},rcfg:{},rov:[],pk:null,ready:false,cur:null,msgs:{},byId:{},more:{},loading:{},rx:{},st:{},_sig:{},ov:{},typing:{},online:new Set(),pin:{},draft:{},
   reply:null,edit:null,newBelow:0,divider:{},openUnread:0,q:"",db:null,live:null,aiTyping:{},sending:false,mn:[],lastMe:null,srch:0};
 const $=s=>document.querySelector(s);
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -4935,7 +5001,7 @@ async function loadRoom(r,older){
     if(older){const seen=new Set(cur.map(m=>m.id));C.msgs[r]=rows.filter(m=>!seen.has(m.id)).concat(cur)}
     else{const ids=new Set(rows.map(m=>m.id)),oldest=rows.length?rows[0].created_at:"";
       C.msgs[r]=rows.concat(cur.filter(m=>!ids.has(m.id)&&(!oldest||m.created_at>oldest))).sort(byTime)}
-    await Promise.all([loadRx(rows.map(m=>m.id)),loadQuoted(rows)])
+    await Promise.all([loadRx(rows.map(m=>m.id)),loadQuoted(rows),loadPolls(rows)])
   }finally{C.loading[r]=false}}
 async function refreshPin(r){
   if(isPriv(r)){C.pin[r]=null;return}
@@ -4950,6 +5016,7 @@ async function refreshStatus(r){
 /* ============ استلام لحظي ============ */
 function viewing(r){return C.cur===r&&onChat()&&!document.hidden}
 function onMsgIns(m){
+  if(m&&m.poll_id)loadPolls([m]).then(()=>{if(C.cur===m.room)paintMsgs({mode:"auto"})});
   if(m&&isDm(m.room)&&m.room.indexOf(me.id)>0&&!C.dms.includes(m.room))C.dms.push(m.room);
   if(!m||!allRooms().includes(m.room))return;
   const had=!!(C.msgs[m.room]||[]).find(x=>x.id===m.id);
@@ -4998,6 +5065,8 @@ function startDb(){
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:T},p=>onMsgUpd(p.new))
     .on("postgres_changes",{event:"DELETE",schema:"public",table:T},p=>onMsgDel(p.old))
     .on("postgres_changes",{event:"*",schema:"public",table:"chat_reactions"},onRx)
+    .on("postgres_changes",{event:"*",schema:"public",table:"chat_poll_votes"},p=>pollTouch((p.new&&p.new.poll_id)||(p.old&&p.old.poll_id)))
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"chat_polls"},p=>pollTouch(p.new&&p.new.id))
     .subscribe(st=>{if(st==="SUBSCRIBED"&&C.ready)resync()});
   C.dbg=sb.channel("yly-chat-groups").on("postgres_changes",{event:"*",schema:"public",table:"chat_groups"},gSoon).on("postgres_changes",{event:"*",schema:"public",table:"chat_group_members"},gSoon).subscribe();
   C.dbr=sb.channel("yly-chat-rooms").on("postgres_changes",{event:"*",schema:"public",table:"chat_room_cfg"},rSoon).on("postgres_changes",{event:"*",schema:"public",table:"chat_room_ov"},rSoon).subscribe()}
@@ -5010,9 +5079,9 @@ function startLive(){
   C.live=ch}
 function stopAll(){
   try{if(C.db)sb.removeChannel(C.db)}catch(e){}try{if(C.live)sb.removeChannel(C.live)}catch(e){}try{if(C.dbg)sb.removeChannel(C.dbg)}catch(e){}C.dbg=null;try{if(C.dbr)sb.removeChannel(C.dbr)}catch(e){}C.dbr=null;
-  C.db=null;C.live=null;C.msgs={};C.byId={};C.rx={};C.st={};C._sig={};C.ov={};C.typing={};C.online=new Set();C.pin={};C._st=null;C.groups={};C.gm={};C.rcfg={};C.rov=[];C.dms=[];C.blocks=[];C.mutes=null;C.pk=null;C.cur=null;C.ready=false;
+  C.db=null;C.live=null;C.msgs={};C.byId={};C.rx={};C.st={};C._sig={};C.ov={};C.typing={};C.online=new Set();C.pin={};C._st=null;C.groups={};C.gm={};C.rcfg={};C.rov=[];C.dms=[];C.blocks=[];C.mutes=null;C.polls={};C.lp={};C.sts=[];C.pk=null;C.cur=null;C.ready=false;
   const r=$("#cht");if(r)r.classList.remove("conv");paintBadge()}
-async function resync(){await loadGroups();await loadRooms();await loadDms();await loadOv();if(C.cur){await loadRoom(C.cur);paintMsgs({mode:"auto"});refreshStatus(C.cur);markReadSoon(C.cur)}ackSoon()}
+async function resync(){await loadGroups();await loadRooms();await loadDms();await loadStatus();await loadOv();if(C.cur){await loadRoom(C.cur);paintMsgs({mode:"auto"});refreshStatus(C.cur);markReadSoon(C.cur)}ackSoon()}
 /* ============ وصلت / اتقرت ============ */
 let _ackT=null,_rdT={};
 function ackSoon(){clearTimeout(_ackT);_ackT=setTimeout(()=>{sb.rpc("chat_ack_delivered",{p_rooms:rooms()}).then(()=>{},()=>{})},1200+Math.random()*2500)}
@@ -5122,9 +5191,9 @@ function msgHtml(m,prev){
   const nm=(!mine&&!priv&&!cont&&!isDm(m.room))?`<div class="mn1" style="color:${ai?"var(--ok)":col(m.member_id)}">${ai?"💙 بيلو":E(s?s.name:"عضو")}${!ai&&s&&s.committee?`<small>${E(s.committee)}</small>`:""}</div>`:"";
   const qt=(m.reply_to&&!(ai&&priv))?quoteHtml(m.reply_to):"";
   const tk=(mine&&!priv)?ticksHtml(m):"";
-  return`<div class="${cls}" id="m-${m.id}" data-id="${m.id}"><div class="mb">${nm}${qt}<div class="mt" dir="auto">${m.body.startsWith(FW)?`<div class="fw">↪ محوّلة</div>`+body(m.body.slice(FW.length),ai):body(m.body,ai)}</div><div class="mf">${stars()[m.id]?"⭐":""}${m.pinned_at?"📌":""}${m.edited_at?"<span>معدّلة</span>":""}<span>${fmtT(m.created_at)}</span>${tk}</div><button class="mx" onclick="chtMenuMsg('${m.id}',event)">⌄</button></div>${rxHtml(m.id)}</div>`}
+  return`<div class="${cls}" id="m-${m.id}" data-id="${m.id}"><div class="mb">${nm}${qt}<div class="mt" dir="auto">${m.poll_id?pollHtml(m):(m.body.startsWith(FW)?`<div class="fw">↪ محوّلة</div>`+body(m.body.slice(FW.length),ai):body(m.body,ai))}</div>${lpCard(m)}<div class="mf">${stars()[m.id]?"⭐":""}${m.pinned_at?"📌":""}${m.edited_at?"<span>معدّلة</span>":""}<span>${fmtT(m.created_at)}</span>${tk}</div><button class="mx" onclick="chtMenuMsg('${m.id}',event)">⌄</button></div>${rxHtml(m.id)}</div>`}
 function paintMsgs(o){
-  o=o||{};const el=$("#cm");if(!el||!C.cur)return;
+  o=o||{};const el=$("#cm");if(!el||!C.cur)return;applyBg();
   const r=C.cur,ms=C.msgs[r]||[];
   const prevTop=el.scrollTop,near=el.scrollHeight-el.scrollTop-el.clientHeight<140;
   let h="",last="";
@@ -5285,16 +5354,17 @@ window.chtMenuMsg=function(id,ev){
   if(ev){ev.stopPropagation()}
   const m=C.byId[id];if(!m||m.deleted_at)return;
   const mine=m.member_id===me.id&&m.kind==="user",priv=isPriv(m.room);
-  const canEdit=mine&&Date.now()-new Date(m.created_at)<15*60000;
+  const canEdit=mine&&!m.poll_id&&Date.now()-new Date(m.created_at)<15*60000;
   const canDel=priv||mine||(isGrp(m.room)?gAdmin(m.room):rAdmin(m.room));
   const canInfo=!priv&&(mine||(me.is_admin&&!isGrp(m.room)));
-  let a=`<button onclick="chtReply('${id}')"><i>↩</i>رد</button><button onclick="chtCopy('${id}')"><i>📋</i>نسخ</button><button onclick="chtStar('${id}')"><i>⭐</i>${stars()[id]?"إزالة التمييز":"تمييز بنجمة"}</button><button onclick="chtFwd('${id}')"><i>↪</i>تحويل</button>`;
-  if(canEdit)a+=`<button onclick="chtEditMsg('${id}')"><i>✏️</i>تعديل</button>`;
-  if(canInfo)a+=`<button onclick="chtMsgInfo('${id}')"><i>ℹ️</i>معلومات الرسالة</button>`;
-  if(canPin(m.room))a+=`<button onclick="chtPinMsg('${id}',${m.pinned_at?"false":"true"})"><i>📌</i>${m.pinned_at?"إلغاء التثبيت":"تثبيت"}</button>`;
-  if(!priv&&!mine&&m.kind==="user")a+=`<button class="bad" onclick="chtReport('${id}')"><i>🚩</i>إبلاغ للإدارة</button>`;
-  if(canDel)a+=`<button class="bad" onclick="chtDelMsg('${id}')"><i>🗑</i>${priv?"حذف":"حذف للجميع"}</button>`;
-  sheet(`<div class="qr">${QR.map(e=>`<button onclick="chtReact('${id}','${e}')">${e}</button>`).join("")}<button onclick="chtMoreEmo('${id}')">➕</button></div><div class="mpv" dir="auto">${E(oneLine(m.body))}</div><div class="ac">${a}</div>`)};
+  let a=`<button onclick="chtReply('${id}')"><i>↩</i>رد</button><button onclick="chtCopy('${id}')"><i>📋</i>نسخ</button><button onclick="chtFwd('${id}')"><i>↪</i>تحويل</button>`;
+  if(!priv&&!mine&&m.kind==="user")a+=`<button class="bad" onclick="chtReport('${id}')"><i>🚩</i>إبلاغ</button>`;
+  let more=`<button onclick="chtStar('${id}')"><i>⭐</i>${stars()[id]?"إزالة التمييز":"تمييز بنجمة"}</button>`;
+  if(canEdit)more+=`<button onclick="chtEditMsg('${id}')"><i>✏️</i>تعديل</button>`;
+  if(canInfo)more+=`<button onclick="chtMsgInfo('${id}')"><i>ℹ️</i>معلومات الرسالة</button>`;
+  if(canPin(m.room))more+=`<button onclick="chtPinMsg('${id}',${m.pinned_at?"false":"true"})"><i>📌</i>${m.pinned_at?"إلغاء التثبيت":"تثبيت"}</button>`;
+  if(canDel)more+=`<button class="bad" onclick="chtDelMsg('${id}')"><i>🗑</i>${priv?"حذف":"حذف للجميع"}</button>`;
+  sheet(`<div class="qr">${QR.map(e=>`<button onclick="chtReact('${id}','${e}')">${e}</button>`).join("")}<button onclick="chtMoreEmo('${id}')">➕</button></div><div class="mpv" dir="auto">${E(oneLine(m.body))}</div><div class="ac">${a}<button id="mm-b" onclick="this.style.display='none';document.getElementById('mm-more').style.display='block'"><i>⋯</i>المزيد</button><div id="mm-more" style="display:none">${more}</div></div>`)};
 window.chtMoreEmo=function(id){sheet(`<div class="eg">${EMO.map(e=>`<button onclick="chtReact('${id}','${e}')">${e}</button>`).join("")}</div>`)};
 window.chtReact=async function(id,e){
   chtSheetClose();const r=C.rx[id]=C.rx[id]||{},cur=r[me.id];
@@ -5365,6 +5435,134 @@ window.chtBlock=async function(){
   const x=await sb.rpc("chat_block",{p_member:o,p_block:!was});
   if(x.error){toast(x.error.message,"bad");return}
   C.blocks=was?C.blocks.filter(i=>i!==o):C.blocks.concat(o);paintComposer();toast(was?"اتلغى الحظر":"اتحظر","ok")};
+
+/* ===== خلفيات المحادثة ===== */
+const BGS=[["def","افتراضي"],["dots","نقط"],["blue","أزرق"],["green","أخضر"],["sun","غروب"],["night","ليلي"],["paper","ورق"],["mono","رمادي"]];
+function bgFor(r){const p=ls.get("chtbg:"+me.id+":"+r,"");if(p)return p;if(isGrp(r)){const g=gOf(r);if(g&&g.bg)return g.bg}return ls.get("chtbg:"+me.id+":*","")||""}
+function applyBg(){const cm=$("#cm");if(!cm||!C.cur)return;const b=bgFor(C.cur);if(b)cm.setAttribute("data-cbg",b);else cm.removeAttribute("data-cbg")}
+window.chtBgSheet=function(){
+  const r=C.cur,cur=ls.get("chtbg:"+me.id+":"+r,"")||"";
+  const sw=(id,l,fn,on)=>`<button class="sw ${on?"on":""}" data-cbg="${id==="def"?"":id}" onclick="${fn}('${id}')"><span>${l}</span></button>`;
+  let h=`<h4>🎨 خلفية المحادثة</h4><div class="bgs">${BGS.map(([id,l])=>sw(id,l,"chtBgSet",(cur||"def")===id)).join("")}</div><div class="mu2">دي خلفيتك انت بس في المحادثة دي. "افتراضي" بيرجّعك لخلفية المجموعة.</div>`;
+  if(isGrp(r)&&(me.is_admin||gAdmin(r)))h+=`<h4 style="margin-top:14px">👥 خلفية المجموعة للكل</h4><div class="bgs">${BGS.map(([id,l])=>sw(id,l,"chtBgGroup",((gOf(r)||{}).bg||"def")===id)).join("")}</div>`;
+  sheet(h)};
+window.chtBgSet=function(id){ls.set("chtbg:"+me.id+":"+C.cur,id==="def"?"":id);chtSheetClose();applyBg()};
+window.chtBgGroup=async function(id){
+  const r=C.cur;if(!isGrp(r))return;chtSheetClose();
+  const x=await sb.rpc("chat_group_set_bg",{p_gid:r.slice(2),p_bg:id==="def"?"":id});
+  if(x.error){toast(x.error.message,"bad");return}
+  await loadGroups();applyBg();toast("اتغيّرت خلفية المجموعة","ok")};
+
+/* ===== استطلاعات الرأي ===== */
+async function loadPolls(rows){
+  const ids=[...new Set((rows||[]).filter(m=>m.poll_id).map(m=>m.poll_id))];if(!ids.length)return;
+  const need=ids.filter(id=>!C.polls[id]);
+  if(need.length){const x=await sb.from("chat_polls").select("*").in("id",need);
+    (x.data||[]).forEach(p=>{C.polls[p.id]={...p,cnt:[],mine:[]}})}
+  const st=await sb.rpc("chat_poll_state",{p_polls:ids});
+  ids.forEach(id=>{const p=C.polls[id];if(p){p.cnt=p.options.map(()=>0);p.mine=[]}});
+  (st.data||[]).forEach(r=>{const p=C.polls[r.poll_id];if(!p)return;p.cnt[r.opt]=+r.n;if(r.mine)p.mine.push(r.opt)})}
+let _pT={};
+function pollTouch(id){if(!id)return;clearTimeout(_pT[id]);_pT[id]=setTimeout(async()=>{
+  const x=await sb.from("chat_polls").select("closed").eq("id",id).maybeSingle();
+  if(x.data&&C.polls[id])C.polls[id].closed=x.data.closed;
+  await loadPolls([{poll_id:id}]);if(C.cur)paintMsgs({mode:"auto"})},300)}
+function pollHtml(m){
+  const p=C.polls[m.poll_id];
+  if(!p)return`<div class="poll"><b>📊 ${E(String(m.body).replace(/^📊 /,""))}</b><small>جاري التحميل…</small></div>`;
+  const tot=p.cnt.reduce((a,b)=>a+b,0),can=p.created_by===me.id||me.is_admin||(isGrp(p.room)?gAdmin(p.room):rAdmin(p.room));
+  return`<div class="poll"><b>📊 ${E(p.question)}</b><small>${p.closed?"🔒 الاستطلاع اتقفل":p.multi?"تقدر تختار أكتر من إجابة":"اختار إجابة واحدة"}</small>${p.options.map((o,i)=>{const n=p.cnt[i]||0,pc=tot?Math.round(100*n/tot):0,on=p.mine.includes(i);return`<button class="po ${on?"on":""}" ${p.closed?"disabled":""} onclick="chtVote('${p.id}',${i})"><span class="pb" style="width:${pc}%"></span><span class="pl">${on?"✔ ":""}${E(o)}</span><span class="pn">${n}</span></button>`}).join("")}<div class="pf"><span>${tot} صوت</span>${can?`<button class="pc" onclick="chtPollMenu('${p.id}')">إدارة</button>`:""}</div></div>`}
+window.chtVote=async function(id,i){
+  const p=C.polls[id];if(!p||p.closed)return;const on=!p.mine.includes(i);
+  if(on){if(!p.multi)p.mine.forEach(k=>{p.cnt[k]=Math.max(0,(p.cnt[k]||0)-1)});if(!p.multi)p.mine=[];p.mine.push(i);p.cnt[i]=(p.cnt[i]||0)+1}
+  else{p.mine=p.mine.filter(k=>k!==i);p.cnt[i]=Math.max(0,(p.cnt[i]||0)-1)}
+  paintMsgs({mode:"keep"});
+  const x=await sb.rpc("chat_poll_vote",{p_poll:id,p_opt:i,p_on:on});
+  if(x.error){toast(x.error.message,"bad");await loadPolls([{poll_id:id}]);paintMsgs({mode:"keep"})}};
+window.chtPollMenu=function(id){
+  const p=C.polls[id];if(!p)return;
+  sheet(`<h4>إدارة الاستطلاع</h4><div class="ac"><button onclick="chtPollVoters('${id}')"><i>👥</i>مين صوّت</button>${p.closed?"":`<button class="bad" onclick="chtPollClose('${id}')"><i>🔒</i>قفل الاستطلاع</button>`}</div>`)};
+window.chtPollClose=async function(id){chtSheetClose();const x=await sb.rpc("chat_poll_close",{p_poll:id});if(x.error){toast(x.error.message,"bad");return}if(C.polls[id])C.polls[id].closed=true;paintMsgs({mode:"keep"})};
+window.chtPollVoters=async function(id){
+  const p=C.polls[id];chtSheetClose();const x=await sb.rpc("chat_poll_voters",{p_poll:id});
+  if(x.error){toast(x.error.message,"bad");return}
+  const g={};(x.data||[]).forEach(r=>{(g[r.opt]=g[r.opt]||[]).push(r.name)});
+  sheet(`<h4>مين صوّت</h4>${p.options.map((o,i)=>`<div class="card" style="padding:8px 10px;margin:6px 0"><b>${E(o)}</b> <span class="mu2">(${(g[i]||[]).length})</span><div class="mu2">${(g[i]||[]).map(E).join("، ")||"—"}</div></div>`).join("")}`)};
+C.pq=null;
+function pqRead(){if(!C.pq)return;const q=$("#pl-q");if(q)C.pq.q=q.value;C.pq.opts=[...document.querySelectorAll("#cht-sheet .pq-i")].map(i=>i.value);const m=$("#pl-m");if(m)C.pq.multi=m.checked}
+function pollSheet(){
+  const q=C.pq;
+  sheet(`<h4>📊 استطلاع رأي جديد</h4><input id="pl-q" class="pq-i" maxlength="200" placeholder="السؤال" value="${E(q.q||"")}"><div>${q.opts.map((o,i)=>`<input class="pq-i" maxlength="80" placeholder="اختيار ${i+1}" value="${E(o)}">`).join("")}</div>${q.opts.length<8?`<button class="g" onclick="chtPollAdd()" style="margin:4px 0">➕ اختيار تاني</button>`:""}<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="pl-m" ${q.multi?"checked":""}> السماح باختيار أكتر من إجابة</label><button onclick="chtPollGo()" style="width:100%">إرسال الاستطلاع</button>`)}
+window.chtPollNew=function(){chtSheetClose();C.pq={q:"",opts:["",""],multi:false};pollSheet()};
+window.chtPollAdd=function(){pqRead();if(C.pq.opts.length<8)C.pq.opts.push("");pollSheet()};
+window.chtPollGo=async function(){
+  pqRead();const q=(C.pq.q||"").trim(),o=C.pq.opts.map(x=>x.trim()).filter(Boolean);
+  if(!q){toast("اكتب السؤال","bad");return}if(o.length<2){toast("اكتب اختيارين على الأقل","bad");return}
+  const room=C.cur;chtSheetClose();
+  const x=await sb.rpc("chat_poll_create",{p_room:room,p_question:q,p_options:o,p_multi:!!C.pq.multi});
+  if(x.error){toast(x.error.message,"bad");return}C.pq=null};
+
+/* ===== معاينة اللينكات ===== */
+const LP_RE=/https?:\/\/[^\s<>"'،]+/i;
+function lpUrl(m){const x=LP_RE.exec(m.body||"");return x?x[0].replace(/[).,!؟؛:]+$/,""):""}
+let _lpQ=[],_lpBusy=0;
+function lpPump(){
+  while(_lpBusy<2&&_lpQ.length){const u=_lpQ.shift();_lpBusy++;
+    sb.functions.invoke("link-preview",{body:{url:u}}).then(r=>{C.lp[u]=(r&&r.data&&r.data.ok)?r.data:false}).catch(()=>{C.lp[u]=false}).finally(()=>{_lpBusy--;if(C.cur&&C.lp[u])paintMsgs({mode:"keep"});lpPump()})}}
+function lpCard(m){
+  if(m.kind!=="user"||m.poll_id||isPriv(m.room))return"";
+  const u=lpUrl(m);if(!u)return"";
+  const d=C.lp[u];
+  if(d===undefined){C.lp[u]=0;_lpQ.push(u);setTimeout(lpPump,0);return""}
+  if(!d)return"";
+  return`<a class="lp" href="${E(u)}" target="_blank" rel="noopener noreferrer"><b>${E(d.title)}</b>${d.description?`<span>${E(d.description)}</span>`:""}<small>🔗 ${E(d.site||"")}</small></a>`}
+
+/* ===== حالة المنظمة ===== */
+async function loadStatus(){
+  const x=await sb.rpc("status_list");
+  if(x.error){console.warn("status_list",x.error.message);return false}
+  C.sts=x.data||[];paintStatus();return true}
+function paintStatus(){
+  const el=$("#cht-st");if(!el)return;
+  const poster=canGroup();
+  if(!C.sts.length&&!poster){el.innerHTML="";return}
+  const L=C.sts.slice().sort((a,b)=>(a.seen-b.seen)||(new Date(b.created_at)-new Date(a.created_at)));
+  el.innerHTML=`<div class="stp">${poster?`<div class="sti add" onclick="chtStNew()"><div class="rg">＋</div><span>حالتي</span></div>`:""}${L.map((s,i)=>`<div class="sti ${s.seen?"seen":""}" onclick="stvOpen(${i})"><div class="rg"><div class="in" style="background:${col(s.author)}">${E((String(s.author_name||"؟").trim()[0])||"؟")}</div></div><span>${E(fname(s.author_name||"الإدارة"))}</span></div>`).join("")}</div>`;
+  C._stL=L}
+window.chtStNew=function(){C.stbg="blue";
+  sheet(`<h4>📢 حالة جديدة للمنظمة</h4><textarea id="st-t" class="bl-ta" maxlength="400" placeholder="اكتب الحالة (بتظهر لكل الأعضاء 24 ساعة)"></textarea><div class="stpal">${["blue","green","sun","pink","purple","dark"].map(b=>`<button class="stbg-${b} ${b==="blue"?"on":""}" onclick="chtStBg('${b}',this)"></button>`).join("")}</div><button onclick="chtStPost()" style="width:100%">نشر الحالة</button><div class="mu2" style="margin-top:6px">هيوصل إشعار لكل الأعضاء.</div>`)};
+window.chtStBg=function(b,el){C.stbg=b;document.querySelectorAll(".stpal button").forEach(x=>x.classList.remove("on"));el.classList.add("on")};
+window.chtStPost=async function(){
+  const t=(($("#st-t")||{}).value||"").trim();if(!t){toast("اكتب الحالة","bad");return}
+  chtSheetClose();const x=await sb.rpc("status_post",{p_body:t,p_bg:C.stbg||"blue"});
+  if(x.error){toast(x.error.message,"bad");return}toast("اتنشرت الحالة ✓","ok");loadStatus()};
+let _stv=null;
+window.stvOpen=function(i){
+  const L=C._stL||[];if(!L.length)return;stvClose(true);
+  const el=document.createElement("div");el.className="stv";el.id="stv";document.body.appendChild(el);
+  _stv={i:Math.max(0,Math.min(i,L.length-1)),t:null,el};stvShow()};
+function stvShow(){
+  const L=C._stL||[],v=_stv;if(!v)return;const s=L[v.i];if(!s){stvClose();return}
+  clearTimeout(v.t);
+  const own=s.author===me.id||me.is_admin;
+  v.el.className="stv stbg-"+(s.bg||"blue");
+  v.el.innerHTML=`<div class="bars">${L.map((x,k)=>`<i class="${k<v.i?"done":""}"><b></b></i>`).join("")}</div><div class="hd"><b>${E(s.author_name||"الإدارة")} · ${ntAgo(s.created_at)}</b>${own?`<button onclick="event.stopPropagation();stvViewers('${s.id}')">👁 ${s.views||0}</button><button onclick="event.stopPropagation();stvDel('${s.id}')">🗑</button>`:""}<button onclick="event.stopPropagation();stvClose()">✕</button></div><div class="tx" dir="auto">${E(s.body)}</div><div id="stv-w"></div>`;
+  v.el.onclick=e=>{const r=v.el.getBoundingClientRect();if(e.clientX<r.left+r.width/2)stvNext();else stvPrev()};
+  if(!s.seen){s.seen=true;sb.rpc("status_seen",{p_id:s.id}).then(()=>{},()=>{})}
+  requestAnimationFrame(()=>{const b=v.el.querySelectorAll(".bars i")[v.i];if(b)b.classList.add("run")});
+  v.t=setTimeout(stvNext,6000)}
+function stvNext(){if(!_stv)return;if(_stv.i>=(C._stL||[]).length-1){stvClose();return}_stv.i++;stvShow()}
+function stvPrev(){if(!_stv)return;if(_stv.i>0)_stv.i--;stvShow()}
+function stvClose(silent){if(_stv){clearTimeout(_stv.t);_stv.el.remove();_stv=null}if(!silent)paintStatus()}
+window.stvClose=stvClose;
+window.stvViewers=async function(id){
+  if(_stv)clearTimeout(_stv.t);const x=await sb.rpc("status_viewers",{p_id:id}),w=$("#stv-w");if(!w)return;
+  w.innerHTML=`<div class="vw"><b>شافوها (${(x.data||[]).length})</b><br>${(x.data||[]).map(r=>E(r.name)).join("، ")||"لسه محدش"}</div>`};
+window.stvDel=async function(id){
+  if(!confirm("تمسح الحالة دي؟"))return;const x=await sb.rpc("status_delete",{p_id:id});
+  if(x.error){toast(x.error.message,"bad");return}stvClose();loadStatus()};
+setInterval(()=>{if(C.ready&&!document.hidden)loadStatus()},300000);
+
 const RPT=["مضايقة أو إساءة","محتوى غير لائق","إزعاج أو سبام","سبب تاني"];
 window.chtReport=function(id){sheet(`<h4>🚩 إبلاغ عن رسالة</h4><div class="ac">${RPT.map((t,i)=>`<button onclick="chtReportGo('${id}',${i})"><i>🚩</i>${t}</button>`).join("")}</div>`)};
 window.chtReportGo=async function(id,i){
@@ -5547,7 +5745,8 @@ window.chtMenu=function(){
   let a=`<button onclick="chtSheetClose();chtSearchToggle()"><i>🔍</i>بحث في المحادثة</button>`;
   a+=`<button onclick="chtMute()"><i>${mu?"🔔":"🔇"}</i>${mu?"إلغاء الكتم":"كتم الإشعارات"}</button>`;
   a+=`<button onclick="chtPinChat()"><i>📌</i>${pn?"إلغاء تثبيت المحادثة":"تثبيت المحادثة في الأعلى"}</button>`;
-  a+=`<button onclick="chtStarList()"><i>⭐</i>الرسايل المميزة</button>`;
+  a+=`<button onclick="chtStarList()"><i>⭐</i>الرسايل المميزة</button><button onclick="chtBgSheet()"><i>🎨</i>خلفية المحادثة</button>`;
+  if(!isPriv(r)&&!isDm(r)&&!sendRO(r))a+=`<button onclick="chtPollNew()"><i>📊</i>استطلاع رأي جديد</button>`;
   if(!isPriv(r)&&!isDm(r))a+=`<button onclick="chtInfo()"><i>👥</i>معلومات المجموعة</button>`;
   if(isDm(r)){const bk=C.blocks.includes(dmOther(r));a+=`<button class="bad" onclick="chtBlock()"><i>${bk?"✅":"🚫"}</i>${bk?"إلغاء حظر":"حظر"} ${E(fname(roomName(r)))}</button>`}
   if(isGrp(r))a+=`<button class="bad" onclick="chtLeave()"><i>🚪</i>مغادرة المجموعة</button>`;
@@ -5623,7 +5822,7 @@ window.chtOnRender=function(){
 function boot(){
   if(!(session&&me&&loaded)||C.ready)return;
   C.ready=true;C.lastMe=me.id;startDb();
-  loadGroups().then(()=>loadRooms()).then(()=>loadDms()).then(()=>loadMutes()).then(()=>loadBlocks()).then(()=>loadOv()).then(()=>ackSoon())}
+  loadGroups().then(()=>loadRooms()).then(()=>loadDms()).then(()=>loadMutes()).then(()=>loadBlocks()).then(()=>loadStatus()).then(()=>loadOv()).then(()=>ackSoon())}
 const onReady=fn=>document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fn):fn();
 onReady(()=>{
   const t=$("#cht-ta");
