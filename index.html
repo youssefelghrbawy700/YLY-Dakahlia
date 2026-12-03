@@ -5746,7 +5746,7 @@ window.chtMenu=function(){
   a+=`<button onclick="chtMute()"><i>${mu?"🔔":"🔇"}</i>${mu?"إلغاء الكتم":"كتم الإشعارات"}</button>`;
   a+=`<button onclick="chtPinChat()"><i>📌</i>${pn?"إلغاء تثبيت المحادثة":"تثبيت المحادثة في الأعلى"}</button>`;
   a+=`<button onclick="chtStarList()"><i>⭐</i>الرسايل المميزة</button><button onclick="chtBgSheet()"><i>🎨</i>خلفية المحادثة</button>`;
-  if(!isPriv(r)&&!isDm(r)&&!sendRO(r))a+=`<button onclick="chtPollNew()"><i>📊</i>استطلاع رأي جديد</button>`;
+  if(!isPriv(r)&&!isDm(r))a+=`<button onclick="chtPollNew()"><i>📊</i>استطلاع رأي جديد</button>`;
   if(!isPriv(r)&&!isDm(r))a+=`<button onclick="chtInfo()"><i>👥</i>معلومات المجموعة</button>`;
   if(isDm(r)){const bk=C.blocks.includes(dmOther(r));a+=`<button class="bad" onclick="chtBlock()"><i>${bk?"✅":"🚫"}</i>${bk?"إلغاء حظر":"حظر"} ${E(fname(roomName(r)))}</button>`}
   if(isGrp(r))a+=`<button class="bad" onclick="chtLeave()"><i>🚪</i>مغادرة المجموعة</button>`;
