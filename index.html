@@ -5180,8 +5180,9 @@ async function resync(){await loadGroups();await loadRooms();await loadDms();awa
 /* ============ وصلت / اتقرت ============ */
 let _ackT=null,_rdT={};
 function ackSoon(){clearTimeout(_ackT);_ackT=setTimeout(()=>{sb.rpc("chat_ack_delivered",{p_rooms:rooms()}).then(()=>{},()=>{})},1200+Math.random()*2500)}
+function swClose(r){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(g=>g&&g.getNotifications({tag:"room:"+r}).then(a=>a.forEach(n=>n.close())).catch(()=>{})).catch(()=>{})}catch(e){}}
 function markReadSoon(r){
-  const o=C.ov[r];if(o)o.unread=0;paintList();paintBadge();
+  const o=C.ov[r];if(o)o.unread=0;paintList();paintBadge();swClose(r);
   clearTimeout(_rdT[r]);_rdT[r]=setTimeout(()=>{sb.rpc("chat_mark_read",{p_room:r}).then(()=>{},()=>{})},700)}
 /* ============ كتابة... ============ */
 let _lastTy=0;
@@ -5229,6 +5230,7 @@ function totalUnread(ai){const mu=muted();return Object.keys(C.ov).filter(r=>isP
 function paintBadge(){
   if(!me)return;
   const n=totalUnread(false)+totalUnread(true);window.CHT_UNREAD=n;
+  try{if(n>0){if(navigator.setAppBadge)navigator.setAppBadge(n).catch(()=>{})}else if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}
   document.querySelectorAll("#nv button,#sb .sbi").forEach(b=>{
     if(b.getAttribute("onclick")!=="navGo('chat')")return;
     const old=b.querySelector("em");
@@ -5678,7 +5680,29 @@ function openRoomFromPush(room){
     if(!onChat()&&!nav){nav=true;navGo("chat")}
     if(C.ready&&allRooms().includes(room)){clearInterval(t);chtOpen(room)}},400)}
 window.openRoomFromPush=openRoomFromPush;
-try{if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="open-chat")openRoomFromPush(e.data.room)})}catch(e){}
+/* أوامر جاية من أزرار الإشعار (رد / تحديد كمقروء) */
+function idbTake(){return new Promise(res=>{try{
+  const r=indexedDB.open("yly-sw",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onerror=()=>res([]);
+  r.onsuccess=()=>{const db=r.result,tx=db.transaction("kv","readwrite"),st=tx.objectStore("kv"),g=st.get("pending");let out=[];
+    g.onsuccess=()=>{out=Array.isArray(g.result)?g.result:[];if(out.length)st.put([],"pending")};
+    tx.oncomplete=()=>res(out);tx.onerror=()=>res([])}}catch(e){res([])}})}
+function swPending(){
+  let n=0;
+  const t=setInterval(async()=>{
+    if(++n>60){clearInterval(t);return}
+    if(!(session&&me&&loaded&&C.ready))return;
+    clearInterval(t);
+    const L=await idbTake();
+    for(const it of L){try{
+      if(!it||!it.room)continue;
+      if(it.t==="read"){if(C.ov[it.room])markReadSoon(it.room);else sb.rpc("chat_mark_read",{p_room:it.room}).then(()=>{},()=>{})}
+      else if(it.t==="reply"&&it.text){
+        const x=await sb.from("chat_messages").insert({room:it.room,member_id:me.id,body:String(it.text).slice(0,4000)}).select().single();
+        if(x.error){toast(x.error.message,"bad");continue}
+        onMsgIns(x.data);markReadSoon(it.room);toast("✅ اتبعت ردك","ok")}
+    }catch(e){}}},500)}
+try{if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{if(!e.data)return;if(e.data.type==="open-chat")openRoomFromPush(e.data.room);else if(e.data.type==="pending")swPending()})}catch(e){}
+swPending();
 try{const q=new URLSearchParams(location.search).get("chat");if(q){openRoomFromPush(q);history.replaceState(history.state,"",location.pathname+location.hash)}}catch(e){}
 window.chtNewGroup=function(){if(!canGroup()){toast("إنشاء المجموعات للأدمن وهيد الـ HR بس","bad");return}C.pk={mode:"new",sel:new Set(),q:"",gid:null};pkSheet()};
 window.chtGAdd=function(){if(!C.cur||isPriv(C.cur))return;C.pk={mode:"add",sel:new Set(),q:"",gid:isGrp(C.cur)?C.cur.slice(2):null,room:C.cur};pkSheet()};
