@@ -4713,10 +4713,20 @@ body.chat-on #cht{display:flex}
 #cp-main.selmode #cp-head{display:none}
 #cp-main.selmode #cp-sel{display:flex}
 #cp-sel .sp{flex:1}#cp-sel #sel-n{font-size:18px;margin-inline-start:4px}
-#cp-selrx{display:none;gap:4px;justify-content:center;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--bd)}
+#cp-sel .ib{width:44px;height:44px;color:var(--tx)}#cp-sel .ib svg{display:block}
+#cp-sel{gap:2px;padding-bottom:6px}
+#cp-selrx{display:none;position:absolute;z-index:30;inset-inline:10px;max-width:420px;margin-inline:auto;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:999px;background:#1f2c34;box-shadow:0 6px 26px rgba(0,0,0,.5)}
+:root[data-theme="light"] #cp-selrx{background:#fff;box-shadow:0 6px 26px rgba(0,0,0,.22)}
 #cp-main.selmode #cp-selrx:not(:empty){display:flex}
-#cp-selrx button{background:none;border:0;font-size:24px;padding:2px 7px;border-radius:10px;cursor:pointer}
-#cp-selrx button:active{background:color-mix(in srgb,var(--pr) 25%,transparent)}
+#cp-selrx button{background:none;border:0;font-size:30px;line-height:1;padding:4px 5px;border-radius:50%;cursor:pointer;transition:transform .12s}
+#cp-selrx button:active{transform:scale(1.3)}
+#cp-selrx .more{width:40px;height:40px;padding:0;background:#3b4a54;color:#fff;font-size:26px;display:grid;place-items:center}
+:root[data-theme="light"] #cp-selrx .more{background:#e9edef;color:#3b4a54}
+#cp-selmenu{display:none;position:absolute;z-index:31;top:58px;left:8px;min-width:190px;background:#233138;color:#e9edef;border-radius:12px;padding:6px 0;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+:root[data-theme="light"] #cp-selmenu{background:#fff;color:#111b21;box-shadow:0 8px 28px rgba(0,0,0,.22)}
+#cp-selmenu.on{display:block}
+#cp-selmenu button{display:block;width:100%;text-align:start;background:none;border:0;color:inherit;font:inherit;font-size:15.5px;padding:13px 20px;cursor:pointer}
+#cp-selmenu button:active{background:rgba(127,127,127,.18)}
 .mr.gv{flex-direction:row-reverse;align-items:flex-start;gap:6px;max-width:94%}
 .mav{width:34px;flex:none}
 .mav .cav,.mi1 .cav,.pr1 .cav{cursor:pointer}
@@ -4857,16 +4867,16 @@ body.chat-on #cht{display:flex}
         <button class="ib" onclick="chtMenu()" title="المزيد">⋮</button>
       </div>
       <div class="ch selbar" id="cp-sel">
-        <button class="ib" onclick="chtSelExit()" title="إلغاء التحديد">✕</button>
+        <button class="ib" onclick="chtSelExit()" title="إلغاء التحديد"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" style="transform:scaleX(-1)"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
         <b id="sel-n">0</b><span class="sp"></span>
-        <button class="ib" id="sel-rp" onclick="chtSelDo('reply')" title="رد">↩</button>
-        <button class="ib" onclick="chtSelDo('star')" title="تمييز بنجمة">⭐</button>
-        <button class="ib" onclick="chtSelDo('copy')" title="نسخ">📋</button>
-        <button class="ib" onclick="chtSelDo('fwd')" title="تحويل">↪</button>
-        <button class="ib" id="sel-dl" onclick="chtSelDo('del')" title="حذف">🗑</button>
-        <button class="ib" id="sel-mo" onclick="chtSelDo('more')" title="المزيد">⋮</button>
+        <button class="ib" id="sel-rp" onclick="chtSelDo('reply')" title="رد"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg></button>
+        <button class="ib" id="sel-st" onclick="chtSelDo('star')" title="تمييز بنجمة"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"/></svg></button>
+        <button class="ib" id="sel-dl" onclick="chtSelDo('del')" title="حذف"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+        <button class="ib" onclick="chtSelDo('fwd')" title="تحويل"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" style="transform:scaleX(-1)"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg></button>
+        <button class="ib" id="sel-mo" onclick="chtSelDo('more')" title="المزيد"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button>
       </div>
       <div id="cp-selrx"></div>
+      <div id="cp-selmenu"></div>
       <div class="pinbar" id="cp-pin" onclick="chtPinJump()"><b>📌 مثبّتة</b><span id="cp-pint"></span></div>
       <div id="cp-srch"><input id="cp-sq" type="search" placeholder="ابحث في الرسايل…" oninput="chtSearch(this.value)" autocomplete="off"><div id="cp-sr"></div></div>
       <div id="cm"></div>
@@ -5531,19 +5541,33 @@ const selSet=()=>C.sel||(C.sel=new Set());
 const selCanDel=m=>isPriv(m.room)||(m.member_id===me.id&&m.kind==="user")||(isGrp(m.room)?gAdmin(m.room):rAdmin(m.room));
 function selMsgs(){return[...selSet()].map(id=>C.byId[id]).filter(m=>m&&!m.deleted_at).sort(byTime)}
 function selMark(id,on){const el=document.getElementById("m-"+id);if(el)el.classList.toggle("sel",on)}
+const SVG_STAR='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"/></svg>';
+const SVG_STAR_ON='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
 function selUpd(){
   const S=selSet(),mn=$("#cp-main");if(!mn)return;
   let L=selMsgs();
   if(S.size&&!L.length){[...S].forEach(id=>selMark(id,false));S.clear()}
   const on=S.size>0;mn.classList.toggle("selmode",on);
-  const rx=$("#cp-selrx");
+  const rx=$("#cp-selrx"),mnu=$("#cp-selmenu");
+  if(mnu)mnu.classList.remove("on");
   if(!on){if(rx)rx.innerHTML="";return}
   $("#sel-n").textContent=L.length;
-  const one=L.length===1;
+  const one=L.length===1,st=stars();
   $("#sel-rp").style.display=one?"":"none";
-  $("#sel-mo").style.display=one?"":"none";
   $("#sel-dl").style.display=L.every(selCanDel)?"":"none";
-  rx.innerHTML=one?QR.map(e=>`<button onclick="chtSelReact('${L[0].id}','${e}')">${e}</button>`).join("")+`<button onclick="chtSelReact('${L[0].id}','')">➕</button>`:""}
+  $("#sel-st").innerHTML=L.every(m=>st[m.id])?SVG_STAR_ON:SVG_STAR;
+  rx.innerHTML=one?QR.map(e=>`<button onclick="chtSelReact('${L[0].id}','${e}')">${e}</button>`).join("")+`<button class="more" onclick="chtSelReact('${L[0].id}','')">+</button>`:"";
+  selPosRx()}
+/* مكان شريط الإيموجي: فوق الرسالة المحددة (أو تحتها لو مفيش مكان) */
+function selPosRx(){
+  const rx=$("#cp-selrx"),mn=$("#cp-main");if(!rx||!mn||!rx.innerHTML)return;
+  const L=selMsgs();if(L.length!==1)return;
+  const el=document.getElementById("m-"+L[0].id),cm=$("#cm");if(!el||!cm)return;
+  const h=mn.getBoundingClientRect(),r=el.getBoundingClientRect(),c=cm.getBoundingClientRect(),bar=$("#cp-sel").getBoundingClientRect();
+  const ph=rx.offsetHeight||58,minT=bar.bottom-h.top+6,maxT=c.bottom-h.top-ph-6;
+  let top=r.top-h.top-ph-8;
+  if(top<minT)top=Math.min(r.bottom-h.top+8,maxT);
+  rx.style.top=Math.max(minT,Math.min(top,maxT))+"px"}
 function selStart(id){
   const m=C.byId[id];if(!m||m.deleted_at||m.kind==="sys")return;
   const S=selSet();if(S.has(id))return;
@@ -5558,13 +5582,30 @@ function selToggle(id){
 window.chtSelStart=function(id){selStart(id)};
 window.chtSelExit=function(){const S=selSet();[...S].forEach(id=>selMark(id,false));S.clear();selUpd()};
 function selReset(){if(C.sel&&C.sel.size)window.chtSelExit()}
+window.chtSelMenu=function(k){
+  const L=selMsgs();if(!L.length)return;const m=L[0],id=m.id;
+  if(k==="copy")return window.chtSelDo("copy");
+  window.chtSelExit();
+  if(k==="info")window.chtMsgInfo(id);
+  else if(k==="edit")window.chtEditMsg(id);
+  else if(k==="pin")window.chtPinMsg(id,!m.pinned_at);
+  else if(k==="report")window.chtReport(id)};
 window.chtSelReact=function(id,e){
   window.chtSelExit();
   if(e)window.chtReact(id,e);else window.chtMoreEmo(id)};
 window.chtSelDo=async function(k){
   const L=selMsgs();if(!L.length)return;
   if(k==="reply"){const id=L[0].id;window.chtSelExit();return window.chtReply(id)}
-  if(k==="more"){const id=L[0].id;window.chtSelExit();return window.chtMenuMsg(id)}
+  if(k==="more"){
+    const mnu=$("#cp-selmenu");if(mnu.classList.contains("on")){mnu.classList.remove("on");return}
+    const one=L.length===1,m=L[0],mine=m.member_id===me.id&&m.kind==="user",priv=isPriv(m.room);
+    let h=`<button onclick="chtSelMenu('copy')">نسخ</button>`;
+    if(one){
+      if(!priv&&(mine||(me.is_admin&&!isGrp(m.room))))h+=`<button onclick="chtSelMenu('info')">معلومات الرسالة</button>`;
+      if(mine&&!m.poll_id&&Date.now()-new Date(m.created_at)<15*60000)h+=`<button onclick="chtSelMenu('edit')">تعديل</button>`;
+      if(canPin(m.room))h+=`<button onclick="chtSelMenu('pin')">${m.pinned_at?"إلغاء التثبيت":"تثبيت"}</button>`;
+      if(!priv&&!mine&&m.kind==="user")h+=`<button onclick="chtSelMenu('report')">إبلاغ</button>`}
+    mnu.innerHTML=h;mnu.classList.add("on");return}
   if(k==="star"){
     const st=stars(),all=L.every(m=>st[m.id]);
     L.forEach(m=>{if(all)delete st[m.id];else st[m.id]={room:m.room,body:String(m.body).slice(0,200),at:m.created_at,mid:m.member_id,kind:m.kind}});
@@ -6066,10 +6107,11 @@ function bindTouch(){
     if(!(C.sel&&C.sel.size))return;
     e.stopPropagation();e.preventDefault();
     const r=e.target.closest(".mr");
+    const mnu=$("#cp-selmenu");if(mnu&&mnu.classList.contains("on")){mnu.classList.remove("on");return}
     if(!r||!r.dataset.id||Date.now()-(C._selT||0)<450)return;
     selToggle(r.dataset.id)},true);
   cm.addEventListener("scroll",()=>{
-    updDown();
+    updDown();if(C.sel&&C.sel.size===1)selPosRx();
     if(cm.scrollTop<50&&C.cur&&C.more[C.cur]&&!C.loading[C.cur])chtOlder()},{passive:true})}
 /* ============ تخطيط الموبايل مع الكيبورد + تشغيل ============ */
 function vv(){
