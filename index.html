@@ -4706,7 +4706,17 @@ body.chat-on #cht{display:flex}
 .ud{align-self:stretch;text-align:center;font-size:12px;font-weight:700;color:var(--pr);background:color-mix(in srgb,var(--pr) 14%,transparent);padding:4px;border-radius:8px;margin:8px 0}
 .more{align-self:center;background:var(--inp)!important;color:var(--mu)!important;border:1px solid var(--bd);box-shadow:none!important;font-size:12px;padding:5px 14px;margin:4px 0}
 :root{--nl:68%}:root[data-theme="light"]{--nl:36%}
-.mr{display:flex;flex-direction:column;max-width:84%;margin-top:6px}
+.mr{display:flex;flex-direction:column;max-width:84%;margin-top:6px;position:relative;isolation:isolate}
+#cm{overflow-x:hidden}
+.mr.sel::before{content:"";position:absolute;top:-3px;bottom:-3px;inset-inline:-100vw;background:color-mix(in srgb,var(--pr) 22%,transparent);z-index:-1;pointer-events:none}
+#cp-sel{display:none}
+#cp-main.selmode #cp-head{display:none}
+#cp-main.selmode #cp-sel{display:flex}
+#cp-sel .sp{flex:1}#cp-sel #sel-n{font-size:18px;margin-inline-start:4px}
+#cp-selrx{display:none;gap:4px;justify-content:center;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--bd)}
+#cp-main.selmode #cp-selrx:not(:empty){display:flex}
+#cp-selrx button{background:none;border:0;font-size:24px;padding:2px 7px;border-radius:10px;cursor:pointer}
+#cp-selrx button:active{background:color-mix(in srgb,var(--pr) 25%,transparent)}
 .mr.gv{flex-direction:row-reverse;align-items:flex-start;gap:6px;max-width:94%}
 .mav{width:34px;flex:none}
 .mav .cav,.mi1 .cav,.pr1 .cav{cursor:pointer}
@@ -4846,6 +4856,17 @@ body.chat-on #cht{display:flex}
         <button class="ib" onclick="chtSearchToggle()" title="بحث">🔍</button>
         <button class="ib" onclick="chtMenu()" title="المزيد">⋮</button>
       </div>
+      <div class="ch selbar" id="cp-sel">
+        <button class="ib" onclick="chtSelExit()" title="إلغاء التحديد">✕</button>
+        <b id="sel-n">0</b><span class="sp"></span>
+        <button class="ib" id="sel-rp" onclick="chtSelDo('reply')" title="رد">↩</button>
+        <button class="ib" onclick="chtSelDo('star')" title="تمييز بنجمة">⭐</button>
+        <button class="ib" onclick="chtSelDo('copy')" title="نسخ">📋</button>
+        <button class="ib" onclick="chtSelDo('fwd')" title="تحويل">↪</button>
+        <button class="ib" id="sel-dl" onclick="chtSelDo('del')" title="حذف">🗑</button>
+        <button class="ib" id="sel-mo" onclick="chtSelDo('more')" title="المزيد">⋮</button>
+      </div>
+      <div id="cp-selrx"></div>
       <div class="pinbar" id="cp-pin" onclick="chtPinJump()"><b>📌 مثبّتة</b><span id="cp-pint"></span></div>
       <div id="cp-srch"><input id="cp-sq" type="search" placeholder="ابحث في الرسايل…" oninput="chtSearch(this.value)" autocomplete="off"><div id="cp-sr"></div></div>
       <div id="cm"></div>
@@ -5285,7 +5306,7 @@ function msgHtml(m,prev){
   const ai=m.kind==="ai",mine=!ai&&m.member_id===me.id,priv=isPriv(m.room),s=mem(m.member_id);
   const cont=prev&&prev.member_id===m.member_id&&prev.kind===m.kind&&!prev.deleted_at&&sameDay(prev.created_at,m.created_at)&&(new Date(m.created_at)-new Date(prev.created_at))<600000;
   const gv=!mine&&!priv&&!isDm(m.room);
-  const cls=`mr ${ai?"ai ot":mine?"me":"ot"} ${cont?"cont":""} ${gv?"gv":""}`;
+  const cls=`mr ${ai?"ai ot":mine?"me":"ot"} ${cont?"cont":""} ${gv?"gv":""} ${C.sel&&C.sel.has(m.id)?"sel":""}`;
   const av=gv?`<div class="mav">${cont?"":msgAv(m,ai)}</div>`:"";
   if(m.deleted_at)return`<div class="${cls}" id="m-${m.id}" data-id="${m.id}">${av}<div class="mcol"><div class="mb del">🚫 ${mine?"حذفت هذه الرسالة":"تم حذف هذه الرسالة"}<div class="mf">${fmtT(m.created_at)}</div></div></div></div>`;
   const ak=(gv&&!ai)?admKind(m.room,m.member_id):"",tg=(gv&&!ai)?tagShow(m.room,m.member_id):"",uc=ucol(m.room,m.member_id);
@@ -5328,6 +5349,7 @@ function setDivider(r){
 function saveDraft(){if(!C.cur)return;const v=$("#cht-ta").value;if(v.trim()&&!C.edit)C.draft[C.cur]=v;else delete C.draft[C.cur]}
 window.chtOpen=async function(room){
   if(C.cur&&C.cur!==room)saveDraft();
+  selReset();
   C.cur=room;C.reply=null;C.edit=null;C.newBelow=0;
   const rt=$("#cht");rt.classList.add("conv");
   $("#cp-srch").classList.remove("on");$("#cp-emo").classList.remove("on");$("#cp-men").classList.remove("on");
@@ -5341,7 +5363,7 @@ window.chtOpen=async function(room){
   markReadSoon(room);refreshStatus(room);refreshPin(room);
   if(!isMob())setTimeout(()=>ta.focus(),50)};
 function closeConv(){
-  saveDraft();C.cur=null;C.divider={};C.reply=null;C.edit=null;
+  selReset();saveDraft();C.cur=null;C.divider={};C.reply=null;C.edit=null;
   $("#cht").classList.remove("conv");chtSheetClose();vv();paintList()}
 window.chtBack=function(){const had=isMob()&&history.state&&history.state.conv;closeConv();if(had){try{history.back()}catch(e){}}};
 addEventListener("popstate",e=>{if(C.cur&&isMob()&&!(e.state&&e.state.conv))closeConv()});
@@ -5459,7 +5481,7 @@ window.chtMenuMsg=function(id,ev){
   const canEdit=mine&&!m.poll_id&&Date.now()-new Date(m.created_at)<15*60000;
   const canDel=priv||mine||(isGrp(m.room)?gAdmin(m.room):rAdmin(m.room));
   const canInfo=!priv&&(mine||(me.is_admin&&!isGrp(m.room)));
-  let a=`<button onclick="chtReply('${id}')"><i>↩</i>رد</button><button onclick="chtCopy('${id}')"><i>📋</i>نسخ</button><button onclick="chtFwd('${id}')"><i>↪</i>تحويل</button>`;
+  let a=`<button onclick="chtReply('${id}')"><i>↩</i>رد</button><button onclick="chtCopy('${id}')"><i>📋</i>نسخ</button><button onclick="chtFwd('${id}')"><i>↪</i>تحويل</button><button onclick="chtSheetClose();chtSelStart('${id}')"><i>☑️</i>تحديد</button>`;
   if(!priv&&!mine&&m.kind==="user")a+=`<button class="bad" onclick="chtReport('${id}')"><i>🚩</i>إبلاغ</button>`;
   let more=`<button onclick="chtStar('${id}')"><i>⭐</i>${stars()[id]?"إزالة التمييز":"تمييز بنجمة"}</button>`;
   if(canEdit)more+=`<button onclick="chtEditMsg('${id}')"><i>✏️</i>تعديل</button>`;
@@ -5504,16 +5526,81 @@ window.chtStar=function(id){
 window.chtStarList=function(){
   const r=C.cur,L=Object.keys(stars()).map(id=>Object.assign({id},stars()[id])).filter(x=>x.room===r).sort((a,b)=>a.at<b.at?1:-1);
   sheet(`<h4>⭐ الرسايل المميزة (${L.length})</h4>`+(L.length?L.map(x=>`<div class="sr" onclick="chtSheetClose();chtJump('${x.id}')"><small>${E(x.kind==="ai"?"بيلو":x.mid===me.id?"أنت":memName(x.mid))} · ${dayLbl(x.at)} ${fmtT(x.at)}</small>${E(oneLine(x.body))}</div>`).join(""):`<div class="mu2">مفيش رسايل مميزة في المحادثة دي</div>`))};
+/* ============ تحديد رسايل متعددة (زي الواتس) ============ */
+const selSet=()=>C.sel||(C.sel=new Set());
+const selCanDel=m=>isPriv(m.room)||(m.member_id===me.id&&m.kind==="user")||(isGrp(m.room)?gAdmin(m.room):rAdmin(m.room));
+function selMsgs(){return[...selSet()].map(id=>C.byId[id]).filter(m=>m&&!m.deleted_at).sort(byTime)}
+function selMark(id,on){const el=document.getElementById("m-"+id);if(el)el.classList.toggle("sel",on)}
+function selUpd(){
+  const S=selSet(),mn=$("#cp-main");if(!mn)return;
+  let L=selMsgs();
+  if(S.size&&!L.length){[...S].forEach(id=>selMark(id,false));S.clear()}
+  const on=S.size>0;mn.classList.toggle("selmode",on);
+  const rx=$("#cp-selrx");
+  if(!on){if(rx)rx.innerHTML="";return}
+  $("#sel-n").textContent=L.length;
+  const one=L.length===1;
+  $("#sel-rp").style.display=one?"":"none";
+  $("#sel-mo").style.display=one?"":"none";
+  $("#sel-dl").style.display=L.every(selCanDel)?"":"none";
+  rx.innerHTML=one?QR.map(e=>`<button onclick="chtSelReact('${L[0].id}','${e}')">${e}</button>`).join("")+`<button onclick="chtSelReact('${L[0].id}','')">➕</button>`:""}
+function selStart(id){
+  const m=C.byId[id];if(!m||m.deleted_at||m.kind==="sys")return;
+  const S=selSet();if(S.has(id))return;
+  S.add(id);selMark(id,true);C._selT=Date.now();
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}
+  selUpd()}
+function selToggle(id){
+  const m=C.byId[id];if(!m||m.deleted_at||m.kind==="sys")return;
+  const S=selSet(),on=!S.has(id);
+  if(on)S.add(id);else S.delete(id);
+  selMark(id,on);selUpd()}
+window.chtSelStart=function(id){selStart(id)};
+window.chtSelExit=function(){const S=selSet();[...S].forEach(id=>selMark(id,false));S.clear();selUpd()};
+function selReset(){if(C.sel&&C.sel.size)window.chtSelExit()}
+window.chtSelReact=function(id,e){
+  window.chtSelExit();
+  if(e)window.chtReact(id,e);else window.chtMoreEmo(id)};
+window.chtSelDo=async function(k){
+  const L=selMsgs();if(!L.length)return;
+  if(k==="reply"){const id=L[0].id;window.chtSelExit();return window.chtReply(id)}
+  if(k==="more"){const id=L[0].id;window.chtSelExit();return window.chtMenuMsg(id)}
+  if(k==="star"){
+    const st=stars(),all=L.every(m=>st[m.id]);
+    L.forEach(m=>{if(all)delete st[m.id];else st[m.id]={room:m.room,body:String(m.body).slice(0,200),at:m.created_at,mid:m.member_id,kind:m.kind}});
+    ls.set("chtstar:"+me.id,st);window.chtSelExit();paintMsgs({mode:"keep"});
+    return toast(all?"اتشال التمييز":"اتميّزت ⭐","ok")}
+  if(k==="copy"){
+    const nm=m=>m.kind==="ai"?"بيلو":(m.member_id===me.id?"أنت":memName(m.member_id));
+    const txt=L.length===1?L[0].body:L.map(m=>`[${dayLbl(m.created_at)} ${fmtT(m.created_at)}] ${nm(m)}: ${m.body}`).join("\n");
+    try{await navigator.clipboard.writeText(txt)}catch(e){const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(_){}t.remove()}
+    window.chtSelExit();return toast(L.length>1?`اتنسخت ${L.length} رسايل ✓`:"اتنسخت ✓","ok")}
+  if(k==="fwd"){const ids=L.map(m=>m.id);window.chtSelExit();return window.chtFwdMany(ids)}
+  if(k==="del"){
+    const priv=isPriv(L[0].room);
+    if(!confirm(L.length>1?`تمسح ${L.length} رسايل${priv?"":" للجميع"}؟`:(priv?"تمسح الرسالة دي؟":"تمسح الرسالة للجميع؟")))return;
+    const ids=L.map(m=>m.id);window.chtSelExit();
+    if(priv){const x=await sb.from("chat_messages").delete().in("id",ids);if(x.error)toast(x.error.message,"bad");else ids.forEach(id=>onMsgDel({id}));return}
+    const x=await sb.from("chat_messages").update({deleted_at:new Date().toISOString()}).in("id",ids).select();
+    if(x.error)toast(x.error.message,"bad");else(x.data||[]).forEach(r=>onMsgUpd(r))}};
+window.chtFwdMany=function(ids){
+  C._fwl=ids;C._fw=null;
+  const L=ids.map(id=>C.byId[id]).filter(Boolean);
+  sheet(`<h4>↪ تحويل ${L.length>1?L.length+" رسايل":"الرسالة"} إلى…</h4><div class="mpv" dir="auto">${E(oneLine(L[0]?L[0].body:""))}${L.length>1?` <small>+${L.length-1}</small>`:""}</div>`+rooms().map(r=>`<div class="pr1" style="cursor:pointer" onclick="chtFwdTo('${E(r)}')">${avHtml(r)}<b>${E(roomName(r))}</b></div>`).join(""))};
 window.chtFwd=function(id){
   const m=C.byId[id];if(!m)return;
-  C._fw=id;
+  C._fw=id;C._fwl=null;
   sheet(`<h4>↪ تحويل الرسالة إلى…</h4><div class="mpv" dir="auto">${E(oneLine(m.body))}</div>`+rooms().map(r=>`<div class="pr1" style="cursor:pointer" onclick="chtFwdTo('${E(r)}')">${avHtml(r)}<b>${E(roomName(r))}</b></div>`).join(""))};
 window.chtFwdTo=async function(room){
-  const m=C.byId[C._fw];if(!m)return;chtSheetClose();
-  const txt=(m.body.startsWith(FW)?m.body:FW+m.body).slice(0,2000);
-  const x=await sb.from("chat_messages").insert({room,member_id:me.id,body:txt}).select().single();
-  if(x.error){toast(x.error.message,"bad");return}
-  onMsgIns(x.data);toast("اتحوّلت إلى "+roomName(room)+" ✓","ok")};
+  const ids=(C._fwl&&C._fwl.length)?C._fwl:[C._fw];C._fwl=null;chtSheetClose();
+  let ok=0;
+  for(const id of ids){
+    const m=C.byId[id];if(!m||m.deleted_at)continue;
+    const txt=(m.body.startsWith(FW)?m.body:FW+m.body).slice(0,2000);
+    const x=await sb.from("chat_messages").insert({room,member_id:me.id,body:txt}).select().single();
+    if(x.error){toast(x.error.message,"bad");break}
+    onMsgIns(x.data);ok++}
+  if(ok)toast((ok>1?`اتحوّلت ${ok} رسايل إلى `:"اتحوّلت إلى ")+roomName(room)+" ✓","ok")};
 const canGroup=()=>!!(me&&(me.is_admin||(D.board||[]).some(b=>b.member_id===me.id&&/(head|هيد|رئيس|vice|فايس|فيس|نائب)/i.test(b.position||"")&&(b.eval_committees||[]).includes("HR"))));
 window.chtNewDm=function(){C.dq="";dmSheet()};
 function dmSheet(){sheet(`<h4>✉️ محادثة خاصة</h4><input id="dm-q" type="search" placeholder="🔍 ابحث عن عضو أو لجنة" oninput="chtDmQ(this.value)" autocomplete="off"><div id="dm-l" style="max-height:50vh;overflow:auto"></div>`);dmList();if(!isMob())setTimeout(()=>{const i=$("#dm-q");i&&i.focus()},50)}
@@ -5955,9 +6042,10 @@ function bindTouch(){
   const cm=$("#cm");let sx=0,sy=0,tm=null,mb=null,id=null,drag=false,done=false;
   const clr=()=>{clearTimeout(tm);tm=null};
   cm.addEventListener("touchstart",e=>{
+    if(C.sel&&C.sel.size){mb=null;return}
     mb=e.target.closest(".mb");if(!mb||e.touches.length!==1){mb=null;return}
     id=mb.closest(".mr").dataset.id;sx=e.touches[0].clientX;sy=e.touches[0].clientY;drag=false;done=false;
-    tm=setTimeout(()=>{if(!drag&&id){done=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}chtMenuMsg(id)}},480)},{passive:true});
+    tm=setTimeout(()=>{if(!drag&&id){done=true;selStart(id)}},480)},{passive:true});
   cm.addEventListener("touchmove",e=>{
     if(!mb)return;const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;
     if(Math.abs(dy)>10)clr();
@@ -5969,7 +6057,17 @@ function bindTouch(){
     if(drag&&Math.abs(dx)>55&&id&&!done){try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}chtReply(id)}
     mb=null};
   cm.addEventListener("touchend",end,{passive:true});cm.addEventListener("touchcancel",end,{passive:true});
-  cm.addEventListener("contextmenu",e=>{const b=e.target.closest(".mb");if(b){e.preventDefault();chtMenuMsg(b.closest(".mr").dataset.id)}});
+  cm.addEventListener("contextmenu",e=>{
+    const b=e.target.closest(".mb");if(!b)return;e.preventDefault();
+    const id=b.closest(".mr").dataset.id,touch=matchMedia("(pointer:coarse)").matches;
+    if(C.sel&&C.sel.size){if(Date.now()-(C._selT||0)>700)selToggle(id);return}
+    if(touch){if(Date.now()-(C._selT||0)>700)selStart(id)}else chtMenuMsg(id)});
+  cm.addEventListener("click",e=>{
+    if(!(C.sel&&C.sel.size))return;
+    e.stopPropagation();e.preventDefault();
+    const r=e.target.closest(".mr");
+    if(!r||!r.dataset.id||Date.now()-(C._selT||0)<450)return;
+    selToggle(r.dataset.id)},true);
   cm.addEventListener("scroll",()=>{
     updDown();
     if(cm.scrollTop<50&&C.cur&&C.more[C.cur]&&!C.loading[C.cur])chtOlder()},{passive:true})}
@@ -5989,6 +6087,7 @@ function boot(){
   if(!(session&&me&&loaded)||C.ready)return;
   C.ready=true;C.lastMe=me.id;startDb();
   loadGroups().then(()=>loadRooms()).then(()=>loadDms()).then(()=>loadMutes()).then(()=>loadBlocks()).then(()=>loadStatus()).then(()=>loadOv()).then(()=>ackSoon())}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&C.sel&&C.sel.size)window.chtSelExit()});
 const onReady=fn=>document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fn):fn();
 onReady(()=>{
   const t=$("#cht-ta");
