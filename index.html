@@ -230,7 +230,7 @@ img.crest{display:block;object-fit:cover;background:#000;border-radius:50%;paddi
 <body>
 <div class="w" id="app"><div class="sk" style="height:56px;margin-bottom:12px"></div><div class="sk" style="height:120px;margin-bottom:12px"></div><div class="sk" style="height:120px"></div></div>
 <div id="sb"></div><div id="nv"></div><div id="mdl"></div><div id="tst"></div><div id="ptr">↓</div>
-<footer class="ft">Developed by Mr. Yousef El-Gharbawy</footer>
+<footer class="ft">Developed by Mr. Yousef El-Gharbawy · v3.12-D</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 // ===== غيّر القيمتين دول من Supabase: Project Settings > API =====
@@ -420,7 +420,7 @@ function exportPDF(id){
   <div class="card" style="margin-top:12px"><b>تطور الأداء</b>${chart(m)}</div>
   <div class="card"><b>الدرجات الشهرية</b><table class="rt"><tr><th>الشهر</th><th>الدرجة</th></tr>${ms.map(k=>`<tr><td>${ml(k)}</td><td>${mscore(m.rec[k],m.committee)} / ${mx}</td></tr>`).join("")}</table></div>
   <div class="card"><b>تفاصيل شهر ${ml(last(m))}</b>${breakdown(m)}</div>`:'<div class="card">لا توجد تقييمات معلنة بعد.</div>'}
-  <div style="text-align:center;direction:ltr;font-size:12px;color:#59628a;margin-top:18px;padding-top:10px;border-top:1px solid #dfe3f0">Developed by Mr. Yousef El-Gharbawy</div></div>`;
+  <div style="text-align:center;direction:ltr;font-size:12px;color:#59628a;margin-top:18px;padding-top:10px;border-top:1px solid #dfe3f0">Developed by Mr. Yousef El-Gharbawy · v3.12-D</div></div>`;
   // التقرير بيتطبع من صفحة مستقلة (تبويب جديد) عشان مايتأثرش بخلفية الموقع وستايل الطباعة
   const css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n");
   const doc=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تقرير ${esc(nm(m.name))}</title><style>${css}
@@ -4230,7 +4230,7 @@ function comReport(fmt){
     <div class="mu" style="margin-bottom:6px">التقديرات: A ${t.dist.A} · B ${t.dist.B} · C ${t.dist.C} · D ${t.dist.D} · F ${t.dist.F}</div>
     <table class="rt"><tr><th>#</th><th>الاسم</th><th>الدرجة</th><th>التقدير</th><th>التغير</th><th>إنذارات</th></tr>${t.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(nm(r.m.name))}</td><td>${r.sc} / ${t.mx}</td><td>${r.g||"—"}</td><td>${dl(r.d)}</td><td>${r.w||"—"}</td></tr>`).join("")}</table>
     ${t.miss.length?`<div class="mu" style="margin-top:8px">غير مقيَّم: ${t.miss.map(x=>esc(nm2(x.name))).join("، ")}</div>`:""}</div>`};
-  openPrintDoc("تقرير "+ml(mo),`<div class="rh"><div><div style="font-size:20px;font-weight:800">YLY Dakahlia</div><div style="opacity:.85;font-size:13px">تقرير تقييم اللجان — ${ml(mo)}</div></div><div style="font-size:13px">${new Date().toLocaleDateString("ar-EG")}</div></div>${T.map(sec).join("")||'<div class="card">لا توجد بيانات.</div>'}<div style="text-align:center;direction:ltr;font-size:12px;color:#59628a;margin-top:18px;padding-top:10px;border-top:1px solid #dfe3f0">Developed by Mr. Yousef El-Gharbawy</div>`)}
+  openPrintDoc("تقرير "+ml(mo),`<div class="rh"><div><div style="font-size:20px;font-weight:800">YLY Dakahlia</div><div style="opacity:.85;font-size:13px">تقرير تقييم اللجان — ${ml(mo)}</div></div><div style="font-size:13px">${new Date().toLocaleDateString("ar-EG")}</div></div>${T.map(sec).join("")||'<div class="card">لا توجد بيانات.</div>'}<div style="text-align:center;direction:ltr;font-size:12px;color:#59628a;margin-top:18px;padding-top:10px;border-top:1px solid #dfe3f0">Developed by Mr. Yousef El-Gharbawy · v3.12-D</div>`)}
 /* ---- توزيع HR: تحديد جماعي / توزيع تلقائي / نقل ---- */
 function hrSelT(id){const a=S.hrSel||[];S.hrSel=a.includes(id)?a.filter(x=>x!==id):[...a,id];render()}
 function hrSelAll(c){const{un}=hrData(),ids=un.filter(x=>x.committee===c).map(x=>x.id),a=new Set(S.hrSel||[]),all=ids.every(i=>a.has(i));ids.forEach(i=>all?a.delete(i):a.add(i));S.hrSel=[...a];render()}
