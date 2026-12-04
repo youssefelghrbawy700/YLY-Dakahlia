@@ -4752,12 +4752,20 @@ body.chat-on #cht{display:flex}
 .gi-r:active{background:color-mix(in srgb,var(--tx) 7%,transparent)}
 .gi-r.bad{color:#f15c6d}
 .gi-none{text-align:center;color:var(--mu);padding:34px 16px;font-size:15px;line-height:1.9}
-.sw{width:46px;height:26px;border-radius:13px;background:#667781;position:relative;flex:none;transition:background .2s}
-.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
-.sw.on{background:var(--ok)}.sw.on::after{inset-inline-start:23px}
+.gsw{width:46px;height:26px;border-radius:13px;background:#667781;position:relative;flex:none;transition:background .2s}
+.gsw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.gsw.on{background:var(--ok)}.gsw.on::after{inset-inline-start:23px}
 .gi-menu{display:none;position:absolute;z-index:5;top:max(56px,calc(env(safe-area-inset-top) + 48px));left:8px;min-width:190px;background:#233138;color:#e9edef;border-radius:12px;padding:6px 0;box-shadow:0 8px 28px rgba(0,0,0,.5)}
 :root[data-theme="light"] .gi-menu{background:#fff;color:#111b21;box-shadow:0 8px 28px rgba(0,0,0,.22)}
 .gi-menu.on{display:block}
+#gi button{background:none;box-shadow:none;border-radius:0;padding:0;font-weight:400;filter:none;transform:none;color:inherit}
+#gi .ib{width:48px;height:48px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--tx)}
+#gi .gi-mh .ib{color:var(--mu)}
+#gi .gi-ab{display:flex;flex-direction:column;align-items:center;gap:9px;font-size:14px;flex:1;max-width:96px;color:var(--tx)}
+#gi .gi-tabs button{display:block;color:var(--mu);font-size:17px;font-weight:600;padding:18px 4px 12px;position:relative}
+#gi .gi-tabs button.on{color:var(--tx)}
+#gi .gi-menu button{display:block;width:100%;text-align:start;font-size:15.5px;padding:13px 20px;color:inherit}
+#cp-selmenu button,#cp-selrx button,#cp-sel .ib{box-shadow:none}
 .gi-menu button{display:block;width:100%;text-align:start;background:none;border:0;color:inherit;font:inherit;font-size:15.5px;padding:13px 20px;cursor:pointer}
 #cp-sel .ib{width:44px;height:44px;color:var(--tx)}#cp-sel .ib svg{display:block}
 #cp-sel{gap:2px;padding-bottom:6px}
@@ -5937,7 +5945,7 @@ function gInfo(){
   chtSheetClose();
   const mn=$("#cp-main");if(!mn)return;
   let pg=$("#gi");
-  if(!pg){pg=document.createElement("div");pg.id="gi";mn.appendChild(pg)}
+  if(!pg){pg=document.createElement("div");pg.id="gi";pg.className="gi";mn.appendChild(pg)}
   if(!C.gi||C.gi.room!==r)C.gi={room:r,tab:"m",q:"",sq:false};
   giPaint()}
 window.gInfo=gInfo;
@@ -5991,7 +5999,7 @@ function giTab(){
   if(tab==="s"){
     const L=Object.keys(stars()).map(id=>Object.assign({id},stars()[id])).filter(x=>x.room===r).sort((a,b)=>a.at<b.at?1:-1);
     tc.innerHTML=L.length?L.map(x=>`<div class="gi-r" style="display:block" onclick="giClose();chtJump('${x.id}')"><small style="color:var(--mu);display:block">${E(x.kind==="ai"?"بيلو":x.mid===me.id?"أنت":memName(x.mid))} · ${dayLbl(x.at)} ${fmtT(x.at)}</small>${E(oneLine(x.body))}</div>`).join(""):`<div class="gi-none">⭐<br>مفيش رسايل مميزة في المحادثة دي</div>`;return}
-  const sw=(on)=>`<span class="sw ${on?"on":""}"></span>`;
+  const sw=(on)=>`<span class="gsw ${on?"on":""}"></span>`;
   let h="";
   if(adm){
     h+=`<div class="gi-st">صلاحيات ${w}</div>`
