@@ -4713,6 +4713,52 @@ body.chat-on #cht{display:flex}
 #cp-main.selmode #cp-head{display:none}
 #cp-main.selmode #cp-sel{display:flex}
 #cp-sel .sp{flex:1}#cp-sel #sel-n{font-size:18px;margin-inline-start:4px}
+.gi{position:absolute;inset:0;z-index:15;background:var(--bg);color:var(--tx);display:flex;flex-direction:column}
+.gi-t{position:absolute;top:0;inset-inline:0;z-index:3;display:flex;align-items:center;padding:max(8px,env(safe-area-inset-top)) 6px 0}
+.gi-t .ib{width:48px;height:48px;color:var(--tx)}.gi-t .sp{flex:1}
+.gi-b{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.gi-h{text-align:center;padding:max(16px,calc(env(safe-area-inset-top) + 8px)) 20px 8px}
+.gi-av{display:inline-block;cursor:pointer}
+.gi-n{font-size:26px;font-weight:600;margin-top:18px;line-height:1.3;word-break:break-word}
+.gi-s{color:var(--mu);font-size:16px;margin-top:4px}
+.gi-d{margin-top:14px;font-size:15px;color:var(--mu);white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gi-add{color:var(--ok);font-size:18px;margin-top:16px;cursor:pointer}
+.gi-act{display:flex;justify-content:center;gap:12px;padding:18px 10px 20px}
+.gi-ab{display:flex;flex-direction:column;align-items:center;gap:9px;background:none;border:0;color:var(--tx);font:inherit;font-size:14px;cursor:pointer;flex:1;max-width:96px;padding:0}
+.gi-ab i{display:grid;place-items:center;width:100%;max-width:84px;height:48px;border-radius:24px;background:color-mix(in srgb,var(--tx) 11%,var(--bg))}
+.gi-ab:active i{background:color-mix(in srgb,var(--tx) 20%,var(--bg))}
+.gi-hr{height:1px;background:var(--bd)}
+.gi-tabs{display:flex;justify-content:center;gap:34px}
+.gi-tabs button{background:none;border:0;color:var(--mu);font:inherit;font-size:17px;font-weight:600;padding:18px 4px 12px;position:relative;cursor:pointer}
+.gi-tabs button.on{color:var(--tx)}
+.gi-tabs button.on::after{content:"";position:absolute;bottom:0;inset-inline:0;height:3px;border-radius:3px 3px 0 0;background:var(--ok)}
+.gi-mh{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 4px;color:var(--mu);font-size:16px}
+.gi-mh .ib{color:var(--mu)}
+.gi-sq{display:none;padding:2px 16px 8px}.gi-sq.on{display:block}
+.gi-sq input{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:inherit;font:inherit}
+.gi-m{display:flex;align-items:center;gap:14px;padding:10px 16px;cursor:pointer}
+.gi-m:active{background:color-mix(in srgb,var(--tx) 7%,transparent)}
+.gi-m .cav{width:52px;height:52px;font-size:20px}
+.gi-av2{position:relative;flex:none;display:block;width:52px;height:52px}
+.gi-av2 .dot{position:absolute;bottom:0;inset-inline-end:0;width:12px;height:12px;border:2px solid var(--bg)}
+.gi-ic{width:52px;height:52px;border-radius:50%;background:var(--ok);color:#0b141a;display:grid;place-items:center;flex:none}
+.gi-mi{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.gi-mi b{font-size:17px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gi-mi small{color:var(--mu);font-size:14px}
+.gi-mi small.gi-link{color:var(--ok);font-weight:600;font-size:16px;cursor:pointer}
+.gi-adm{font-size:13px;color:var(--ok);background:color-mix(in srgb,var(--ok) 17%,transparent);padding:7px 12px;border-radius:6px;white-space:nowrap;flex:none}
+.gi-st{padding:16px 16px 6px;color:var(--mu);font-size:14px}
+.gi-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;cursor:pointer;font-size:16px}
+.gi-r:active{background:color-mix(in srgb,var(--tx) 7%,transparent)}
+.gi-r.bad{color:#f15c6d}
+.gi-none{text-align:center;color:var(--mu);padding:34px 16px;font-size:15px;line-height:1.9}
+.sw{width:46px;height:26px;border-radius:13px;background:#667781;position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.sw.on{background:var(--ok)}.sw.on::after{inset-inline-start:23px}
+.gi-menu{display:none;position:absolute;z-index:5;top:max(56px,calc(env(safe-area-inset-top) + 48px));left:8px;min-width:190px;background:#233138;color:#e9edef;border-radius:12px;padding:6px 0;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+:root[data-theme="light"] .gi-menu{background:#fff;color:#111b21;box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.gi-menu.on{display:block}
+.gi-menu button{display:block;width:100%;text-align:start;background:none;border:0;color:inherit;font:inherit;font-size:15.5px;padding:13px 20px;cursor:pointer}
 #cp-sel .ib{width:44px;height:44px;color:var(--tx)}#cp-sel .ib svg{display:block}
 #cp-sel{gap:2px;padding-bottom:6px}
 #cp-selrx{display:none;position:absolute;z-index:30;inset-inline:10px;max-width:420px;margin-inline:auto;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:999px;background:#1f2c34;box-shadow:0 6px 26px rgba(0,0,0,.5)}
@@ -5025,7 +5071,7 @@ const tagShow=(r,mid)=>tagOf(r,mid)||autoTag(mid);
 async function loadTags(){
   try{const q=await sb.from("chat_member_tags").select("room,member_id,tag");if(q.error)return;
     const T={};(q.data||[]).forEach(x=>{(T[x.room]||(T[x.room]={}))[x.member_id]=x.tag});C.tags=T;
-    if(C.cur&&$("#cm"))paintMsgs({mode:"keep"})}catch(e){}}
+    if(C.cur&&$("#cm"))paintMsgs({mode:"keep"});if(document.getElementById("gi"))giPaint()}catch(e){}}
 let _tT=null;function tSoon(){clearTimeout(_tT);_tT=setTimeout(loadTags,400)}
 /* صورة صغيرة في قايمة الشات */
 function miniAv(mid){const s=mem(mid);if(!s)return"";
@@ -5359,7 +5405,7 @@ function setDivider(r){
 function saveDraft(){if(!C.cur)return;const v=$("#cht-ta").value;if(v.trim()&&!C.edit)C.draft[C.cur]=v;else delete C.draft[C.cur]}
 window.chtOpen=async function(room){
   if(C.cur&&C.cur!==room)saveDraft();
-  selReset();
+  selReset();window.giClose();
   C.cur=room;C.reply=null;C.edit=null;C.newBelow=0;
   const rt=$("#cht");rt.classList.add("conv");
   $("#cp-srch").classList.remove("on");$("#cp-emo").classList.remove("on");$("#cp-men").classList.remove("on");
@@ -5373,7 +5419,7 @@ window.chtOpen=async function(room){
   markReadSoon(room);refreshStatus(room);refreshPin(room);
   if(!isMob())setTimeout(()=>ta.focus(),50)};
 function closeConv(){
-  selReset();saveDraft();C.cur=null;C.divider={};C.reply=null;C.edit=null;
+  selReset();window.giClose();saveDraft();C.cur=null;C.divider={};C.reply=null;C.edit=null;
   $("#cht").classList.remove("conv");chtSheetClose();vv();paintList()}
 window.chtBack=function(){const had=isMob()&&history.state&&history.state.conv;closeConv();if(had){try{history.back()}catch(e){}}};
 addEventListener("popstate",e=>{if(C.cur&&isMob()&&!(e.state&&e.state.conv))closeConv()});
@@ -5875,29 +5921,107 @@ const eRpc={
   adm:(e,mid,f)=>e.grp?sb.rpc("chat_group_admin",{p_group:e.id,p_member:mid,p_admin:f}):sb.rpc("chat_room_admin",{p_room:e.room,p_member:mid,p_admin:f}),
   rem:(e,mid)=>e.grp?sb.rpc("chat_group_remove",{p_group:e.id,p_member:mid}):sb.rpc("chat_room_remove",{p_room:e.room,p_member:mid})};
 async function reloadEnt(){await loadGroups();await loadRooms();await loadOv()}
+/* ============ معلومات الجروب: صفحة كاملة زي واتساب ============ */
+const GI_IC={
+ back:'<path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>',
+ more:'<path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>',
+ search:'<path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>',
+ msg:'<path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12zM6 12h12v2H6zm0-3h12v2H6zm0-3h12v2H6z"/>',
+ bell:'<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>',
+ belloff:'<path d="M20 18.69L7.84 6.14 5.27 3.49 4 4.76l2.8 2.8v.01c-.52.99-.8 2.16-.8 3.42v5l-2 2v1h13.73l2 2L21 19.72l-1-1.03zM12 22c1.11 0 2-.89 2-2h-4c0 1.11.89 2 2 2zm6-7.32V11c0-3.08-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68c-.15.03-.29.08-.42.12L18 14.68z"/>',
+ pin:'<path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/>',
+ padd:'<path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>'};
+const gii=(k,z)=>`<svg viewBox="0 0 24 24" width="${z||24}" height="${z||24}" fill="currentColor">${GI_IC[k]}</svg>`;
 function gInfo(){
   const r=C.cur,e=ent(r);if(!e)return;
-  const g=e.grp?gOf(r):null;
-  const L=e.members.slice().sort((a,b)=>(b.admin-a.admin)||String(memName(a.id)).localeCompare(String(memName(b.id)),"ar"));
-  const adm=e.admin,canEdit=adm||!e.edit,canAdd=(e.grp||r!=="general")&&(adm||!e.add);
-  const when=g&&g.created_at?new Date(g.created_at).toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"}):"";
-  const by=g&&g.created_by?memName(g.created_by):"";
-  const pn=pinnedChats().includes(r),mu=muted().includes(r);
-  const kind=e.grp?"مجموعة":r==="general"?"الجروب العام":"جروب اللجنة";
-  let h=`<div class="gh"><div ${canEdit?`onclick="chtGAvatar()" style="cursor:pointer;display:inline-block"`:`style="display:inline-block"`}>${avHtml(r,"","width:84px;height:84px;font-size:30px;margin:0 auto 6px")}</div>`
-   +(canEdit?`<small style="cursor:pointer" onclick="chtGAvatar()">📷 تغيير الصورة</small>`:"")
-   +`<div style="font-size:19px;font-weight:800;margin-top:4px">${E(e.name)}${canEdit?` <span style="cursor:pointer;font-size:15px" onclick="chtGEdit()">✏️</span>`:""}</div>`
-   +`<small>${kind} · ${L.length} عضو</small>`
-   +(e.desc?`<div style="margin:8px 0;white-space:pre-wrap" dir="auto">${E(e.desc)}</div>`:(canEdit?`<div class="mu2" style="cursor:pointer;padding:6px" onclick="chtGEdit()">➕ إضافة وصف</div>`:""))
-   +(when?`<small>اتعملت ${E(when)}${by?" بواسطة "+E(by):""}</small>`:"")+`</div>`;
-  h+=`<div class="ac"><button onclick="chtSheetClose();chtMute()"><i>${mu?"🔔":"🔕"}</i>${mu?"تشغيل الإشعارات":"كتم الإشعارات"}</button><button onclick="chtSheetClose();chtPinChat()"><i>📌</i>${pn?"إلغاء تثبيت المحادثة":"تثبيت المحادثة"}</button><button onclick="chtStarList()"><i>⭐</i>الرسايل المميزة</button></div>`;
-  h+=`<h4 style="margin:10px 0 2px">${L.length} عضو</h4>`;
-  if(canAdd)h+=`<div class="pr1" style="cursor:pointer" onclick="chtGAdd()"><div class="cav" style="background:var(--ok);color:#fff">➕</div><b>إضافة أعضاء</b></div>`;
-  h+=L.map(x=>{const me2=x.id===me.id,m=mem(x.id);
-    const tag=x.admin?(e.grp?(g.created_by===x.id?"المنشئ · أدمن":"أدمن"):(m&&m.is_admin?"أدمن الموقع":"أدمن")):"";
-    return`<div class="pr1" ${adm&&!me2?`style="cursor:pointer" onclick="chtGMem('${x.id}')"`:""}>${initAv(x.id)}<b>${E(me2?"أنت":memName(x.id))}<small>${E((m&&m.committee)||"")}</small></b>${tag?`<span class="tg">${tag}</span>`:""}${C.online.has(x.id)?`<span class="dot" title="متصل"></span>`:""}</div>`}).join("");
-  h+=`<div class="ac" style="margin-top:8px">`+(adm?`<button onclick="gSettings()"><i>⚙️</i>إعدادات ${e.grp?"المجموعة":"الجروب"}</button>`:"")+(e.grp?`<button class="bad" onclick="chtLeave()"><i>🚪</i>مغادرة المجموعة</button>`:"")+(e.grp&&adm?`<button class="bad" onclick="chtGDelete()"><i>🗑</i>حذف المجموعة</button>`:"")+`</div>`;
-  sheet(h)}
+  chtSheetClose();
+  const mn=$("#cp-main");if(!mn)return;
+  let pg=$("#gi");
+  if(!pg){pg=document.createElement("div");pg.id="gi";mn.appendChild(pg)}
+  if(!C.gi||C.gi.room!==r)C.gi={room:r,tab:"m",q:"",sq:false};
+  giPaint()}
+window.gInfo=gInfo;
+window.giClose=function(){const p=$("#gi");if(p)p.remove();C.gi=null};
+function giPaint(){
+  const pg=$("#gi"),r=C.cur,e=ent(r);
+  if(!pg||!e){window.giClose();return}
+  const g=e.grp?gOf(r):null,adm=e.admin,canEdit=adm||!e.edit,mu=muted().includes(r),pn=pinnedChats().includes(r);
+  const w=e.grp?"المجموعة":"الجروب",kind=e.grp?"مجموعة":r==="general"?"الجروب العام":"جروب اللجنة",n=e.members.length;
+  const body=pg.querySelector(".gi-b"),sc=body?body.scrollTop:0;
+  const T=[["m","الأعضاء"],["s","المميزة"],["g","الإعدادات"]];
+  const ab=(ic,t,fn)=>`<button class="gi-ab" onclick="${fn}"><i>${gii(ic,26)}</i><span>${t}</span></button>`;
+  pg.innerHTML=`<div class="gi-t"><button class="ib" onclick="giClose()" title="رجوع"><span style="display:block;transform:scaleX(-1)">${gii("back")}</span></button><span class="sp"></span><button class="ib" onclick="giMenu()" title="المزيد">${gii("more")}</button></div><div class="gi-menu" id="gi-menu"></div>`
+   +`<div class="gi-b"><div class="gi-h"><div class="gi-av" onclick="giAvatarTap()">${avHtml(r,"","width:132px;height:132px;font-size:48px;margin:0 auto")}</div>`
+   +`<div class="gi-n">${E(e.name)}</div><div class="gi-s">${kind} · ${n} عضو</div>`
+   +(e.desc?`<div class="gi-d" dir="auto"${canEdit?` onclick="chtGEdit()"`:""}>${E(e.desc)}</div>`:(canEdit?`<div class="gi-add" onclick="chtGEdit()">إضافة وصف ${w}</div>`:""))
+   +`</div><div class="gi-act">`
+   +ab("msg","رسالة","giClose();setTimeout(()=>{const t=document.getElementById('cht-ta');t&&t.focus()},60)")
+   +ab("search","بحث","giClose();chtSearchToggle()")
+   +ab(mu?"bell":"belloff",mu?"تفعيل":"كتم","chtMute();giPaint()")
+   +ab("pin",pn?"إلغاء التثبيت":"تثبيت","chtPinChat();giPaint()")
+   +`</div><div class="gi-hr"></div><div class="gi-tabs">${T.map(([k,t])=>`<button class="${C.gi.tab===k?"on":""}" onclick="giSetTab('${k}')">${t}</button>`).join("")}</div><div id="gi-tc"></div></div>`;
+  giTab();
+  const nb=pg.querySelector(".gi-b");if(nb)nb.scrollTop=sc}
+window.giPaint=giPaint;
+window.giSetTab=function(k){C.gi.tab=k;document.querySelectorAll("#gi .gi-tabs button").forEach((b,i)=>b.classList.toggle("on",["m","s","g"][i]===k));giTab()};
+window.giAvatarTap=function(){
+  const e=ent(C.cur);if(!e)return;
+  if(e.avatar)chtPhotoUrl(e.avatar,e.name);
+  else if(e.admin||!e.edit)chtGAvatar()};
+window.giMenu=function(){
+  const m=$("#gi-menu"),e=ent(C.cur);if(!m||!e)return;
+  if(m.classList.contains("on")){m.classList.remove("on");return}
+  const canEdit=e.admin||!e.edit,w=e.grp?"المجموعة":"الجروب";
+  let h="";
+  if(canEdit)h+=`<button onclick="giMenuGo('edit')">تعديل ${w}</button><button onclick="giMenuGo('avatar')">تغيير الصورة</button>`;
+  h+=`<button onclick="giMenuGo('bg')">خلفية المحادثة</button>`;
+  m.innerHTML=h;m.classList.add("on")};
+window.giMenuGo=function(k){
+  const m=$("#gi-menu");if(m)m.classList.remove("on");
+  if(k==="edit")chtGEdit();else if(k==="avatar")chtGAvatar();else if(k==="bg")chtBgSheet()};
+function giTab(){
+  const tc=$("#gi-tc"),r=C.cur,e=ent(r);if(!tc||!e)return;
+  const adm=e.admin,canAdd=(e.grp||r!=="general")&&(adm||!e.add),w=e.grp?"المجموعة":"الجروب",tab=C.gi.tab;
+  if(tab==="m"){
+    tc.innerHTML=`<div class="gi-mh"><span>${e.members.length} عضو</span><button class="ib" onclick="giSearch()" title="بحث">${gii("search")}</button></div>`
+     +`<div class="gi-sq ${C.gi.sq?"on":""}"><input id="gi-q" type="search" placeholder="ابحث عن عضو" autocomplete="off" value="${E(C.gi.q||"")}" oninput="giQ(this.value)"></div>`
+     +(canAdd?`<div class="gi-m" onclick="chtGAdd()"><div class="gi-ic">${gii("padd",26)}</div><div class="gi-mi"><b>إضافة أعضاء</b></div></div>`:"")
+     +`<div id="gi-ml"></div>`;
+    giMembers();return}
+  if(tab==="s"){
+    const L=Object.keys(stars()).map(id=>Object.assign({id},stars()[id])).filter(x=>x.room===r).sort((a,b)=>a.at<b.at?1:-1);
+    tc.innerHTML=L.length?L.map(x=>`<div class="gi-r" style="display:block" onclick="giClose();chtJump('${x.id}')"><small style="color:var(--mu);display:block">${E(x.kind==="ai"?"بيلو":x.mid===me.id?"أنت":memName(x.mid))} · ${dayLbl(x.at)} ${fmtT(x.at)}</small>${E(oneLine(x.body))}</div>`).join(""):`<div class="gi-none">⭐<br>مفيش رسايل مميزة في المحادثة دي</div>`;return}
+  const sw=(on)=>`<span class="sw ${on?"on":""}"></span>`;
+  let h="";
+  if(adm){
+    h+=`<div class="gi-st">صلاحيات ${w}</div>`
+     +`<div class="gi-r" onclick="chtGSet('send')"><span>الأدمن بس يبعتوا رسايل</span>${sw(e.send)}</div>`
+     +`<div class="gi-r" onclick="chtGSet('edit')"><span>الأدمن بس يعدّلوا معلومات ${w}</span>${sw(e.edit)}</div>`
+     +((e.grp||r!=="general")?`<div class="gi-r" onclick="chtGSet('add')"><span>الأدمن بس يضيفوا أعضاء</span>${sw(e.add)}</div>`:"")}
+  h+=`<div class="gi-st">المحادثة</div>`
+   +`<div class="gi-r" onclick="chtMute();giPaint()"><span>كتم الإشعارات</span>${sw(muted().includes(r))}</div>`
+   +`<div class="gi-r" onclick="chtBgSheet()"><span>خلفية المحادثة</span></div>`;
+  if(e.grp||adm)h+=`<div class="gi-st"></div>`;
+  if(e.grp)h+=`<div class="gi-r bad" onclick="chtLeave()"><span>مغادرة المجموعة</span></div>`;
+  if(e.grp&&adm)h+=`<div class="gi-r bad" onclick="chtGDelete()"><span>حذف المجموعة</span></div>`;
+  tc.innerHTML=h}
+window.giSearch=function(){C.gi.sq=!C.gi.sq;const b=document.querySelector("#gi .gi-sq");if(b)b.classList.toggle("on",C.gi.sq);const i=$("#gi-q");if(C.gi.sq&&i)i.focus();else{C.gi.q="";if(i)i.value="";giMembers()}};
+window.giQ=function(v){C.gi.q=v;giMembers()};
+function giMembers(){
+  const el=$("#gi-ml"),r=C.cur,e=ent(r);if(!el||!e)return;
+  const q=(C.gi.q||"").trim().toLowerCase(),g=e.grp?gOf(r):null;
+  let L=e.members.slice().sort((a,b)=>((b.id===me.id)-(a.id===me.id))||(b.admin-a.admin)||String(memName(a.id)).localeCompare(String(memName(b.id)),"ar"));
+  if(q)L=L.filter(x=>{const m=mem(x.id)||{};return(String(m.name||"")+" "+String(m.committee||"")+" "+tagShow(r,x.id)).toLowerCase().includes(q)});
+  el.innerHTML=L.map(x=>{
+    const mine=x.id===me.id,tg=tagShow(r,x.id),own=tagOf(r,x.id);
+    const bd=x.admin?(e.grp?"أدمن المجموعة":(admKind(r,x.id)||"أدمن")):"";
+    return`<div class="gi-m" onclick="chtProfile('${x.id}')"><span class="gi-av2">${initAv(x.id,r)}${C.online.has(x.id)?'<i class="dot"></i>':""}</span><div class="gi-mi"><b>${E(mine?"أنت":memName(x.id))}</b>${tg?`<small>${E(tg)}</small>`:""}${mine?`<small class="gi-link" onclick="event.stopPropagation();chtTagEdit('${x.id}')">${own?"تعديل التاج":"إضافة تاج"}</small>`:""}</div>${bd?`<span class="gi-adm">${E(bd)}</span>`:""}</div>`}).join("")||`<div class="gi-none">مفيش نتايج</div>`}
+window.chtPhotoUrl=function(url,name){
+  const old=document.getElementById("plb");if(old)old.remove();
+  const d=document.createElement("div");d.id="plb";d.className="plb";
+  d.innerHTML=`<div class="plb-h"><button onclick="chtPhotoClose()" aria-label="إغلاق">✕</button><b>${E(name||"")}</b></div><img src="${E(url)}" alt="">`;
+  d.addEventListener("click",e=>{if(e.target.tagName!=="IMG")chtPhotoClose()});
+  document.body.appendChild(d)};
 window.chtGMem=function(mid){
   const r=C.cur,e=ent(r);if(!e||!e.admin)return;
   const x=e.members.find(y=>y.id===mid);if(!x)return;
@@ -5935,7 +6059,7 @@ window.chtGSet=async function(k){
   const v={send:e.send,edit:e.edit,add:e.add};v[k]=!v[k];
   const x=await eRpc.set(e,v);
   if(x.error){toast(x.error.message,"bad");return}
-  await reloadEnt();gSettings()};
+  await reloadEnt();if(document.getElementById("gi"))giPaint();else gSettings()};
 window.chtGEdit=function(){
   const e=ent(C.cur);if(!e)return;
   const w=e.grp?"المجموعة":"الجروب";
@@ -6054,7 +6178,7 @@ window.chtTagSave=async function(mid,del){
   const x=await sb.rpc("chat_tag_set",{p_room:r,p_member:mid,p_tag:v});
   if(x.error){toast(/function|does not exist|schema cache/i.test(x.error.message)?"شغّل ملف chat_member_tags.sql الأول":x.error.message,"bad");return}
   const T=C.tags||(C.tags={});T[r]=T[r]||{};if(v)T[r][mid]=v;else delete T[r][mid];
-  chtSheetClose();paintMsgs({mode:"keep"});toast(v?"✅ اتحفظ التاج":"اتحذف التاج","ok")};
+  chtSheetClose();paintMsgs({mode:"keep"});if(document.getElementById("gi"))giPaint();toast(v?"✅ اتحفظ التاج":"اتحذف التاج","ok")};
 window.chtMention=function(mid){
   chtSheetClose();const t=$("#cht-ta");if(!t)return;
   const m=mem(mid),n="@"+fname(m&&m.name)+" ",p=t.selectionStart==null?t.value.length:t.selectionStart;
@@ -6129,7 +6253,7 @@ function boot(){
   if(!(session&&me&&loaded)||C.ready)return;
   C.ready=true;C.lastMe=me.id;startDb();
   loadGroups().then(()=>loadRooms()).then(()=>loadDms()).then(()=>loadMutes()).then(()=>loadBlocks()).then(()=>loadStatus()).then(()=>loadOv()).then(()=>ackSoon())}
-addEventListener("keydown",e=>{if(e.key==="Escape"&&C.sel&&C.sel.size)window.chtSelExit()});
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(C.sel&&C.sel.size)window.chtSelExit();else if(document.getElementById("gi")&&!document.querySelector("#cht-sheet.on"))window.giClose()});
 const onReady=fn=>document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fn):fn();
 onReady(()=>{
   const t=$("#cht-ta");
