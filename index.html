@@ -5208,11 +5208,15 @@ function onMsgIns(m){
   if(isNew){o.id=m.id;o.body=m.body;o.mid=m.member_id;o.kind=m.kind;o.at=m.created_at;o.del=false}
   if(m.kind==="ai")C.aiTyping[m.room]=false;
   const mine=m.member_id===me.id&&m.kind!=="ai";
-  if(!had&&!mine){
+  const hist=(Date.now()-new Date(m.created_at))>120000; /* رسالة قديمة (اتسترجعت من السلة): من غير إشعار ولا عدّاد */
+  if(!had&&!mine&&!hist){
     if(viewing(m.room)){markReadSoon(m.room)}
     else{o.unread=(o.unread||0)+1;ackSoon();if(!document.hidden&&C.cur!==m.room)chatAlert(m)}
   }
   if(m.reply_to&&!C.byId[m.reply_to])loadQuoted([m]).then(()=>{if(C.cur===m.room)paintMsgs({mode:"auto"})});
+  if(hist){
+    if(C.cur===m.room&&arr){clearTimeout(C._pdT);C._pdT=setTimeout(()=>paintMsgs({mode:"keep"}),150)}
+    clearTimeout(C._ovT);C._ovT=setTimeout(()=>{loadOv();paintList();paintBadge()},600);return}
   if(C.cur===m.room&&arr){
     const el=$("#cm"),near=el&&el.scrollHeight-el.scrollTop-el.clientHeight<140;
     if(!near&&!mine&&!had&&m.kind!=="ai")C.newBelow++;
@@ -5229,8 +5233,8 @@ function onMsgUpd(m){
   paintList()}
 function onMsgDel(old){
   if(!old||!old.id)return;
-  for(const r in C.msgs){const i=C.msgs[r].findIndex(x=>x.id===old.id);if(i>=0){C.msgs[r].splice(i,1);if(C.cur===r)paintMsgs({mode:"auto"})}}
-  delete C.byId[old.id];loadOv()}
+  for(const r in C.msgs){const i=C.msgs[r].findIndex(x=>x.id===old.id);if(i>=0){C.msgs[r].splice(i,1);if(C.cur===r){clearTimeout(C._pdT);C._pdT=setTimeout(()=>paintMsgs({mode:"auto"}),120)}}}
+  delete C.byId[old.id];clearTimeout(C._ovT);C._ovT=setTimeout(loadOv,500)}
 function onRx(p){
   const ev=p.eventType||p.event,row=ev==="DELETE"?p.old:p.new;
   if(!row||!row.message_id)return;
@@ -6009,7 +6013,8 @@ function giTab(){
   h+=`<div class="gi-st">المحادثة</div>`
    +`<div class="gi-r" onclick="chtMute();giPaint()"><span>كتم الإشعارات</span>${sw(muted().includes(r))}</div>`
    +`<div class="gi-r" onclick="chtBgSheet()"><span>خلفية المحادثة</span></div>`;
-  if(e.grp||adm)h+=`<div class="gi-st"></div>`;
+  if(e.grp||adm||canWipe(r))h+=`<div class="gi-st"></div>`;
+  if(canWipe(r))h+=`<div class="gi-r" onclick="chtTrash()"><span>سلة المسح</span></div><div class="gi-r bad" onclick="chtWipe()"><span>مسح كل الرسايل</span></div>`;
   if(e.grp)h+=`<div class="gi-r bad" onclick="chtLeave()"><span>مغادرة المجموعة</span></div>`;
   if(e.grp&&adm)h+=`<div class="gi-r bad" onclick="chtGDelete()"><span>حذف المجموعة</span></div>`;
   tc.innerHTML=h}
@@ -6133,11 +6138,46 @@ window.chtMenu=function(){
   if(!isPriv(r)&&!isDm(r))a+=`<button onclick="chtPollNew()"><i>📊</i>استطلاع رأي جديد</button>`;
   if(!isPriv(r)&&!isDm(r))a+=`<button onclick="chtInfo()"><i>👥</i>معلومات المجموعة</button>`;
   if(isDm(r)){const bk=C.blocks.includes(dmOther(r));a+=`<button class="bad" onclick="chtBlock()"><i>${bk?"✅":"🚫"}</i>${bk?"إلغاء حظر":"حظر"} ${E(fname(roomName(r)))}</button>`}
+  if(canWipe(r))a+=`<button class="bad" onclick="chtWipe()"><i>🧹</i>مسح الشات بالكامل</button><button onclick="chtTrash()"><i>🗑</i>سلة المسح</button>`;
   if(isGrp(r))a+=`<button class="bad" onclick="chtLeave()"><i>🚪</i>مغادرة المجموعة</button>`;
   else if(isPriv(r))a+=`<button class="bad" onclick="chtClear()"><i>🗑</i>مسح المحادثة</button>`;
   sheet(`<div class="ac">${a}</div>`)};
 window.chtMute=function(){const r=C.cur,m=muted(),i=m.indexOf(r);if(i>=0)m.splice(i,1);else m.push(r);ls.set("chtmute:"+me.id,m);C.mutes=m;sb.rpc("chat_mute_set",{p_room:r,p_muted:i<0}).then(x=>{if(x.error)toast("تعذر حفظ الكتم على السيرفر","bad")});chtSheetClose();paintList();paintBadge();toast(i>=0?"اتفعّلت الإشعارات":"اتكتمت المحادثة","ok")};
 window.chtPinChat=function(){const r=C.cur,p=pinnedChats(),i=p.indexOf(r);if(i>=0)p.splice(i,1);else p.push(r);ls.set("chtpin:"+me.id,p);chtSheetClose();paintList()};
+const canWipe=r=>!!r&&!isPriv(r)&&!isDm(r)&&(!!me.is_admin||(isGrp(r)&&gAdmin(r)));
+window.chtWipe=async function(){
+  const r=C.cur;if(!r||!canWipe(r))return;
+  if(!confirm("تمسح كل رسايل الشات ده؟\nهتروح لسلة المسح (30 يوم) وتقدر ترجّعها من ⋮ ← سلة المسح.\nالأعضاء مش هيظهرلهم أي أثر للمسح."))return;
+  chtSheetClose();window.giClose&&window.giClose();
+  const x=await sb.rpc("chat_wipe_room",{p_room:r});
+  if(x.error){toast(trashErr(x.error.message),"bad");return}
+  (C.msgs[r]||[]).forEach(m=>{delete C.byId[m.id]});
+  C.msgs[r]=[];if(C.pin)delete C.pin[r];
+  C.divider={};
+  try{await loadRoom(r)}catch(e){}
+  await loadOv();paintMsgs({mode:"bottom"});try{paintPin()}catch(e){}paintList();paintBadge();
+  toast("اتنقل الشات لسلة المسح 🗑","ok")};
+const trashErr=m=>/function|schema cache/i.test(m||"")?"شغّل ملف chat_wipe_room.sql الأول":m;
+window.chtTrash=async function(){
+  const r=C.cur;if(!r||!canWipe(r))return;
+  sheet(`<h4>🗑 سلة المسح</h4><div class="mu2">جاري التحميل…</div>`);
+  const x=await sb.rpc("chat_trash_list",{p_room:r});
+  if(x.error){sheet(`<h4>🗑 سلة المسح</h4><div class="mu2">${E(trashErr(x.error.message))}</div>`);return}
+  const L=x.data||[];
+  sheet(`<h4>🗑 سلة المسح</h4><div class="mu2" style="padding:4px;font-size:12px">الشات اللي بتمسحه بيفضل هنا 30 يوم، وتقدر ترجّعه بكل رسايله وتفاعلاته.</div>`
+   +(L.length?L.map(t=>`<div class="mpv" style="margin:8px 0"><b>${t.msg_count} رسالة</b> <small>من ${E(dayLbl(t.first_at))} لـ ${E(dayLbl(t.last_at))}</small><br><small>اتمسح ${E(dayLbl(t.wiped_at))} ${fmtT(t.wiped_at)}${t.wiped_by_name?" · "+E(fname(t.wiped_by_name)):""}</small><div class="ac" style="margin-top:6px"><button onclick="chtTrashRestore('${t.id}')"><i>↩</i>استرجاع</button><button class="bad" onclick="chtTrashPurge('${t.id}')"><i>🗑</i>حذف نهائي</button></div></div>`).join(""):`<div class="mu2" style="padding:16px;text-align:center">السلة فاضية</div>`))};
+window.chtTrashRestore=async function(id){
+  const r=C.cur;chtSheetClose();
+  const x=await sb.rpc("chat_trash_restore",{p_id:id});
+  if(x.error){toast(trashErr(x.error.message),"bad");return}
+  try{await loadRoom(r)}catch(e){}
+  await loadOv();paintMsgs({mode:"bottom"});try{paintPin()}catch(e){}paintList();paintBadge();
+  toast(`رجعت ${x.data||0} رسالة ✓`,"ok")};
+window.chtTrashPurge=async function(id){
+  if(!confirm("تحذف النسخة دي نهائياً من السلة؟ مينفعش ترجّعها بعد كده."))return;
+  const x=await sb.rpc("chat_trash_purge",{p_id:id});
+  if(x.error){toast(trashErr(x.error.message),"bad");return}
+  chtTrash()};
 window.chtClear=async function(){
   if(!confirm("تمسح المحادثة مع بيلو كلها؟"))return;chtSheetClose();
   const x=await sb.from("chat_messages").delete().eq("room",aiRoom());
