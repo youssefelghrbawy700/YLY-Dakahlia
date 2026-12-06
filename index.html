@@ -868,6 +868,29 @@ body.chat-on #cht{display:flex}
 .cin textarea{flex:1;resize:none;max-height:120px;min-height:42px;background:var(--inp);border:1px solid var(--bd);border-radius:20px;padding:10px 14px;color:var(--tx);font:inherit;line-height:1.4}
 .cin textarea:focus{outline:none;border-color:var(--pr)}
 .sendb{width:44px;height:44px;border-radius:50%;padding:0;font-size:18px;flex:none;display:grid;place-items:center}
+/* ---- الرسايل الصوتية (بيلو) ---- */
+#cht-mic.rec{color:#fff;background:var(--bad);border-radius:50%;animation:vpulse 1.2s infinite}
+@keyframes vpulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--bad) 25%,transparent)}}
+#cp-voice{display:none;align-items:center;gap:8px;padding:6px 10px;background:var(--card);border-top:1px solid var(--bd)}
+#cp-voice.on{display:flex}
+#cp-voice .vrl{flex:1;display:none;align-items:center;gap:8px;font-size:13px;min-width:0}
+#cp-voice.rec .vrl,#cp-voice.proc .vrl{display:flex}
+#cp-voice .rdot{width:10px;height:10px;border-radius:50%;background:var(--bad);animation:vblink 1s infinite;flex:none}
+#cp-voice.proc .rdot{background:var(--warn);animation:none}
+@keyframes vblink{50%{opacity:.25}}
+#cp-voice #vr-t{font-variant-numeric:tabular-nums}
+#cp-voice #vr-h{color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cp-voice audio{flex:1;min-width:0;height:36px;display:none}
+#cp-voice.rdy audio{display:block}
+.vm{display:flex;align-items:center;gap:9px;min-width:200px;padding:2px 0 5px}
+.vm .vp{width:34px;height:34px;border-radius:50%;padding:0;flex:none;display:grid;place-items:center;font-size:13px;background:var(--pr);color:#fff;border:0;cursor:pointer}
+.mr.ai .vm .vp{background:var(--ok)}
+.vm .vb{flex:1;height:6px;border-radius:3px;background:color-mix(in srgb,var(--tx) 18%,transparent);cursor:pointer;position:relative;overflow:hidden}
+.vm .vb i{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--ok);border-radius:3px}
+.mr.me .vm .vp{background:rgba(255,255,255,.28)}
+.mr.me .vm .vb i{background:#fff}
+.vm .vt{font-size:11.5px;color:var(--mu);min-width:34px;text-align:end;font-variant-numeric:tabular-nums}
+
 #cp-emo{display:none;grid-template-columns:repeat(8,1fr);gap:2px;max-height:180px;overflow:auto;padding:8px;background:linear-gradient(var(--card),var(--card)),var(--bg);border-top:1px solid var(--bd)}
 #cp-emo.on{display:grid}
 #cp-emo button,.qr button,.eg button{background:none!important;box-shadow:none!important;border:0;font-size:24px;padding:4px;border-radius:10px;cursor:pointer;line-height:1.2}
@@ -951,9 +974,11 @@ body.chat-on #cht{display:flex}
       <div id="cp-bar"><div class="qq" id="cp-bq"></div><button class="ib" onclick="chtCancelBar()" aria-label="إلغاء"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div id="cp-men"></div>
       <div id="cp-emo"></div>
+      <div id="cp-voice"><button class="ib" onclick="chtVoiceCancel()" title="إلغاء التسجيل" aria-label="إلغاء التسجيل"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="vrl"><i class="rdot"></i><b id="vr-t">0:00</b><span id="vr-h"></span></div><audio id="vr-a" controls preload="metadata"></audio></div>
       <div class="cin">
         <button class="ib" onclick="chtEmoji()" title="إيموجي" aria-label="إيموجي"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg></button>
         <textarea id="cht-ta" rows="1" placeholder="اكتب رسالة…" maxlength="2000"></textarea>
+        <button class="ib" id="cht-mic" onclick="chtMic()" title="تسجيل صوتي" aria-label="تسجيل صوتي" style="display:none"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button class="sendb" id="cht-send" onclick="chtSend()" aria-label="إرسال"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
       </div>
       <div class="cp-ro" id="cp-ro" style="display:none">🔒 الأدمن بس هو اللي يقدر يبعت رسايل في المجموعة دي</div>
