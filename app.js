@@ -1,4 +1,3 @@
-
 // ===== غيّر القيمتين دول من Supabase: Project Settings > API =====
 const SUPABASE_URL="https://zmvjnowrossvksctwhad.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_SCBl9-EXW9bkG8vyXNwezg_UOorLfa_";
@@ -1434,7 +1433,7 @@ function adminView(){
   else if(S.tab==="req")sub=reqView();
   else if(S.tab==="committees")sub=comReportCard()+comms().map((c,ci)=>{const r=D.members.filter(m=>m.committee===c).sort((a,b)=>score(b)-score(a)),a=Math.round(r.reduce((s,m)=>s+score(m),0)/r.length);return`<div class="card"><div class="row" style="justify-content:space-between"><b>لجنة ${esc(c)}</b><span class="mu">${r.length} أعضاء · متوسط ${a}</span></div>${(()=>{const cnt={};r.forEach(m=>Object.keys(m.rec||{}).forEach(k=>cnt[k]=(cnt[k]||0)+1));const ks=Object.keys(cnt).sort().reverse();return ks.length?`<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><select id="dcm_${ci}" style="flex:1;min-width:150px;margin:0">${ks.map(k=>`<option value="${k}">${ml(k)} (${cnt[k]} تقييم)</option>`).join("")}</select><button class="g" style="color:#fca5a5" onclick="delComMonth(${ci})">🗑 حذف تقييم الشهر للجنة كلها</button></div>`:""})()}${r.map((m,i)=>`<div class="lb"><span>${denseRank(r)[i]}</span>${avatar(m)}<span style="flex:1">${esc(nm(m.name))}</span><b>${score(m)}</b></div>`).join("")}</div>`}).join("")||'<p class="mu">أضف أعضاء أولاً.</p>';
   else if(S.tab==="dash"){const wl=D.members.map(m=>[m,wc(m)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
-    sub=`<div class="card"><b>🏆 أفضل 5 في الفريق</b>${top5List().map((m,i)=>`<div class="lb"><span>${denseRank(top5List())[i]}</span>${avatar(m)}<span style="flex:1">${esc(nm(m.name))} <span class="mu">· ${esc(m.committee)}</span></span>${trend(delta(m))}<b>${score(m)}</b></div>`).join("")}</div>
+    sub=`<div class="card"><b>🏆 أفضل 5 في الفريق</b>${top5List().map((m,i)=>`<div class="lb"><span style="flex:1"><b>${denseRank(top5List())[i]}.</b> ${esc(nm(m.name))} <span class="mu">· ${esc(m.committee)}</span></span>${trend(delta(m))}<b>${score(m)}</b></div>`).join("")}</div>
     <div class="card"><b>⚠️ يحتاجون متابعة (أقل من 75% أو في النازل)</b>${D.members.filter(m=>m.role!=="Board"&&(score(m)/maxS(m.committee)<0.75||delta(m)<=-5)).map(m=>`<div class="lb"><span style="flex:1">${esc(nm(m.name))}</span>${trend(delta(m))}<b>${score(m)}</b></div>`).join("")||'<p class="mu">لا أحد 👏</p>'}</div>
     <div class="card"><b>🚨 الإنذارات</b>${wl.map(([m,n])=>`<div class="lb"><span style="flex:1">${esc(nm(m.name))} <span class="mu">· ${esc(m.committee)}</span></span><span class="pill dn">${n}</span></div>`).join("")||'<p class="mu">لا توجد إنذارات.</p>'}</div>`;}
   else if(S.tab==="announce")sub=announceView();
