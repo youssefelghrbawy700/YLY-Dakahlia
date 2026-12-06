@@ -4183,6 +4183,102 @@ function listTime(t){if(!t)return"";const d=new Date(t),n=new Date(),y=new Date(
   if(n-d<6*864e5)return d.toLocaleDateString(LOC,{weekday:"long"});
   return d.toLocaleDateString(LOC,{day:"numeric",month:"numeric",year:"2-digit"})}
 const oneLine=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,90);
+/* ============ الرسايل الصوتية (أدمن بيلو بس) ============ */
+const VPH="🎤 رسالة صوتية",REC_MAX=120000;
+const V={a:null,id:null,urls:{}};
+const R={st:"idle",mr:null,stream:null,chunks:[],t0:0,tk:null,blob:null,ms:0,url:null,cancel:false};
+const SVG_MIC='<svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const SVG_STOP='<svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>';
+const vmFmt=ms=>{const s=Math.max(0,Math.round((ms||0)/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+function vmHtml(m){return`<div class="vm" data-id="${m.id}" dir="ltr"><button class="vp" onclick="event.stopPropagation();vmToggle('${m.id}')" aria-label="تشغيل">▶</button><div class="vb" onclick="event.stopPropagation();vmSeek('${m.id}',event)"><i></i></div><span class="vt">${vmFmt(m.audio_ms)}</span></div>`}
+function vmSync(id){
+  const el=document.querySelector('.vm[data-id="'+id+'"]');if(!el)return;
+  const a=V.id===id?V.a:null,m=C.byId[id]||{};
+  const d=a&&isFinite(a.duration)&&a.duration>0?a.duration:(m.audio_ms||0)/1000;
+  el.querySelector(".vp").textContent=a&&!a.paused?"⏸":"▶";
+  el.querySelector(".vb i").style.width=a&&d?Math.min(100,a.currentTime/d*100)+"%":"0%";
+  el.querySelector(".vt").textContent=vmFmt(a&&!a.paused&&a.currentTime?a.currentTime*1000:(m.audio_ms||d*1000))}
+window.vmToggle=async function(id){
+  const m=C.byId[id];if(!m||!m.audio_path)return;
+  if(V.id===id&&V.a){if(V.a.paused)V.a.play().catch(()=>{});else V.a.pause();return}
+  const prev=V.id;if(V.a){try{V.a.pause()}catch(e){}}
+  let u=V.urls[m.audio_path];
+  if(!u||u.exp<Date.now()){
+    const x=await sb.storage.from("bello-voice").createSignedUrl(m.audio_path,3600);
+    if(x.error||!x.data){toast("مقدرتش أشغّل الصوت","bad");return}
+    u=V.urls[m.audio_path]={u:x.data.signedUrl,exp:Date.now()+3000*1000}}
+  const a=new Audio(u.u);V.a=a;V.id=id;
+  const up=()=>vmSync(id);
+  a.addEventListener("timeupdate",up);a.addEventListener("play",up);a.addEventListener("pause",up);a.addEventListener("loadedmetadata",up);
+  a.addEventListener("ended",()=>{a.currentTime=0;up()});
+  a.addEventListener("error",()=>{toast("مقدرتش أشغّل الصوت","bad");up()});
+  if(prev&&prev!==id)vmSync(prev);
+  a.play().catch(()=>{});vmSync(id)};
+window.vmSeek=function(id,ev){
+  if(V.id!==id||!V.a||!isFinite(V.a.duration)||!V.a.duration)return;
+  const r=ev.currentTarget.getBoundingClientRect();
+  V.a.currentTime=Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*V.a.duration};
+/* --- التسجيل --- */
+function micOk(){return !!(me&&me.is_admin&&window.BL_AGENT&&C.cur&&isPriv(C.cur)&&navigator.mediaDevices&&window.MediaRecorder)}
+function paintMic(){
+  const b=$("#cht-mic"),bar=$("#cp-voice");if(!b||!bar)return;
+  const ok=micOk();
+  if(!ok&&(R.st==="rdy"||R.st==="rec")){window.chtVoiceCancel();return}
+  b.style.display=ok?"":"none";
+  b.classList.toggle("rec",R.st==="rec");
+  b.innerHTML=R.st==="rec"?SVG_STOP:SVG_MIC;
+  b.disabled=R.st==="proc"||R.st==="rdy";
+  b.title=R.st==="rec"?"إيقاف التسجيل":"تسجيل صوتي";
+  bar.className=R.st==="idle"?"":"on "+R.st;
+  const h=$("#vr-h");if(h)h.textContent=R.st==="proc"?"بجهّز التسجيل…":"بيسجّل… دوس ⏹ للإيقاف"}
+function recFree(){clearInterval(R.tk);if(R.stream){R.stream.getTracks().forEach(t=>t.stop());R.stream=null}}
+function recStop(){clearInterval(R.tk);try{R.mr.stop()}catch(e){recFree();R.st="idle";paintMic()}}
+function voiceReset(){
+  if(R.url){try{URL.revokeObjectURL(R.url)}catch(e){}}
+  R.blob=null;R.url=null;R.ms=0;R.st="idle";
+  const a=$("#vr-a");if(a){try{a.pause()}catch(e){}a.removeAttribute("src");try{a.load()}catch(e){}}
+  paintMic()}
+window.chtVoiceCancel=function(){
+  if(R.st==="rec"){R.cancel=true;recStop();return}
+  if(R.st==="rdy")voiceReset()};
+window.chtMic=async function(){
+  if(R.st==="rec"){recStop();return}
+  if(R.st!=="idle"||!micOk())return;
+  try{R.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch(e){toast("لازم تسمح للمتصفح يستخدم المايك","bad");return}
+  const mt=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(t=>MediaRecorder.isTypeSupported(t))||"";
+  try{R.mr=mt?new MediaRecorder(R.stream,{mimeType:mt}):new MediaRecorder(R.stream)}
+  catch(e){recFree();toast("المتصفح مش بيدعم التسجيل","bad");return}
+  R.chunks=[];R.cancel=false;
+  R.mr.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};
+  R.mr.onstop=recDone;
+  R.mr.start(250);R.t0=Date.now();R.st="rec";
+  const t=$("#vr-t");if(t)t.textContent="0:00";
+  R.tk=setInterval(()=>{const ms=Date.now()-R.t0;if(t)t.textContent=vmFmt(ms);if(ms>=REC_MAX)recStop()},250);
+  paintMic()};
+async function recDone(){
+  const ms=Date.now()-R.t0,type=(R.mr&&R.mr.mimeType)||"audio/webm";recFree();
+  if(R.cancel){R.cancel=false;R.chunks=[];R.st="idle";paintMic();return}
+  R.st="proc";paintMic();
+  const raw=new Blob(R.chunks,{type});R.chunks=[];
+  if(ms<700){R.st="idle";paintMic();toast("التسجيل قصير أوي","bad");return}
+  let out=raw;
+  try{out=await toWav(raw)}catch(e){console.warn("wav",e)}
+  R.blob=out;R.ms=ms;R.url=URL.createObjectURL(out);
+  const a=$("#vr-a");if(a)a.src=R.url;
+  R.st="rdy";paintMic()}
+/* تحويل لـ WAV مونو 16kHz: بيشتغل على كل المتصفحات وجيميناي بيقبله مباشرة */
+async function toWav(blob){
+  const buf=await blob.arrayBuffer(),AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+  let dec;try{dec=await new Promise((ok,no)=>ac.decodeAudioData(buf,ok,no))}finally{try{ac.close()}catch(e){}}
+  const SR=16000,off=new OfflineAudioContext(1,Math.max(1,Math.ceil(dec.duration*SR)),SR),src=off.createBufferSource();
+  src.buffer=dec;src.connect(off.destination);src.start();
+  const pcm=(await off.startRendering()).getChannelData(0),dv=new DataView(new ArrayBuffer(44+pcm.length*2));
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");dv.setUint32(4,36+pcm.length*2,true);w(8,"WAVEfmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,SR,true);dv.setUint32(28,SR*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,"data");dv.setUint32(40,pcm.length*2,true);
+  for(let i=0;i<pcm.length;i++){const s=Math.max(-1,Math.min(1,pcm[i]));dv.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}
+  return new Blob([dv],{type:"audio/wav"})}
 function body(t,ai){
   let h=E(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\n/g,"<br>");
   if(ai)h=h.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
@@ -4289,7 +4385,7 @@ let _rT=null;function rSoon(){clearTimeout(_rT);_rT=setTimeout(()=>loadRooms().t
 let _gT=null;
 function gSoon(){clearTimeout(_gT);_gT=setTimeout(()=>loadGroups().then(()=>loadOv()),400)}
 function paintComposer(){
-  const r=C.cur;if(!r)return;
+  const r=C.cur;if(!r)return;paintMic();
   const blk=isDm(r)&&C.blocks.includes(dmOther(r)),ro=sendRO(r)||blk;
   const cin=document.querySelector("#cht .cin");if(cin)cin.style.display=ro?"none":"";
   const b=$("#cp-ro");if(b){b.style.display=ro?"block":"none";b.textContent=blk?"🚫 انت حاظر الشخص ده. ألغِ الحظر من القائمة ⋮ عشان تبعتله.":"🔒 الأدمن بس هو اللي يقدر يبعت رسايل في المجموعة دي"}}
@@ -4525,9 +4621,9 @@ function msgHtml(m,prev){
   if(m.deleted_at)return`<div class="${cls}" id="m-${m.id}" data-id="${m.id}">${av}<div class="mcol"><div class="mb del">🚫 ${mine?"حذفت هذه الرسالة":"تم حذف هذه الرسالة"}<div class="mf">${fmtT(m.created_at)}</div></div></div></div>`;
   const ak=(gv&&!ai)?admKind(m.room,m.member_id):"",tg=(gv&&!ai)?tagShow(m.room,m.member_id):"",uc=ucol(m.room,m.member_id);
   const nm=(gv&&!cont)?`<div class="mn1" style="color:${ai?"var(--ok)":uc}"${ai?"":` onclick="event.stopPropagation();chtProfile('${m.member_id}')"`}><span class="nn">${ai?"💙 بيلو":E(s?s.name:"عضو")}</span>${ak?`<em class="bdg adm" style="--uc:${uc}">${ak}</em>`:""}${tg?`<em class="bdg tg" style="--uc:${uc}">${E(tg)}</em>`:""}</div>`:"";
-  const qt=(m.reply_to&&!(ai&&priv))?quoteHtml(m.reply_to):"";
+  const qt=m.reply_to?quoteHtml(m.reply_to):"";
   const tk=(mine&&!priv)?ticksHtml(m):"";
-  const bub=`<div class="mb${ak?" adm":""}"${ak?` style="--uc:${uc}"`:""}>${nm}${qt}<div class="mt" dir="auto">${m.poll_id?pollHtml(m):(m.body.startsWith(FW)?`<div class="fw">↪ محوّلة</div>`+body(m.body.slice(FW.length),ai):body(m.body,ai))}</div>${lpCard(m)}<div class="mf">${stars()[m.id]?"⭐":""}${m.pinned_at?"📌":""}${m.edited_at?"<span>معدّلة</span>":""}<span>${fmtT(m.created_at)}</span>${tk}</div><button class="mx" onclick="chtMenuMsg('${m.id}',event)">⌄</button></div>${rxHtml(m.id)}`;
+  const bub=`<div class="mb${ak?" adm":""}"${ak?` style="--uc:${uc}"`:""}>${nm}${qt}${m.audio_path?vmHtml(m):""}<div class="mt" dir="auto"${m.audio_path&&m.body===VPH?' style="display:none"':""}>${m.poll_id?pollHtml(m):(m.body.startsWith(FW)?`<div class="fw">↪ محوّلة</div>`+body(m.body.slice(FW.length),ai):body(m.body,ai))}</div>${lpCard(m)}<div class="mf">${stars()[m.id]?"⭐":""}${m.pinned_at?"📌":""}${m.edited_at?"<span>معدّلة</span>":""}<span>${fmtT(m.created_at)}</span>${tk}</div><button class="mx" onclick="chtMenuMsg('${m.id}',event)">⌄</button></div>${rxHtml(m.id)}`;
   return`<div class="${cls}" id="m-${m.id}" data-id="${m.id}">${av}${gv?`<div class="mcol">${bub}</div>`:bub}</div>`}
 function paintMsgs(o){
   o=o||{};const el=$("#cm");if(!el||!C.cur)return;applyBg();
@@ -4548,6 +4644,7 @@ function paintMsgs(o){
   if(mode==="bottom"||(mode==="auto"&&near)){el.scrollTop=el.scrollHeight;C.newBelow=0}
   else if(mode==="divider"){const d=$("#dv");if(d)el.scrollTop=Math.max(0,d.offsetTop-60);else el.scrollTop=el.scrollHeight}
   else el.scrollTop=prevTop;
+  if(V.id)vmSync(V.id);
   updDown()}
 function updDown(){
   const el=$("#cm"),b=$("#cp-down");if(!el||!b)return;
@@ -4577,6 +4674,7 @@ window.chtOpen=async function(room){
   markReadSoon(room);refreshStatus(room);refreshPin(room);
   if(!isMob())setTimeout(()=>ta.focus(),50)};
 function closeConv(){
+  try{if(V.a)V.a.pause()}catch(e){}
   try{$("#cht-ta").blur()}catch(e){}
   selReset();window.giClose();saveDraft();C.cur=null;C.divider={};C.reply=null;C.edit=null;
   $("#cht").classList.remove("conv");chtSheetClose();vv();paintList()}
@@ -4601,7 +4699,7 @@ window.chtJump=async function(id){
 async function callAI(id,room){
   C.aiTyping[room]=true;if(C.cur===room){paintMsgs({mode:"bottom"});paintHeader()}paintList();
   const stop=()=>{if(C.aiTyping[room]){C.aiTyping[room]=false;if(C.cur===room){paintMsgs({mode:"auto"});paintHeader()}paintList()}};
-  const kill=setTimeout(stop,45000);
+  const kill=setTimeout(stop,90000);
   try{
     const s=(await sb.auth.getSession()).data.session;
     const call=fn=>fetch(SUPABASE_URL+"/functions/v1/"+fn,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+(s?s.access_token:SUPABASE_ANON_KEY),"Content-Type":"application/json"},body:JSON.stringify({message_id:id,context:isPriv(room)?evalText():""})});
@@ -4645,15 +4743,22 @@ function evalText(){
 
 window.chtSend=async function(){
   if(C.sending||!C.cur)return;
-  const ta=$("#cht-ta"),txt=ta.value.trim();if(!txt)return;
-  if(C.edit)return doEdit(txt);
+  const ta=$("#cht-ta"),txt=ta.value.trim(),vc=(R.st==="rdy"&&R.blob&&isPriv(C.cur))?R:null;if(!txt&&!vc)return;
+  if(C.edit){if(!txt)return;return doEdit(txt)}
   try{ta.focus({preventScroll:true})}catch(e){}
   C.sending=true;$("#cht-send").disabled=true;
-  const room=C.cur,row={room,member_id:me.id,body:txt};if(C.reply)row.reply_to=C.reply.id;
+  const room=C.cur,row={room,member_id:me.id,body:txt||VPH};if(C.reply)row.reply_to=C.reply.id;
+  let up=null;
+  if(vc){
+    const mt=String(vc.blob.type||"audio/wav").split(";")[0],ext=mt.includes("wav")?"wav":mt.includes("mp4")?"m4a":mt.includes("ogg")?"ogg":"webm";
+    up=me.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
+    const u=await sb.storage.from("bello-voice").upload(up,vc.blob,{contentType:mt});
+    if(u.error){C.sending=false;$("#cht-send").disabled=false;toast("مقدرتش أرفع الصوت: "+u.error.message,"bad");return}
+    row.audio_path=up;row.audio_ms=vc.ms}
   const x=await sb.from("chat_messages").insert(row).select().single();
   C.sending=false;$("#cht-send").disabled=false;
-  if(x.error){toast(isDm(room)&&/row-level|policy/i.test(x.error.message)?"مش قادر تبعت في المحادثة دي":x.error.message,"bad");return}
-  ta.value="";grow();C.reply=null;paintBar();delete C.draft[room];
+  if(x.error){if(up)sb.storage.from("bello-voice").remove([up]);toast(isDm(room)&&/row-level|policy/i.test(x.error.message)?"مش قادر تبعت في المحادثة دي":x.error.message,"bad");return}
+  ta.value="";grow();C.reply=null;paintBar();delete C.draft[room];if(vc)voiceReset();
   $("#cp-men").classList.remove("on");
   onMsgIns(x.data);
   setTimeout(()=>refreshStatus(room),1800);
@@ -5668,7 +5773,7 @@ setInterval(()=>{
   if(!ok&&C.ready){stopAll();document.body.classList.remove("chat-on")}
   fab()},1500);
 setInterval(()=>{if(C.cur&&!document.hidden&&onChat()&&!isPriv(C.cur))refreshStatus(C.cur)},15000);
-window.chtAgentCheck=function(){try{sb.rpc("bello_is_agent").then(r=>{window.BL_AGENT=!!(r&&r.data)},()=>{})}catch(e){}};
+window.chtAgentCheck=function(){try{sb.rpc("bello_is_agent").then(r=>{window.BL_AGENT=!!(r&&r.data);try{paintMic()}catch(e){}},()=>{})}catch(e){}};
 window.__cht={C,paintList,paintMsgs,onMsgIns,onMsgUpd,onRx,rooms,allRooms};
 })();
 
