@@ -4388,15 +4388,19 @@ window.chtCall=async function(){
     else if(K.st==="listen"&&Date.now()-K.idleAt>CALL_IDLE)callEnd("المكالمة اتقفلت لإنك ساكت من فترة")},100)};
 /* ============ الوضع اللحظي (Gemini Live) — تجريبي ============ */
 /* المتصفح بيتكلم مع Gemini مباشرة بتوكن مؤقت من الدالة. صوت لحظي + مقاطعة. أدوات بيلو للقراءة بس (بتتنفذ على السيرفر). */
-const LV={ws:null,cfg:null,handle:null,ready:false,ever:false,ended:true,tries:0,ep:0,pend:[],pendN:0,srcs:[],nextT:0,turns:[],cu:"",ca:"",t0:0};
+const LV={lang:true,ws:null,cfg:null,handle:null,ready:false,ever:false,ended:true,tries:0,ep:0,pend:[],pendN:0,srcs:[],nextT:0,turns:[],cu:"",ca:"",t0:0};
 const LV_EP=["wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent","wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained"];
 const u8b64=u8=>{let s="";for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
 async function blFn(body){
-  const s=(await sb.auth.getSession()).data.session;
-  const r=await fetch(SUPABASE_URL+"/functions/v1/bello-agent",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+(s?s.access_token:SUPABASE_ANON_KEY),"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.detail||j.error||("HTTP "+r.status));
-  return j}
+  const go=tok=>fetch(SUPABASE_URL+"/functions/v1/bello-agent",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  let s=(await sb.auth.getSession()).data.session;
+  let r=await go(s?s.access_token:SUPABASE_ANON_KEY);
+  if(r.status===401){                                   // التوكن قديم/ناقص: جدّد الجلسة وجرّب مرة تانية
+    try{const x=await sb.auth.refreshSession();s=x&&x.data&&x.data.session}catch(e){s=null}
+    if(s)r=await go(s.access_token)}
+  const o=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error((o.detail||o.error||o.message||"خطأ")+" (HTTP "+r.status+")");
+  return o}
 /* لو الوضع اللحظي مش متاح (موديل/حصة/اتصال) المكالمة بتكمّل بالوضع السريع أو الطبيعي من غير ما تتقفل — ومن غير ما نحفظ الاختيار ده */
 function liveFallback(why){
   if(!K.on)return;
@@ -4406,7 +4410,7 @@ function liveFallback(why){
   callListen()}
 function liveSend(o){try{if(LV.ws&&LV.ws.readyState===1)LV.ws.send(JSON.stringify(o))}catch(e){}}
 async function liveStart(){
-  Object.assign(LV,{ended:false,handle:null,tries:0,ep:0,ever:false,ready:false,pend:[],pendN:0,srcs:[],nextT:0,turns:[],cu:"",ca:"",t0:Date.now()});
+  Object.assign(LV,{lang:true,ended:false,handle:null,tries:0,ep:0,ever:false,ready:false,pend:[],pendN:0,srcs:[],nextT:0,turns:[],cu:"",ca:"",t0:Date.now()});
   K.st="conn";callPaint();
   try{LV.cfg=await blFn({mode:"live_token"})}
   catch(e){liveFallback(e.message||"خطأ");return}
@@ -4420,13 +4424,14 @@ function liveOpen(){
     generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:LV.cfg.voice}}}},
     systemInstruction:{parts:[{text:LV.cfg.system}]},
     tools:LV.cfg.tools,
-    inputAudioTranscription:{},outputAudioTranscription:{},
+    inputAudioTranscription:(LV.lang&&LV.cfg.sttLang&&LV.cfg.sttLang!=="off")?{languageCodes:[LV.cfg.sttLang]}:{},outputAudioTranscription:{},
     sessionResumption:LV.handle?{handle:LV.handle}:{}}});
   ws.onmessage=async ev=>{let t=ev.data;try{if(t instanceof Blob)t=await t.text();liveMsg(JSON.parse(t))}catch(e){console.warn("live msg",e)}};
   ws.onerror=()=>{};
   ws.onclose=ev=>{if(LV.ws!==ws)return;LV.ws=null;liveClosed(ev)}}
 function liveClosed(ev){
   if(!K.on||LV.ended)return;
+  if(!LV.ever&&LV.lang&&LV.cfg&&LV.cfg.sttLang&&LV.cfg.sttLang!=="off"){LV.lang=false;liveOpen();return}   // الموديل رفض تحديد لغة التفريغ: جرّب من غيره
   if(!LV.ever&&LV.ep===0){LV.ep=1;liveOpen();return}                         // العنوان الأول مفتحش: جرّب التاني
   if(LV.ever&&LV.handle&&LV.tries<3){LV.tries++;setTimeout(liveOpen,300);return}  // استئناف الجلسة بنفس الهاندل
   if(!LV.ever){liveFallback((ev&&ev.reason)||"الاتصال فشل");return}
