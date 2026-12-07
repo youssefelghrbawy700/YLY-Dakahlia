@@ -1455,11 +1455,13 @@ let MD_LOAD=false;
 async function loadMd(){
   const [a,b,c]=await Promise.all([sb.rpc("dm_admin_rooms"),sb.rpc("chat_reports_list"),sb.rpc("audit_list",{p_limit:300})]);
   D.md={ok:true,dms:a.data||[],rp:b.data||[],au:c.data||[],err:(a.error||b.error||c.error||{}).message||""};render()}
-const MD_ACT={kb_insert:"أضاف معلومة لبيلو",kb_update:"عدّل معلومة لبيلو",kb_delete:"مسح معلومة من بيلو",group_insert:"أنشأ مجموعة",group_delete:"مسح مجموعة",member_add:"أضاف عضو",member_delete:"مسح عضو",member_update:"عدّل بيانات عضو",dm_view:"فتح محادثة خاصة",bello_view:"فتح محادثة بيلو",report_done:"قفل بلاغ"};
+const MD_ACT={kb_insert:"أضاف معلومة لبيلو",kb_update:"عدّل معلومة لبيلو",kb_delete:"مسح معلومة من بيلو",group_insert:"أنشأ مجموعة",group_delete:"مسح مجموعة",member_add:"أضاف عضو",member_delete:"مسح عضو",member_update:"عدّل بيانات عضو",dm_view:"فتح محادثة خاصة",bello_view:"فتح محادثة بيلو",report_done:"قفل بلاغ",bello_voice:"بعت رسالة صوتية لبيلو",bello_voice_reply:"بيلو رد بصوت"};
 function mdDetail(x){
   const d=x.detail||{};
   if(x.action==="dm_view"&&d.names)return d.names.join(" ↔ ");
   if(x.action==="bello_view"&&d.name)return d.name;
+  if(x.action==="bello_voice")return(d.seconds||0)+" ثانية"+(d.chars?" · النص "+d.chars+" حرف":"");
+  if(x.action==="bello_voice_reply")return(d.seconds||0)+" ثانية";
   if(x.action==="member_update")return["role","committee","is_admin"].filter(k=>d[k]&&String(d[k][0])!==String(d[k][1])).map(k=>({role:"الدور",committee:"اللجنة",is_admin:"أدمن"}[k])+": "+d[k][0]+" ← "+d[k][1]).join(" | ");
   return""}
 function modView(){
@@ -4185,12 +4187,14 @@ function listTime(t){if(!t)return"";const d=new Date(t),n=new Date(),y=new Date(
 const oneLine=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,90);
 /* ============ الرسايل الصوتية (أدمن بيلو بس) ============ */
 const VPH="🎤 رسالة صوتية",REC_MAX=120000;
-const V={a:null,id:null,urls:{}};
+const vLoad=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:+v}catch(e){return d}};
+const vSave=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};
+const V={a:null,id:null,urls:{},rate:[1,1.5,2].includes(vLoad("bl_vrate",1))?vLoad("bl_vrate",1):1,hide:vLoad("bl_vhide",0)?1:0};
 const R={st:"idle",mr:null,stream:null,chunks:[],t0:0,tk:null,blob:null,ms:0,url:null,cancel:false};
 const SVG_MIC='<svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const SVG_STOP='<svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>';
 const vmFmt=ms=>{const s=Math.max(0,Math.round((ms||0)/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
-function vmHtml(m){return`<div class="vm" data-id="${m.id}" dir="ltr"><button class="vp" onclick="event.stopPropagation();vmToggle('${m.id}')" aria-label="تشغيل">▶</button><div class="vb" onclick="event.stopPropagation();vmSeek('${m.id}',event)"><i></i></div><span class="vt">${vmFmt(m.audio_ms)}</span></div>`}
+function vmHtml(m){return`<div class="vm" data-id="${m.id}" dir="ltr"><button class="vp" onclick="event.stopPropagation();vmToggle('${m.id}')" aria-label="تشغيل">▶</button><div class="vb" onclick="event.stopPropagation();vmSeek('${m.id}',event)"><i></i></div><span class="vt">${vmFmt(m.audio_ms)}</span><button class="vs" onclick="event.stopPropagation();vmRate()" title="سرعة التشغيل" aria-label="سرعة التشغيل">${V.rate}×</button></div>${m.kind==="ai"?`<button class="vx" onclick="event.stopPropagation();vmHide()">${V.hide?"إظهار النص":"إخفاء النص"}</button>`:""}`}
 function vmSync(id){
   const el=document.querySelector('.vm[data-id="'+id+'"]');if(!el)return;
   const a=V.id===id?V.a:null,m=C.byId[id]||{};
@@ -4207,7 +4211,7 @@ window.vmToggle=async function(id){
     const x=await sb.storage.from("bello-voice").createSignedUrl(m.audio_path,3600);
     if(x.error||!x.data){toast("مقدرتش أشغّل الصوت","bad");return}
     u=V.urls[m.audio_path]={u:x.data.signedUrl,exp:Date.now()+3000*1000}}
-  const a=new Audio(u.u);V.a=a;V.id=id;
+  const a=new Audio(u.u);V.a=a;V.id=id;a.playbackRate=V.rate;
   const up=()=>vmSync(id);
   a.addEventListener("timeupdate",up);a.addEventListener("play",up);a.addEventListener("pause",up);a.addEventListener("loadedmetadata",up);
   a.addEventListener("ended",()=>{a.currentTime=0;up()});
@@ -4218,6 +4222,18 @@ window.vmSeek=function(id,ev){
   if(V.id!==id||!V.a||!isFinite(V.a.duration)||!V.a.duration)return;
   const r=ev.currentTarget.getBoundingClientRect();
   V.a.currentTime=Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*V.a.duration};
+window.vmRate=function(){
+  V.rate=V.rate===1?1.5:V.rate===1.5?2:1;vSave("bl_vrate",V.rate);
+  document.querySelectorAll(".vm .vs").forEach(b=>b.textContent=V.rate+"×");
+  if(V.a)V.a.playbackRate=V.rate};
+window.vmHide=function(){V.hide=V.hide?0:1;vSave("bl_vhide",V.hide);if(C.cur)paintMsgs({mode:"keep"})};
+/* مراحل معالجة بيلو: الصوت = 3 خطوات (بيسمع ← بيفكر ← بيرد)، النص = وصف المرحلة الحالية */
+function aiStage(room){
+  const m=C.byId[(C.aiMsg||{})[room]]||{},voice=!!m.audio_path,st=m.ai_stage||(voice?"listening":"thinking");
+  const L={listening:"بيسمع التسجيل…",thinking:"بيفكر…",working:"بينفّذ على الموقع…",replying:"بيكتب الرد…",speaking:"بيسجّل الرد الصوتي…"};
+  const steps=voice?[["🎧",["listening"]],["🧠",["thinking","working"]],["🎙️",["replying","speaking"]]]:[];
+  let cur=steps.findIndex(s=>s[1].includes(st));if(cur<0)cur=0;
+  return{text:L[st]||"بيكتب…",steps,cur}}
 /* --- التسجيل --- */
 function micOk(){return !!(me&&me.is_admin&&window.BL_AGENT&&C.cur&&isPriv(C.cur)&&navigator.mediaDevices&&window.MediaRecorder)}
 function paintMic(){
@@ -4470,7 +4486,7 @@ function onMsgUpd(m){
   const arr=C.msgs[m.room];if(arr){const i=arr.findIndex(x=>x.id===m.id);if(i>=0)arr[i]=C.byId[m.id]}
   const o=C.ov[m.room];if(o&&o.id===m.id){o.body=m.body;o.del=!!m.deleted_at}
   if(m.pinned_at||(C.pin[m.room]&&C.pin[m.room].id===m.id)||(old&&old.pinned_at))refreshPin(m.room);
-  if(C.cur===m.room)paintMsgs({mode:"auto"});
+  if(C.cur===m.room){paintMsgs({mode:"auto"});if(C.aiTyping[m.room])paintHeader()}
   paintList()}
 function onMsgDel(old){
   if(!old||!old.id)return;
@@ -4527,7 +4543,7 @@ function onTyping(p){
 function typingNames(r){
   const t=C.typing[r]||{};
   const ids=Object.keys(t).filter(id=>Date.now()-t[id]<4500);
-  if(C.aiTyping[r]&&!ids.length)return"بيلو بيكتب…";
+  if(C.aiTyping[r]&&!ids.length)return"بيلو "+aiStage(r).text;
   if(!ids.length)return"";
   return ids.length===1?fname(memName(ids[0]))+" بيكتب…":ids.length+" بيكتبوا…"}
 setInterval(()=>{let ch=false;for(const r in C.typing){for(const id in C.typing[r])if(Date.now()-C.typing[r][id]>=4500){delete C.typing[r][id];ch=true}}if(ch){paintHeader();paintList()}},1200);
@@ -4623,7 +4639,7 @@ function msgHtml(m,prev){
   const nm=(gv&&!cont)?`<div class="mn1" style="color:${ai?"var(--ok)":uc}"${ai?"":` onclick="event.stopPropagation();chtProfile('${m.member_id}')"`}><span class="nn">${ai?"💙 بيلو":E(s?s.name:"عضو")}</span>${ak?`<em class="bdg adm" style="--uc:${uc}">${ak}</em>`:""}${tg?`<em class="bdg tg" style="--uc:${uc}">${E(tg)}</em>`:""}</div>`:"";
   const qt=m.reply_to?quoteHtml(m.reply_to):"";
   const tk=(mine&&!priv)?ticksHtml(m):"";
-  const bub=`<div class="mb${ak?" adm":""}"${ak?` style="--uc:${uc}"`:""}>${nm}${qt}${m.audio_path?vmHtml(m):""}<div class="mt" dir="auto"${m.audio_path&&m.body===VPH?' style="display:none"':""}>${m.poll_id?pollHtml(m):(m.body.startsWith(FW)?`<div class="fw">↪ محوّلة</div>`+body(m.body.slice(FW.length),ai):body(m.body,ai))}</div>${lpCard(m)}<div class="mf">${stars()[m.id]?"⭐":""}${m.pinned_at?"📌":""}${m.edited_at?"<span>معدّلة</span>":""}<span>${fmtT(m.created_at)}</span>${tk}</div><button class="mx" onclick="chtMenuMsg('${m.id}',event)">⌄</button></div>${rxHtml(m.id)}`;
+  const bub=`<div class="mb${ak?" adm":""}"${ak?` style="--uc:${uc}"`:""}>${nm}${qt}${m.audio_path?vmHtml(m):""}<div class="mt" dir="auto"${m.audio_path&&(m.body===VPH||(ai&&V.hide))?' style="display:none"':""}>${m.poll_id?pollHtml(m):(m.body.startsWith(FW)?`<div class="fw">↪ محوّلة</div>`+body(m.body.slice(FW.length),ai):body(m.body,ai))}</div>${lpCard(m)}<div class="mf">${stars()[m.id]?"⭐":""}${m.pinned_at?"📌":""}${m.edited_at?"<span>معدّلة</span>":""}<span>${fmtT(m.created_at)}</span>${tk}</div><button class="mx" onclick="chtMenuMsg('${m.id}',event)">⌄</button></div>${rxHtml(m.id)}`;
   return`<div class="${cls}" id="m-${m.id}" data-id="${m.id}">${av}${gv?`<div class="mcol">${bub}</div>`:bub}</div>`}
 function paintMsgs(o){
   o=o||{};const el=$("#cm");if(!el||!C.cur)return;applyBg();
@@ -4638,7 +4654,7 @@ function paintMsgs(o){
     const dl=dayLbl(m.created_at);if(dl!==last){h+=`<div class="dday">${dl}</div>`;last=dl}
     if(C.divider[r]===m.id)h+=`<div class="ud" id="dv">⬇ رسايل غير مقروءة</div>`;
     h+=msgHtml(m,ms[i-1])});
-  if(C.aiTyping[r])h+=`<div class="mty">💙 بيلو بيكتب…</div>`;
+  if(C.aiTyping[r]){const a=aiStage(r);h+=`<div class="mty">${a.steps.length?`<span class="ais">${a.steps.map((s,i)=>`<i class="${i<a.cur?"dn":i===a.cur?"on":""}">${i<a.cur?"✓":s[0]}</i>`).join("")}</span>`:""}💙 بيلو ${a.text}</div>`}
   el.innerHTML=h;
   const mode=o.mode||"auto";
   if(mode==="bottom"||(mode==="auto"&&near)){el.scrollTop=el.scrollHeight;C.newBelow=0}
@@ -4697,6 +4713,7 @@ window.chtJump=async function(id){
   el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1700)};
 /* ============ الإرسال ============ */
 async function callAI(id,room){
+  (C.aiMsg=C.aiMsg||{})[room]=id;
   C.aiTyping[room]=true;if(C.cur===room){paintMsgs({mode:"bottom"});paintHeader()}paintList();
   const stop=()=>{if(C.aiTyping[room]){C.aiTyping[room]=false;if(C.cur===room){paintMsgs({mode:"auto"});paintHeader()}paintList()}};
   const kill=setTimeout(stop,90000);
