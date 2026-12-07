@@ -911,6 +911,15 @@ body.chat-on #cht{display:flex}
 #bl-call #cl-end{width:72px;height:72px;background:#e5484d}
 #bl-call.mute #cl-mute{background:#fff;color:#0a1226}
 #bl-call:not(.speech) #cl-send{opacity:.35;pointer-events:none}
+#bl-call.live #cl-send{display:none}
+/* ---- ترتيب الرسايل زي واتساب: رسايلي يمين، رسايل غيري (وبيلو) شمال — عربي أو إنجليزي ---- */
+.mr.me:dir(ltr){align-self:flex-end}
+.mr.ot:dir(ltr){align-self:flex-start}
+.mr.me:dir(ltr) .rx{align-self:flex-end}
+.mr.ot:dir(ltr) .rx{align-self:flex-start}
+.mr.gv:dir(ltr){flex-direction:row}
+#cl-mode{border:0;border-radius:99px;padding:6px 14px;font-size:12.5px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;margin-top:2px}
+
 
 /* ---- سرعة التشغيل / إخفاء النص / خطوات بيلو ---- */
 .vm .vs{flex:none;min-width:38px;height:24px;padding:0 7px;border-radius:12px;font-size:11.5px;font-weight:700;background:color-mix(in srgb,var(--tx) 10%,transparent);color:var(--tx);border:0;cursor:pointer}
@@ -1290,6 +1299,7 @@ body{font-size:var(--fs-m)}
     <div id="cl-ring"><div id="cl-av"></div></div>
     <h2>بيلو</h2>
     <p id="cl-st"></p>
+    <button id="cl-mode" onclick="callVoice()"></button>
     <p id="cl-cap" dir="auto"></p>
   </div>
   <div class="cl-bar">
