@@ -4191,7 +4191,11 @@ const vLoad=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:+v}cat
 const vSave=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};
 const V={a:null,id:null,urls:{},rate:[1,1.5,2].includes(vLoad("bl_vrate",1))?vLoad("bl_vrate",1):1,hide:vLoad("bl_vhide",0)?1:0};
 const R={st:"idle",mr:null,stream:null,chunks:[],t0:0,tk:null,blob:null,ms:0,url:null,cancel:false};
+const K={on:false,st:"idle",room:null,ctx:null,stream:null,src:null,node:null,gain:null,el:null,lock:null,res:null,tk:null,mute:false,
+  pre:[],preMs:0,utt:[],uttMs:0,voiced:0,hotMs:0,silMs:0,calMs:0,noiseSum:0,noise:.01,thr:.02,lvl:0,t0:0,idleAt:0,cap:""};
+const CALL_MAX=30*60e3,CALL_IDLE=120e3,CALL_SIL=1300,sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const SVG_MIC='<svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const SVG_MUTE='<svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>';
 const SVG_STOP='<svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>';
 const vmFmt=ms=>{const s=Math.max(0,Math.round((ms||0)/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function vmHtml(m){return`<div class="vm" data-id="${m.id}" dir="ltr"><button class="vp" onclick="event.stopPropagation();vmToggle('${m.id}')" aria-label="تشغيل">▶</button><div class="vb" onclick="event.stopPropagation();vmSeek('${m.id}',event)"><i></i></div><span class="vt">${vmFmt(m.audio_ms)}</span><button class="vs" onclick="event.stopPropagation();vmRate()" title="سرعة التشغيل" aria-label="سرعة التشغيل">${V.rate}×</button></div>${m.kind==="ai"?`<button class="vx" onclick="event.stopPropagation();vmHide()">${V.hide?"إظهار النص":"إخفاء النص"}</button>`:""}`}
@@ -4229,21 +4233,147 @@ window.vmRate=function(){
 window.vmHide=function(){V.hide=V.hide?0:1;vSave("bl_vhide",V.hide);if(C.cur)paintMsgs({mode:"keep"})};
 /* مراحل معالجة بيلو: الصوت = 3 خطوات (بيسمع ← بيفكر ← بيرد)، النص = وصف المرحلة الحالية */
 function aiStage(room){
-  const m=C.byId[(C.aiMsg||{})[room]]||{},voice=!!m.audio_path,st=m.ai_stage||(voice?"listening":"thinking");
-  const L={listening:"بيسمع التسجيل…",thinking:"بيفكر…",working:"بينفّذ على الموقع…",replying:"بيكتب الرد…",speaking:"بيسجّل الرد الصوتي…"};
+  const m=C.byId[(C.aiMsg||{})[room]]||{},voice=!!m.audio_path,st=m.ai_stage||"start";
+  const L={start:"بيستلم رسالتك…",listening:"بيسمع التسجيل…",thinking:"بيفكر…",working:"بينفّذ على الموقع…",replying:"بيكتب الرد…",speaking:"بيسجّل الرد الصوتي…"};
   const steps=voice?[["🎧",["listening"]],["🧠",["thinking","working"]],["🎙️",["replying","speaking"]]]:[];
-  let cur=steps.findIndex(s=>s[1].includes(st));if(cur<0)cur=0;
+  let cur=steps.findIndex(s=>s[1].includes(st));if(cur<0)cur=st==="start"?-1:0;
   return{text:L[st]||"بيكتب…",steps,cur}}
+/* ============ مكالمة بيلو (اتصال صوتي هاندز-فري) ============ */
+/* اتكلم → الصمت بيتكشف تلقائي → كلامك يتبعت لبيلو → رده يتشغّل لوحده → يرجع يسمعك. نفس مسار الرسايل الصوتية (يعني نفس الأدوات والسجل). */
+function wavBlob(pcm,SR){
+  const dv=new DataView(new ArrayBuffer(44+pcm.length*2));
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");dv.setUint32(4,36+pcm.length*2,true);w(8,"WAVEfmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,SR,true);dv.setUint32(28,SR*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,"data");dv.setUint32(40,pcm.length*2,true);
+  for(let i=0;i<pcm.length;i++)dv.setInt16(44+i*2,pcm[i],true);
+  return new Blob([dv],{type:"audio/wav"})}
+function pcmWav(chunks,sr){
+  let n=0;for(const c of chunks)n+=c.length;
+  const all=new Float32Array(n);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
+  const ratio=sr/16000,len=Math.floor(n/ratio),pcm=new Int16Array(len);
+  for(let i=0;i<len;i++){const a=Math.floor(i*ratio),b=Math.max(a+1,Math.min(n,Math.floor((i+1)*ratio)));let s=0;for(let j=a;j<b;j++)s+=all[j];const v=Math.max(-1,Math.min(1,s/(b-a)));pcm[i]=v<0?v*0x8000:v*0x7fff}
+  return wavBlob(pcm,16000)}
+function callListen(){K.st="listen";K.pre=[];K.preMs=0;K.utt=[];K.uttMs=0;K.voiced=0;K.hotMs=0;K.silMs=0;K.idleAt=Date.now();callPaint()}
+function callChunk(f){
+  if(!K.on||!K.ctx)return;
+  const dur=f.length/K.ctx.sampleRate*1000;
+  let s=0;for(let i=0;i<f.length;i++)s+=f[i]*f[i];
+  const rms=Math.sqrt(s/f.length);K.lvl=K.lvl*.85+rms*.15;
+  if(K.st!=="listen"&&K.st!=="speech")return;
+  if(K.mute)return;
+  if(K.st==="listen"){
+    if(K.calMs<700){K.calMs+=dur;K.noiseSum+=rms*dur;K.noise=K.noiseSum/K.calMs;K.thr=Math.min(.08,Math.max(.015,K.noise*3));return}
+    K.pre.push(f);K.preMs+=dur;while(K.preMs>400&&K.pre.length>1){K.preMs-=K.pre[0].length/K.ctx.sampleRate*1000;K.pre.shift()}
+    if(rms>K.thr){K.hotMs+=dur;if(K.hotMs>=140){K.st="speech";K.utt=K.pre;K.uttMs=K.preMs;K.voiced=K.hotMs;K.silMs=0;K.pre=[];K.preMs=0;callPaint()}}
+    else{K.hotMs=0;K.noise=K.noise*.98+rms*.02;K.thr=Math.min(.08,Math.max(.015,K.noise*3))}
+    return}
+  K.utt.push(f);K.uttMs+=dur;
+  if(rms>K.thr){K.silMs=0;K.voiced+=dur}else K.silMs+=dur;
+  if(K.silMs>=CALL_SIL||K.uttMs>=60000)callSend()}
+async function callFindReply(id){
+  for(let i=0;i<4;i++){
+    const x=await sb.from("chat_messages").select("*").eq("reply_to",id).eq("kind","ai").order("created_at",{ascending:false}).limit(1);
+    if(x.data&&x.data[0]){const m=x.data[0];C.byId[m.id]=Object.assign(C.byId[m.id]||{},m);return m}
+    await sleep(1200)}
+  return null}
+function callSpeakText(t){return new Promise(res=>{
+  try{const ss=window.speechSynthesis;if(!ss||!t){res();return}
+    const u=new SpeechSynthesisUtterance(String(t).replace(/https?:\/\/\S+/g,"").slice(0,600));u.lang="ar-EG";u.onend=u.onerror=()=>{K.res=null;res()};K.res=res;ss.speak(u)}
+  catch(e){res()}})}
+async function callPlay(m){
+  K.st="play";K.cap=m.body||"";callPaint();
+  if(m.audio_path){
+    const x=await sb.storage.from("bello-voice").createSignedUrl(m.audio_path,600);
+    if(!x.error&&x.data&&K.on){
+      await new Promise(res=>{const a=K.el;K.res=res;a.onended=a.onerror=()=>{K.res=null;res()};a.src=x.data.signedUrl;a.playbackRate=V.rate;a.play().catch(()=>{K.res=null;res()})});
+      return}}
+  if(K.on)await callSpeakText(m.body)}   // النطق فشل → صوت المتصفح كاحتياطي
+async function callSend(){
+  if(K.st!=="speech")return;
+  const utt=K.utt,ms=Math.round(K.uttMs),voiced=K.voiced,sr=K.ctx.sampleRate;
+  K.utt=[];K.st="send";callPaint();
+  if(voiced<400){callListen();return}                     // ضجة قصيرة مش كلام
+  try{
+    const wav=pcmWav(utt,sr),path=me.id+"/call-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".wav";
+    const u=await sb.storage.from("bello-voice").upload(path,wav,{contentType:"audio/wav"});
+    if(u.error)throw new Error(u.error.message);
+    const x=await sb.from("chat_messages").insert({room:K.room,member_id:me.id,body:VPH,audio_path:path,audio_ms:ms}).select().single();
+    if(x.error){sb.storage.from("bello-voice").remove([path]);throw new Error(x.error.message)}
+    onMsgIns(x.data);
+    K.st="wait";callPaint();
+    await callAI(x.data.id,K.room);
+    if(!K.on)return;
+    const rep=await callFindReply(x.data.id);
+    if(!K.on)return;
+    if(rep)await callPlay(rep);else toast("بيلو ماردّش — كمّل كلامك","bad");
+    await sleep(350)}                                      // ذيل الصدى قبل ما نرجع نسمع
+  catch(e){toast("المكالمة: "+(e.message||e),"bad")}
+  if(K.on)callListen()}
+function callPaint(){
+  const o=$("#bl-call");if(!o)return;
+  o.className="on "+K.st+(K.mute?" mute":"");
+  const L={conn:"بيتصل…",listen:K.mute?"المايك مكتوم":"سامعك… اتكلم",speech:"بسمعك…",send:"بيبعت كلامك…",wait:"بيلو "+aiStage(K.room).text,play:"بيلو بيتكلم…"};
+  $("#cl-st").textContent=L[K.st]||"";
+  $("#cl-cap").textContent=K.st==="play"?K.cap:"";
+  const m=$("#cl-mute");if(m){m.innerHTML=K.mute?SVG_MUTE:SVG_MIC;m.setAttribute("aria-pressed",K.mute?"true":"false")}}
+window.callMute=function(){
+  K.mute=!K.mute;
+  if(K.mute){K.pre=[];K.preMs=0;K.hotMs=0;if(K.st==="speech"){K.utt=[];K.st="listen"}}
+  callPaint()};
+window.callSendNow=function(){if(K.st==="speech")callSend()};
+function callEnd(msg){
+  if(!K.on)return;K.on=false;K.st="idle";K.mute=false;clearInterval(K.tk);
+  try{K.node&&K.node.disconnect();K.src&&K.src.disconnect();K.gain&&K.gain.disconnect()}catch(e){}
+  try{K.stream&&K.stream.getTracks().forEach(t=>t.stop())}catch(e){}
+  try{K.ctx&&K.ctx.close()}catch(e){}
+  try{K.el&&K.el.pause()}catch(e){}
+  try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+  try{K.lock&&K.lock.release()}catch(e){}
+  if(K.res){const r=K.res;K.res=null;r()}
+  K.ctx=K.stream=K.node=K.src=K.gain=K.lock=null;K.pre=[];K.utt=[];
+  const o=$("#bl-call");if(o)o.className="";
+  if(msg)toast(msg);
+  paintMic()}
+window.chtCall=async function(){
+  if(K.on){callEnd();return}
+  if(!micOk()||R.st!=="idle")return;
+  K.room=C.cur;K.mute=false;K.cap="";
+  K.el=new Audio();K.el.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";K.el.play().catch(()=>{});   // فتح الصوت بلمسة المستخدم (iOS)
+  try{K.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){toast("لازم تسمح للمتصفح يستخدم المايك","bad");return}
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;K.ctx=new AC();await K.ctx.resume();
+    K.src=K.ctx.createMediaStreamSource(K.stream);K.gain=K.ctx.createGain();K.gain.gain.value=0;
+    try{
+      const url=URL.createObjectURL(new Blob(['class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor("blcap",P)'],{type:"application/javascript"}));
+      await K.ctx.audioWorklet.addModule(url);URL.revokeObjectURL(url);
+      K.node=new AudioWorkletNode(K.ctx,"blcap");K.node.port.onmessage=e=>callChunk(e.data)}
+    catch(e){K.node=K.ctx.createScriptProcessor(4096,1,1);K.node.onaudioprocess=e=>callChunk(new Float32Array(e.inputBuffer.getChannelData(0)))}
+    K.src.connect(K.node);K.node.connect(K.gain);K.gain.connect(K.ctx.destination)}
+  catch(e){try{K.stream.getTracks().forEach(t=>t.stop())}catch(_){}try{K.ctx&&K.ctx.close()}catch(_){}K.ctx=null;toast("المتصفح مش بيدعم المكالمات الصوتية","bad");return}
+  try{K.lock=await navigator.wakeLock.request("screen")}catch(e){}
+  K.on=true;K.calMs=0;K.noiseSum=0;K.noise=.01;K.thr=.02;K.lvl=0;K.t0=Date.now();
+  $("#cl-av").innerHTML=avHtml(K.room);
+  callListen();paintMic();
+  K.tk=setInterval(()=>{
+    if(!K.on)return;
+    const el=Date.now()-K.t0,t=$("#cl-t"),ring=$("#cl-ring");
+    if(t)t.textContent=vmFmt(el);
+    if(ring)ring.style.setProperty("--lv",Math.min(1,K.lvl*14).toFixed(2));
+    if(el>=CALL_MAX)callEnd("المكالمة خلصت (30 دقيقة)");
+    else if(K.st==="listen"&&Date.now()-K.idleAt>CALL_IDLE)callEnd("المكالمة اتقفلت لإنك ساكت من فترة")},100)};
 /* --- التسجيل --- */
 function micOk(){return !!(me&&me.is_admin&&window.BL_AGENT&&C.cur&&isPriv(C.cur)&&navigator.mediaDevices&&window.MediaRecorder)}
 function paintMic(){
   const b=$("#cht-mic"),bar=$("#cp-voice");if(!b||!bar)return;
   const ok=micOk();
+  if(!ok&&K.on)callEnd();
   if(!ok&&(R.st==="rdy"||R.st==="rec")){window.chtVoiceCancel();return}
   b.style.display=ok?"":"none";
   b.classList.toggle("rec",R.st==="rec");
   b.innerHTML=R.st==="rec"?SVG_STOP:SVG_MIC;
-  b.disabled=R.st==="proc"||R.st==="rdy";
+  b.disabled=R.st==="proc"||R.st==="rdy"||K.on;
+  const cb=$("#cht-call");if(cb){cb.style.display=ok?"":"none";cb.disabled=R.st!=="idle"&&!K.on;cb.classList.toggle("live",K.on)}
   b.title=R.st==="rec"?"إيقاف التسجيل":"تسجيل صوتي";
   bar.className=R.st==="idle"?"":"on "+R.st;
   const h=$("#vr-h");if(h)h.textContent=R.st==="proc"?"بجهّز التسجيل…":"بيسجّل… دوس ⏹ للإيقاف"}
@@ -4259,7 +4389,7 @@ window.chtVoiceCancel=function(){
   if(R.st==="rdy")voiceReset()};
 window.chtMic=async function(){
   if(R.st==="rec"){recStop();return}
-  if(R.st!=="idle"||!micOk())return;
+  if(K.on||R.st!=="idle"||!micOk())return;
   try{R.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
   catch(e){toast("لازم تسمح للمتصفح يستخدم المايك","bad");return}
   const mt=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(t=>MediaRecorder.isTypeSupported(t))||"";
@@ -4487,6 +4617,7 @@ function onMsgUpd(m){
   const o=C.ov[m.room];if(o&&o.id===m.id){o.body=m.body;o.del=!!m.deleted_at}
   if(m.pinned_at||(C.pin[m.room]&&C.pin[m.room].id===m.id)||(old&&old.pinned_at))refreshPin(m.room);
   if(C.cur===m.room){paintMsgs({mode:"auto"});if(C.aiTyping[m.room])paintHeader()}
+  if(K.on)callPaint();
   paintList()}
 function onMsgDel(old){
   if(!old||!old.id)return;
@@ -4690,6 +4821,7 @@ window.chtOpen=async function(room){
   markReadSoon(room);refreshStatus(room);refreshPin(room);
   if(!isMob())setTimeout(()=>ta.focus(),50)};
 function closeConv(){
+  if(K.on)callEnd();
   try{if(V.a)V.a.pause()}catch(e){}
   try{$("#cht-ta").blur()}catch(e){}
   selReset();window.giClose();saveDraft();C.cur=null;C.divider={};C.reply=null;C.edit=null;
@@ -4716,7 +4848,7 @@ async function callAI(id,room){
   (C.aiMsg=C.aiMsg||{})[room]=id;
   C.aiTyping[room]=true;if(C.cur===room){paintMsgs({mode:"bottom"});paintHeader()}paintList();
   const stop=()=>{if(C.aiTyping[room]){C.aiTyping[room]=false;if(C.cur===room){paintMsgs({mode:"auto"});paintHeader()}paintList()}};
-  const kill=setTimeout(stop,90000);
+  const kill=setTimeout(()=>{if(C.aiTyping[room]){stop();toast("بيلو اتأخر في الرد — جرّب تاني","bad")}},90000);
   try{
     const s=(await sb.auth.getSession()).data.session;
     const call=fn=>fetch(SUPABASE_URL+"/functions/v1/"+fn,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+(s?s.access_token:SUPABASE_ANON_KEY),"Content-Type":"application/json"},body:JSON.stringify({message_id:id,context:isPriv(room)?evalText():""})});
