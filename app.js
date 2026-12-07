@@ -1455,13 +1455,14 @@ let MD_LOAD=false;
 async function loadMd(){
   const [a,b,c]=await Promise.all([sb.rpc("dm_admin_rooms"),sb.rpc("chat_reports_list"),sb.rpc("audit_list",{p_limit:300})]);
   D.md={ok:true,dms:a.data||[],rp:b.data||[],au:c.data||[],err:(a.error||b.error||c.error||{}).message||""};render()}
-const MD_ACT={kb_insert:"أضاف معلومة لبيلو",kb_update:"عدّل معلومة لبيلو",kb_delete:"مسح معلومة من بيلو",group_insert:"أنشأ مجموعة",group_delete:"مسح مجموعة",member_add:"أضاف عضو",member_delete:"مسح عضو",member_update:"عدّل بيانات عضو",dm_view:"فتح محادثة خاصة",bello_view:"فتح محادثة بيلو",report_done:"قفل بلاغ",bello_voice:"بعت رسالة صوتية لبيلو",bello_voice_reply:"بيلو رد بصوت"};
+const MD_ACT={kb_insert:"أضاف معلومة لبيلو",kb_update:"عدّل معلومة لبيلو",kb_delete:"مسح معلومة من بيلو",group_insert:"أنشأ مجموعة",group_delete:"مسح مجموعة",member_add:"أضاف عضو",member_delete:"مسح عضو",member_update:"عدّل بيانات عضو",dm_view:"فتح محادثة خاصة",bello_view:"فتح محادثة بيلو",report_done:"قفل بلاغ",bello_voice:"بعت رسالة صوتية لبيلو",bello_voice_reply:"بيلو رد بصوت",bello_live:"مكالمة لحظية مع بيلو"};
 function mdDetail(x){
   const d=x.detail||{};
   if(x.action==="dm_view"&&d.names)return d.names.join(" ↔ ");
   if(x.action==="bello_view"&&d.name)return d.name;
   if(x.action==="bello_voice")return(d.seconds||0)+" ثانية"+(d.chars?" · النص "+d.chars+" حرف":"");
   if(x.action==="bello_voice_reply")return(d.seconds||0)+" ثانية";
+  if(x.action==="bello_live")return(d.seconds||0)+" ثانية · "+(d.turns||0)+" رسالة";
   if(x.action==="member_update")return["role","committee","is_admin"].filter(k=>d[k]&&String(d[k][0])!==String(d[k][1])).map(k=>({role:"الدور",committee:"اللجنة",is_admin:"أدمن"}[k])+": "+d[k][0]+" ← "+d[k][1]).join(" | ");
   return""}
 function modView(){
@@ -4192,8 +4193,8 @@ const vSave=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};
 const V={a:null,id:null,urls:{},rate:[1,1.5,2].includes(vLoad("bl_vrate",1))?vLoad("bl_vrate",1):1,hide:vLoad("bl_vhide",0)?1:0};
 const R={st:"idle",mr:null,stream:null,chunks:[],t0:0,tk:null,blob:null,ms:0,url:null,cancel:false};
 const K={on:false,st:"idle",room:null,ctx:null,stream:null,src:null,node:null,gain:null,el:null,lock:null,res:null,tk:null,mute:false,
-  pre:[],preMs:0,utt:[],uttMs:0,voiced:0,hotMs:0,silMs:0,calMs:0,noiseSum:0,noise:.01,thr:.02,lvl:0,t0:0,idleAt:0,cap:""};
-const CALL_MAX=30*60e3,CALL_IDLE=120e3,CALL_SIL=1300,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  pre:[],preMs:0,utt:[],uttMs:0,voiced:0,hotMs:0,silMs:0,calMs:0,noiseSum:0,noise:.01,thr:.02,lvl:0,t0:0,idleAt:0,cap:"",fast:false,wait:null,mode:"fast",live:false,waitTxt:""};
+const CALL_MAX=30*60e3,CALL_IDLE=120e3,CALL_SIL=1000,sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const SVG_MIC='<svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const SVG_MUTE='<svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>';
 const SVG_STOP='<svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>';
@@ -4259,6 +4260,7 @@ function callChunk(f){
   const dur=f.length/K.ctx.sampleRate*1000;
   let s=0;for(let i=0;i<f.length;i++)s+=f[i]*f[i];
   const rms=Math.sqrt(s/f.length);K.lvl=K.lvl*.85+rms*.15;
+  if(K.live){liveChunk(f);return}
   if(K.st!=="listen"&&K.st!=="speech")return;
   if(K.mute)return;
   if(K.st==="listen"){
@@ -4276,13 +4278,24 @@ async function callFindReply(id){
     if(x.data&&x.data[0]){const m=x.data[0];C.byId[m.id]=Object.assign(C.byId[m.id]||{},m);return m}
     await sleep(1200)}
   return null}
+const arVoice=()=>{try{const vs=speechSynthesis.getVoices()||[];return vs.find(v=>/^ar[-_]EG/i.test(v.lang))||vs.find(v=>/^ar/i.test(v.lang))||null}catch(e){return null}};
 function callSpeakText(t){return new Promise(res=>{
   try{const ss=window.speechSynthesis;if(!ss||!t){res();return}
-    const u=new SpeechSynthesisUtterance(String(t).replace(/https?:\/\/\S+/g,"").slice(0,600));u.lang="ar-EG";u.onend=u.onerror=()=>{K.res=null;res()};K.res=res;ss.speak(u)}
+    const clean=String(t).replace(/https?:\/\/\S+/g,"").replace(/[*_`#>|~]/g,"").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,"").replace(/\s*\n+\s*/g,". ").trim().slice(0,600);
+    if(!clean){res();return}
+    const u=new SpeechSynthesisUtterance(clean),v=arVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="ar-EG";u.rate=V.rate;
+    u.onend=u.onerror=()=>{K.res=null;res()};K.res=res;ss.cancel();ss.speak(u)}
   catch(e){res()}})}
+window.callVoice=function(){
+  const modes=arVoice()?["fast","nat","live"]:["nat","live"];
+  const nx=modes[(modes.indexOf(K.mode)+1)%modes.length];
+  const cross=K.on&&(nx==="live"||K.mode==="live");      // الدخول/الخروج من اللحظي محتاج مكالمة جديدة
+  K.mode=nx;K.fast=nx==="fast";try{localStorage.setItem("bl_callmode",nx)}catch(e){}
+  if(cross){callEnd();setTimeout(()=>window.chtCall(),300);return}
+  callPaint()};
 async function callPlay(m){
   K.st="play";K.cap=m.body||"";callPaint();
-  if(m.audio_path){
+  if(m.audio_path&&!K.fast){
     const x=await sb.storage.from("bello-voice").createSignedUrl(m.audio_path,600);
     if(!x.error&&x.data&&K.on){
       await new Promise(res=>{const a=K.el;K.res=res;a.onended=a.onerror=()=>{K.res=null;res()};a.src=x.data.signedUrl;a.playbackRate=V.rate;a.play().catch(()=>{K.res=null;res()})});
@@ -4294,16 +4307,20 @@ async function callSend(){
   K.utt=[];K.st="send";callPaint();
   if(voiced<400){callListen();return}                     // ضجة قصيرة مش كلام
   try{
-    const wav=pcmWav(utt,sr),path=me.id+"/call-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".wav";
+    const wav=pcmWav(utt,sr),path=me.id+"/call-"+(K.fast?"f-":"")+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".wav";
     const u=await sb.storage.from("bello-voice").upload(path,wav,{contentType:"audio/wav"});
     if(u.error)throw new Error(u.error.message);
     const x=await sb.from("chat_messages").insert({room:K.room,member_id:me.id,body:VPH,audio_path:path,audio_ms:ms}).select().single();
     if(x.error){sb.storage.from("bello-voice").remove([path]);throw new Error(x.error.message)}
     onMsgIns(x.data);
     K.st="wait";callPaint();
-    await callAI(x.data.id,K.room);
-    if(!K.on)return;
-    const rep=await callFindReply(x.data.id);
+    const id=x.data.id,room=K.room;
+    // أول واحد يوصل يكسب: رد بيلو عبر الـ realtime (أسرع) أو رد الدالة + استعلام احتياطي
+    const rep=await new Promise(done=>{
+      let fin=false;const ok=m=>{if(!fin){fin=true;K.wait=null;done(m)}};
+      K.wait={id,res:ok};
+      callAI(id,room).then(()=>callFindReply(id)).then(m=>{if(m)ok(m);else setTimeout(()=>ok(null),2500)}).catch(()=>ok(null));
+      setTimeout(()=>ok(null),100000)});
     if(!K.on)return;
     if(rep)await callPlay(rep);else toast("بيلو ماردّش — كمّل كلامك","bad");
     await sleep(350)}                                      // ذيل الصدى قبل ما نرجع نسمع
@@ -4311,18 +4328,19 @@ async function callSend(){
   if(K.on)callListen()}
 function callPaint(){
   const o=$("#bl-call");if(!o)return;
-  o.className="on "+K.st+(K.mute?" mute":"");
-  const L={conn:"بيتصل…",listen:K.mute?"المايك مكتوم":"سامعك… اتكلم",speech:"بسمعك…",send:"بيبعت كلامك…",wait:"بيلو "+aiStage(K.room).text,play:"بيلو بيتكلم…"};
+  o.className="on "+K.st+(K.mute?" mute":"")+(K.live?" live":"");
+  const L={conn:"بيتصل…",listen:K.mute?"المايك مكتوم":"سامعك… اتكلم",speech:"بسمعك…",send:"بيبعت كلامك…",wait:K.waitTxt||("بيلو "+aiStage(K.room).text),play:"بيلو بيتكلم…"};
   $("#cl-st").textContent=L[K.st]||"";
   $("#cl-cap").textContent=K.st==="play"?K.cap:"";
-  const m=$("#cl-mute");if(m){m.innerHTML=K.mute?SVG_MUTE:SVG_MIC;m.setAttribute("aria-pressed",K.mute?"true":"false")}}
+  const m=$("#cl-mute");if(m){m.innerHTML=K.mute?SVG_MUTE:SVG_MIC;m.setAttribute("aria-pressed",K.mute?"true":"false")}
+  const md=$("#cl-mode");if(md)md.textContent=K.mode==="live"?"الوضع: لحظي 🔴 (تجريبي)":K.mode==="fast"?"الصوت: سريع ⚡ (صوت الجهاز)":"الصوت: طبيعي 🎙️ (أبطأ)"}
 window.callMute=function(){
   K.mute=!K.mute;
   if(K.mute){K.pre=[];K.preMs=0;K.hotMs=0;if(K.st==="speech"){K.utt=[];K.st="listen"}}
   callPaint()};
 window.callSendNow=function(){if(K.st==="speech")callSend()};
 function callEnd(msg){
-  if(!K.on)return;K.on=false;K.st="idle";K.mute=false;clearInterval(K.tk);
+  if(!K.on)return;liveStop();K.on=false;K.st="idle";K.mute=false;K.waitTxt="";clearInterval(K.tk);
   try{K.node&&K.node.disconnect();K.src&&K.src.disconnect();K.gain&&K.gain.disconnect()}catch(e){}
   try{K.stream&&K.stream.getTracks().forEach(t=>t.stop())}catch(e){}
   try{K.ctx&&K.ctx.close()}catch(e){}
@@ -4337,7 +4355,12 @@ function callEnd(msg){
 window.chtCall=async function(){
   if(K.on){callEnd();return}
   if(!micOk()||R.st!=="idle")return;
-  K.room=C.cur;K.mute=false;K.cap="";
+  K.room=C.cur;K.mute=false;K.cap="";K.wait=null;
+  try{speechSynthesis.getVoices()}catch(e){}
+  {let pm="";try{pm=localStorage.getItem("bl_callmode")||""}catch(e){}
+   if(!["fast","nat","live"].includes(pm))pm="live";   // الافتراضي: لحظي (Gemini Live)
+   if(pm==="fast"&&!arVoice())pm="nat";
+   K.mode=pm;K.fast=pm==="fast";K.live=false}
   K.el=new Audio();K.el.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";K.el.play().catch(()=>{});   // فتح الصوت بلمسة المستخدم (iOS)
   try{K.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
   catch(e){toast("لازم تسمح للمتصفح يستخدم المايك","bad");return}
@@ -4354,7 +4377,8 @@ window.chtCall=async function(){
   try{K.lock=await navigator.wakeLock.request("screen")}catch(e){}
   K.on=true;K.calMs=0;K.noiseSum=0;K.noise=.01;K.thr=.02;K.lvl=0;K.t0=Date.now();
   $("#cl-av").innerHTML=avHtml(K.room);
-  callListen();paintMic();
+  if(K.mode==="live"){K.live=true;liveStart()}else callListen();
+  paintMic();
   K.tk=setInterval(()=>{
     if(!K.on)return;
     const el=Date.now()-K.t0,t=$("#cl-t"),ring=$("#cl-ring");
@@ -4362,6 +4386,110 @@ window.chtCall=async function(){
     if(ring)ring.style.setProperty("--lv",Math.min(1,K.lvl*14).toFixed(2));
     if(el>=CALL_MAX)callEnd("المكالمة خلصت (30 دقيقة)");
     else if(K.st==="listen"&&Date.now()-K.idleAt>CALL_IDLE)callEnd("المكالمة اتقفلت لإنك ساكت من فترة")},100)};
+/* ============ الوضع اللحظي (Gemini Live) — تجريبي ============ */
+/* المتصفح بيتكلم مع Gemini مباشرة بتوكن مؤقت من الدالة. صوت لحظي + مقاطعة. أدوات بيلو للقراءة بس (بتتنفذ على السيرفر). */
+const LV={ws:null,cfg:null,handle:null,ready:false,ever:false,ended:true,tries:0,ep:0,pend:[],pendN:0,srcs:[],nextT:0,turns:[],cu:"",ca:"",t0:0};
+const LV_EP=["wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent","wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained"];
+const u8b64=u8=>{let s="";for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+async function blFn(body){
+  const s=(await sb.auth.getSession()).data.session;
+  const r=await fetch(SUPABASE_URL+"/functions/v1/bello-agent",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+(s?s.access_token:SUPABASE_ANON_KEY),"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.detail||j.error||("HTTP "+r.status));
+  return j}
+/* لو الوضع اللحظي مش متاح (موديل/حصة/اتصال) المكالمة بتكمّل بالوضع السريع أو الطبيعي من غير ما تتقفل — ومن غير ما نحفظ الاختيار ده */
+function liveFallback(why){
+  if(!K.on)return;
+  LV.ended=true;try{LV.ws&&LV.ws.close()}catch(e){}LV.ws=null;liveFlush();
+  K.live=false;K.mode=arVoice()?"fast":"nat";K.fast=K.mode==="fast";
+  toast("الوضع اللحظي مش متاح ("+String(why).slice(0,120)+") — كمّلت بالوضع "+(K.fast?"السريع":"الطبيعي"),"bad");
+  callListen()}
+function liveSend(o){try{if(LV.ws&&LV.ws.readyState===1)LV.ws.send(JSON.stringify(o))}catch(e){}}
+async function liveStart(){
+  Object.assign(LV,{ended:false,handle:null,tries:0,ep:0,ever:false,ready:false,pend:[],pendN:0,srcs:[],nextT:0,turns:[],cu:"",ca:"",t0:Date.now()});
+  K.st="conn";callPaint();
+  try{LV.cfg=await blFn({mode:"live_token"})}
+  catch(e){liveFallback(e.message||"خطأ");return}
+  liveOpen()}
+function liveOpen(){
+  if(!K.on||LV.ended)return;
+  LV.ready=false;
+  const ws=new WebSocket(LV_EP[LV.ep]+"?access_token="+encodeURIComponent(LV.cfg.token));LV.ws=ws;
+  ws.onopen=()=>liveSend({setup:{
+    model:LV.cfg.model,
+    generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:LV.cfg.voice}}}},
+    systemInstruction:{parts:[{text:LV.cfg.system}]},
+    tools:LV.cfg.tools,
+    inputAudioTranscription:{},outputAudioTranscription:{},
+    sessionResumption:LV.handle?{handle:LV.handle}:{}}});
+  ws.onmessage=async ev=>{let t=ev.data;try{if(t instanceof Blob)t=await t.text();liveMsg(JSON.parse(t))}catch(e){console.warn("live msg",e)}};
+  ws.onerror=()=>{};
+  ws.onclose=ev=>{if(LV.ws!==ws)return;LV.ws=null;liveClosed(ev)}}
+function liveClosed(ev){
+  if(!K.on||LV.ended)return;
+  if(!LV.ever&&LV.ep===0){LV.ep=1;liveOpen();return}                         // العنوان الأول مفتحش: جرّب التاني
+  if(LV.ever&&LV.handle&&LV.tries<3){LV.tries++;setTimeout(liveOpen,300);return}  // استئناف الجلسة بنفس الهاندل
+  if(!LV.ever){liveFallback((ev&&ev.reason)||"الاتصال فشل");return}
+  toast("الوضع اللحظي اتقطع"+(ev&&ev.reason?": "+ev.reason:""),"bad");callEnd()}
+function liveMsg(m){
+  K.idleAt=Date.now();
+  if(m.setupComplete){LV.ready=true;LV.ever=true;LV.tries=0;K.st="listen";callPaint();return}
+  if(m.sessionResumptionUpdate){const u=m.sessionResumptionUpdate;if(u.newHandle&&u.resumable!==false)LV.handle=u.newHandle;return}
+  if(m.goAway){try{LV.ws&&LV.ws.close()}catch(e){}return}
+  if(m.toolCall){liveTools(m.toolCall.functionCalls||[]);return}
+  const sc=m.serverContent;if(!sc)return;
+  if(sc.interrupted){liveFlush();liveTurnEnd()}
+  if(sc.inputTranscription&&sc.inputTranscription.text){LV.cu+=sc.inputTranscription.text;if(!LV.srcs.length&&K.st!=="wait"){K.st="speech";callPaint()}}
+  if(sc.outputTranscription&&sc.outputTranscription.text){LV.ca+=sc.outputTranscription.text;K.cap=LV.ca;if(K.st!=="wait"){K.st="play";callPaint()}}
+  const parts=(sc.modelTurn&&sc.modelTurn.parts)||[];
+  for(const p of parts)if(p.inlineData&&p.inlineData.data)livePlay(p.inlineData.data);
+  if(sc.turnComplete)liveTurnEnd()}
+function liveTurnEnd(){
+  const u=LV.cu.trim(),a=LV.ca.trim();LV.cu="";LV.ca="";
+  if(u)LV.turns.push({role:"user",text:u});
+  if(a)LV.turns.push({role:"ai",text:a});
+  if(K.on&&!LV.srcs.length&&K.st!=="wait"){K.st="listen";callPaint()}}
+async function liveTools(calls){
+  if(!calls.length)return;
+  K.st="wait";K.waitTxt="بيلو بيدوّر في البيانات…";callPaint();
+  const out=[];
+  for(const c of calls){
+    let res;
+    try{res=(await blFn({mode:"live_tool",name:c.name,args:c.args||{}})).result}
+    catch(e){res={error:String(e.message||e)}}
+    out.push({id:c.id,name:c.name,response:{result:res}})}
+  K.waitTxt="";
+  liveSend({toolResponse:{functionResponses:out}});
+  if(K.on&&!LV.srcs.length){K.st="listen";callPaint()}}
+/* صوت المايك → PCM16 16kHz → Gemini (كل ~100ms) */
+function liveChunk(f){
+  if(!LV.ready||K.mute||!K.ctx)return;
+  LV.pend.push(f);LV.pendN+=f.length;
+  if(LV.pendN<Math.round(K.ctx.sampleRate*.1))return;
+  const all=new Float32Array(LV.pendN);let o=0;for(const c of LV.pend){all.set(c,o);o+=c.length}
+  LV.pend=[];LV.pendN=0;
+  const ratio=K.ctx.sampleRate/16000,len=Math.floor(all.length/ratio),pcm=new Int16Array(len);
+  for(let i=0;i<len;i++){const a=Math.floor(i*ratio),b=Math.max(a+1,Math.min(all.length,Math.floor((i+1)*ratio)));let s=0;for(let j=a;j<b;j++)s+=all[j];const v=Math.max(-1,Math.min(1,s/(b-a)));pcm[i]=v<0?v*0x8000:v*0x7fff}
+  liveSend({realtimeInput:{audio:{data:u8b64(new Uint8Array(pcm.buffer)),mimeType:"audio/pcm;rate=16000"}}})}
+/* رد Gemini (PCM16 24kHz) → تشغيل متتابع بدون فجوات */
+function livePlay(b64s){
+  if(!K.ctx)return;
+  const u8=Uint8Array.from(atob(b64s),c=>c.charCodeAt(0)),n=u8.length>>1,dv=new DataView(u8.buffer),f=new Float32Array(n);
+  for(let i=0;i<n;i++)f[i]=dv.getInt16(i*2,true)/32768;
+  const ab=K.ctx.createBuffer(1,n,24000);ab.copyToChannel(f,0);
+  const s=K.ctx.createBufferSource();s.buffer=ab;s.connect(K.ctx.destination);
+  LV.nextT=Math.max(LV.nextT,K.ctx.currentTime+.05);s.start(LV.nextT);LV.nextT+=ab.duration;
+  LV.srcs.push(s);
+  s.onended=()=>{LV.srcs=LV.srcs.filter(x=>x!==s);if(K.on&&!LV.srcs.length&&K.st==="play"){K.st="listen";callPaint()}};
+  if(K.st!=="wait"&&K.st!=="play"){K.st="play";callPaint()}}
+function liveFlush(){for(const s of LV.srcs){try{s.onended=null;s.stop()}catch(e){}}LV.srcs=[];LV.nextT=0}
+function liveStop(){
+  if(!K.live)return;K.live=false;LV.ended=true;
+  liveFlush();
+  try{LV.ws&&LV.ws.close()}catch(e){}LV.ws=null;
+  liveTurnEnd();
+  const turns=LV.turns,secs=Math.round((Date.now()-LV.t0)/1000);LV.turns=[];
+  if(turns.length||secs>5)blFn({mode:"live_log",turns,seconds:secs}).catch(()=>{})}
 /* --- التسجيل --- */
 function micOk(){return !!(me&&me.is_admin&&window.BL_AGENT&&C.cur&&isPriv(C.cur)&&navigator.mediaDevices&&window.MediaRecorder)}
 function paintMic(){
@@ -4583,6 +4711,7 @@ async function refreshStatus(r){
 /* ============ استلام لحظي ============ */
 function viewing(r){return C.cur===r&&onChat()&&!document.hidden}
 function onMsgIns(m){
+  if(K.on&&K.wait&&m&&m.kind==="ai"&&m.reply_to===K.wait.id)K.wait.res(m);
   if(m&&m.poll_id)loadPolls([m]).then(()=>{if(C.cur===m.room)paintMsgs({mode:"auto"})});
   if(m&&isDm(m.room)&&m.room.indexOf(me.id)>0&&!C.dms.includes(m.room))C.dms.push(m.room);
   if(!m||!allRooms().includes(m.room))return;
