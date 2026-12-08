@@ -4456,14 +4456,14 @@ function liveTurnEnd(){
   if(K.on&&!LV.srcs.length&&K.st!=="wait"){K.st="listen";callPaint()}}
 async function liveTools(calls){
   if(!calls.length)return;
-  K.st="wait";K.waitTxt="بيلو بيدوّر في البيانات…";callPaint();
-  const out=[];
+  K.st="wait";K.waitTxt="بيلو بيشتغل على طلبك…";callPaint();
+  const out=[];let did=0;
   for(const c of calls){
     let res;
-    try{res=(await blFn({mode:"live_tool",name:c.name,args:c.args||{}})).result}
+    try{const j=await blFn({mode:"live_tool",name:c.name,args:c.args||{}});res=j.result;if(j.mutating&&!(res&&res.error))did++}
     catch(e){res={error:String(e.message||e)}}
     out.push({id:c.id,name:c.name,response:{result:res}})}
-  K.waitTxt="";
+  K.waitTxt="";if(did)toast("اتنفّذ على الموقع ✅");
   liveSend({toolResponse:{functionResponses:out}});
   if(K.on&&!LV.srcs.length){K.st="listen";callPaint()}}
 /* صوت المايك → PCM16 16kHz → Gemini (كل ~100ms) */
