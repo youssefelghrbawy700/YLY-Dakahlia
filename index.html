@@ -919,6 +919,24 @@ body.chat-on #cht{display:flex}
 .mr.ot:dir(ltr) .rx{align-self:flex-start}
 .mr.gv:dir(ltr){flex-direction:row}
 #cl-mode{border:0;border-radius:99px;padding:6px 14px;font-size:12.5px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;margin-top:2px}
+/* ---- موجة الصوت / ضغط مطوّل / اقتراحات / بطاقة التأكيد ---- */
+#cht-mic{touch-action:none;-webkit-user-select:none;user-select:none}
+.vm .vb.wv{height:30px;display:flex;align-items:center;gap:2px;background:none;overflow:visible;color:var(--ok)}
+.vm .vb.wv i{position:static;flex:1;min-width:2px;max-width:5px;width:auto;height:50%;border-radius:2px;background:currentColor;opacity:.35}
+.vm .vb.wv i.on{opacity:1}
+.mr.me .vm .vb.wv{color:#fff}
+#cp-chips{display:flex;gap:8px;overflow-x:auto;padding:6px 10px;border-top:1px solid var(--bd);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#cp-chips::-webkit-scrollbar{display:none}
+#cp-chips button{flex:none;white-space:nowrap;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+#cl-confirm{display:none;position:absolute;left:16px;right:16px;bottom:150px;z-index:3;background:#fff;color:#0a1226;border-radius:18px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.45);text-align:center}
+#cl-confirm.on{display:block}
+#cl-confirm b{display:block;font-size:15px;margin-bottom:6px}
+#cl-confirm p{margin:0 0 12px;font-size:14px;line-height:1.7;word-break:break-word}
+#cl-confirm .row2{display:flex;gap:10px}
+#cl-confirm button{flex:1;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer}
+#cl-confirm .ok{background:#e5484d;color:#fff}
+#cl-confirm .no{background:#e8eaf0;color:#0a1226}
+
 
 
 /* ---- سرعة التشغيل / إخفاء النص / خطوات بيلو ---- */
@@ -1015,12 +1033,13 @@ body.chat-on #cht{display:flex}
       <div id="cp-bar"><div class="qq" id="cp-bq"></div><button class="ib" onclick="chtCancelBar()" aria-label="إلغاء"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div id="cp-men"></div>
       <div id="cp-emo"></div>
+      <div id="cp-chips" data-nt style="display:none"></div>
       <div id="cp-voice"><button class="ib" onclick="chtVoiceCancel()" title="إلغاء التسجيل" aria-label="إلغاء التسجيل"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="vrl"><i class="rdot"></i><b id="vr-t">0:00</b><span id="vr-h"></span></div><audio id="vr-a" controls preload="metadata"></audio></div>
       <div class="cin">
         <button class="ib" onclick="chtEmoji()" title="إيموجي" aria-label="إيموجي"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg></button>
         <textarea id="cht-ta" rows="1" placeholder="اكتب رسالة…" maxlength="2000"></textarea>
         <button class="ib" id="cht-call" onclick="chtCall()" title="مكالمة مع بيلو" aria-label="مكالمة مع بيلو" style="display:none"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
-        <button class="ib" id="cht-mic" onclick="chtMic()" title="تسجيل صوتي" aria-label="تسجيل صوتي" style="display:none"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="ib" id="cht-mic" title="تسجيل صوتي" aria-label="تسجيل صوتي" style="display:none"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button class="sendb" id="cht-send" onclick="chtSend()" aria-label="إرسال"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
       </div>
       <div class="cp-ro" id="cp-ro" style="display:none">🔒 الأدمن بس هو اللي يقدر يبعت رسايل في المجموعة دي</div>
@@ -1293,7 +1312,7 @@ body{font-size:var(--fs-m)}
 
 <script src="app.js?v=20261206a"></script>
 
-<div id="bl-call" role="dialog" aria-label="مكالمة مع بيلو">
+<div id="bl-call" data-nt role="dialog" aria-label="مكالمة مع بيلو">
   <div class="cl-top"><span id="cl-t">0:00</span></div>
   <div class="cl-mid">
     <div id="cl-ring"><div id="cl-av"></div></div>
@@ -1306,6 +1325,10 @@ body{font-size:var(--fs-m)}
     <button id="cl-mute" onclick="callMute()" aria-label="كتم المايك" aria-pressed="false"></button>
     <button id="cl-end" onclick="chtCall()" aria-label="إنهاء المكالمة"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(135deg)"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
     <button id="cl-send" onclick="callSendNow()" aria-label="خلّصت كلامي"><svg class="yi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+  </div>
+  <div id="cl-confirm" role="alertdialog">
+    <b id="cl-cf-h"></b><p id="cl-cf-t" dir="auto"></p>
+    <div class="row2"><button class="no" id="cl-cf-no" onclick="callConfirmDone(false)"></button><button class="ok" id="cl-cf-ok" onclick="callConfirmDone(true)"></button></div>
   </div>
 </div>
 </body>
