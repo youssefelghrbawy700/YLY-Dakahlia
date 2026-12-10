@@ -6,6 +6,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const MO=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 const KEYS=[["sh","النزولات الميدانية"],["tk","التاسكات"],["se","السيشنات والورش"],["mt","الاجتماعات الدورية"]];
 const $=s=>document.querySelector(s);
+const L2=(ar,en)=>(typeof LANG!=="undefined"&&LANG==="ar")?ar:en;     // نصوص بالعربي/الإنجليزي (عام: بيستخدمه الشات وشاشة بيلو)
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pct=a=>a&&a[1]?Math.min(100,Math.round(a[0]/a[1]*100)):0;
 const COM=["PR","HR","OR","SM","TR","Board"];
@@ -1515,8 +1516,9 @@ function belloView(){
   const stats=`<div class="grid3" style="margin-bottom:10px"><div class="card" style="text-align:center"><div class="big">${B.mem.length}</div><div class="mu">عضو كلّموه</div></div><div class="card" style="text-align:center"><div class="big">${B.recent.length}</div><div class="mu">سؤال (آخر 400)</div></div><div class="card" style="text-align:center"><div class="big" style="${unans?"color:var(--warn)":""}">${unans}</div><div class="mu">من غير رد</div></div></div>`;
   const tabs=[["kb","📚 معلومات بيلو ("+B.kb.length+")"],["q","❓ بيسألوه في إيه"],["m","👥 المحادثات ("+B.mem.length+")"],["ag","👑 أدمن بيلو ("+(B.ag||[]).length+")"],["u","📊 الاستهلاك"]];
   const bar=`<div class="tabs">${tabs.map(([k,l])=>`<button class="${sec===k?"on":""}" onclick="S.bls='${k}';render()">${l}</button>`).join("")}</div>`;
-  return top+err+blUWarn(B)+stats+bar+(sec==="kb"?blKbHtml(B):sec==="q"?blQHtml(B):sec==="ag"?blAgHtml(B):sec==="u"?blUHtml(B):blMHtml(B))}
+  return top+err+blSafe(()=>blUWarn(B))+stats+bar+(sec==="kb"?blKbHtml(B):sec==="q"?blQHtml(B):sec==="ag"?blAgHtml(B):sec==="u"?blSafe(()=>blUHtml(B)):blMHtml(B))}
 /* ---- استهلاك Gemini (اليوم بتوقيت المحيط الهادي PT زي حصص Google) ---- */
+function blSafe(f){try{return f()}catch(e){console.error(e);return`<div class="card"><p class="mu">⚠️ ${esc(String(e&&e.message||e))}</p></div>`}}
 function blUAgg(B){
   const by={};
   for(const x of B.use||[]){const o=by[x.model]||(by[x.model]={model:x.model,n:0,lim:0,kinds:[],rpd:x.rpd||0});o.n+=x.n;o.lim+=x.limited;o.kinds.push(x.kind+" "+x.n);if(x.rpd)o.rpd=x.rpd}
@@ -4210,7 +4212,6 @@ function listTime(t){if(!t)return"";const d=new Date(t),n=new Date(),y=new Date(
 const oneLine=s=>String(s||"")===VPH?vphLabel():String(s||"").replace(/\s+/g," ").trim().slice(0,90);
 /* ============ الرسايل الصوتية (أدمن بيلو بس) ============ */
 const VPH="🎤 رسالة صوتية",REC_MAX=120000;
-const L2=(ar,en)=>(typeof LANG!=="undefined"&&LANG==="ar")?ar:en;     // نصوصي الجديدة بتتترجم لوحدها، من غير ما تعدّي على طبقة الترجمة
 const vphLabel=()=>L2("🎤 رسالة صوتية","🎤 Voice message");
 const vLoad=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:+v}catch(e){return d}};
 const vSave=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};
@@ -6156,6 +6157,36 @@ const uid=()=>"q"+Math.random().toString(36).slice(2,9);
 const isLead=p=>/leader|ليدر|قائد/i.test(String(p||""));
 const TY={short:["إجابة قصيرة","✏️"],long:["فقرة","📝"],radio:["اختيار واحد","🔘"],check:["اختيارات متعددة","☑️"],select:["قائمة منسدلة","🔽"],scale:["مقياس خطي","📊"],date:["تاريخ","📅"],time:["وقت","🕐"],number:["رقم","🔢"],header:["عنوان / نص","🔠"]};
 const HASOPT=t=>t==="radio"||t==="check"||t==="select";
+/* تعبئة تلقائية من بروفايل العضو: الاسم / اللجنة / الإيميل / الموبايل (الموبايل بيتحفظ لما العضو يسجّل أول مرة) */
+const AUTO={name:["الاسم"],committee:["اللجنة"],email:["الإيميل"],phone:["رقم الموبايل"]};
+function autoKey(q){
+  if(!q||q.type==="header")return null;
+  if(q.auto)return q.auto==="none"?null:(AUTO[q.auto]?q.auto:null);
+  if(!["short","number","select","radio"].includes(q.type))return null;
+  const t=String(q.title||"").trim();
+  if(/^(الاسم|اسمك|اسم العضو)|^(full\s*)?name\b/i.test(t))return"name";
+  if(/^(اللجنة|اللجنه|لجنتك)|لجنتك|committee/i.test(t))return"committee";
+  if(/موبايل|تليفون|هاتف|واتس|whats|phone|mobile|رقم(ك| التواصل)/i.test(t))return"phone";
+  if(/ايميل|إيميل|بريد|e-?mail/i.test(t))return"email";
+  return null}
+function autoVal(q,k){
+  const v=k==="name"?me.name:k==="committee"?me.committee:k==="email"?me.email:k==="phone"?FM.phone:"";
+  if(!v)return null;
+  if(q.type==="short")return String(v);
+  if(q.type==="number")return k==="phone"?String(v).replace(/\D/g,""):null;
+  if(HASOPT(q.type)){
+    if(k!=="committee")return null;
+    const w=String(v).toLowerCase(),o=(q.options||[]);
+    return o.find(x=>String(x).trim().toLowerCase()===w)||o.find(x=>String(x).toLowerCase().includes(w))||null}
+  return null}
+function fmAutofill(f){
+  for(const q of f.questions||[]){
+    const k=autoKey(q);if(!k)continue;
+    if(FM.ans[q.id]!=null&&FM.ans[q.id]!=="")continue;
+    const v=autoVal(q,k);if(v!=null)FM.ans[q.id]=v}}
+async function loadPhone(){
+  try{const x=await sb.from("member_contacts").select("phone").eq("member_id",me.id).maybeSingle();FM.phone=(x.data&&x.data.phone)||""}
+  catch(e){FM.phone=""}}
 const COLORS=["#5b7cff","#8b5cf6","#ec4899","#ef4444","#f59e0b","#10b981","#06b6d4","#64748b"];
 const memBy=id=>(D.members||[]).find(x=>x.id===id);
 const err=e=>/relation|schema cache|function|does not exist/i.test((e&&e.message)||"")?"شغّل ملف forms.sql الأول":((e&&e.message)||"حصل خطأ");
@@ -6205,10 +6236,10 @@ function listView(){
     h+=`<div class="fm-tpls">${[["blank","➕","فورم فاضي"],["trip","🚌","تسجيل نزول"],["event","🎟","تسجيل فعالية"],["poll","📊","استبيان رأي"]].map(t=>`<button class="fm-tpl" onclick="fmNew('${t[0]}')"><i>${t[1]}</i><span>${t[2]}</span></button>`).join("")}</div>`;
     h+=FM.list.length?FM.list.map(f=>{
       const s=f.settings||{},open=s.open!==false&&!(s.deadline&&new Date(s.deadline)<new Date()),n=FM.counts[f.id]||0;
-      return`<div class="card fm-li" onclick="fmEdit('${f.id}')"><div class="fm-sw" style="background:${s.color||COLORS[0]}"></div><div class="fm-lb"><b>${E(f.title)}</b><small>${n} رد${s.limit?` من ${s.limit}`:""} · ${new Date(f.created_at).toLocaleDateString(LOC)}</small><div>${open?chip("مفتوح","#10b981"):chip("مقفول","#ef4444")}</div></div><div class="fm-la" onclick="event.stopPropagation()"><button class="g" title="نسخ اللينك" onclick="fmCopyLink('${f.id}')">🔗</button><button class="g" title="الردود" onclick="fmEdit('${f.id}','r')">📊</button><button class="g" title="نسخة" onclick="fmDup('${f.id}')">⧉</button><button class="g" title="حذف" onclick="fmDel('${f.id}')">🗑</button></div></div>`}).join(""):emptyCard("📝","لسه مفيش فورمز","ابدأ بقالب جاهز من فوق أو فورم فاضي")}
+      return`<div class="card fm-li" onclick="fmEdit('${f.id}')"><div class="fm-sw" style="background:${s.color||COLORS[0]}"></div><div class="fm-lb"><b>${E(f.title)}</b><small>${me.is_admin?`${n} رد${s.limit?` من ${s.limit}`:""} · `:""}${new Date(f.created_at).toLocaleDateString(LOC)}</small><div>${open?chip("مفتوح","#10b981"):chip("مقفول","#ef4444")}</div></div><div class="fm-la" onclick="event.stopPropagation()"><button class="g" title="نسخ اللينك" onclick="fmCopyLink('${f.id}')">🔗</button><button class="g" title="الردود" onclick="fmEdit('${f.id}','r')">📊</button><button class="g" title="نسخة" onclick="fmDup('${f.id}')">⧉</button><button class="g" title="حذف" onclick="fmDel('${f.id}')">🗑</button></div></div>`}).join(""):emptyCard("📝","لسه مفيش فورمز","ابدأ بقالب جاهز من فوق أو فورم فاضي")}
   const mine=FM.mine.filter(f=>!mgr||true);
   if(mine.length){
-    h+=`<div class="card"><b>📥 فورمز متاحة ليك</b></div>`+mine.map(f=>`<div class="card fm-li" onclick="fmOpenById('${f.id}')"><div class="fm-sw" style="background:${(f.settings&&f.settings.color)||COLORS[0]}"></div><div class="fm-lb"><b>${E(f.title)}</b><small>${f.settings&&f.settings.limit?`المتبقي ${Math.max(0,f.settings.limit-(f.total||0))} من ${f.settings.limit}`:`${f.total||0} رد`}</small><div>${f.answered?chip("✓ اتسجّل ردك","#10b981"):chip("لسه ما رديتش","#f59e0b")}</div></div><span class="mu">‹</span></div>`).join("")}
+    h+=`<div class="card"><b>📥 فورمز متاحة ليك</b></div>`+mine.map(f=>`<div class="card fm-li" onclick="fmOpenById('${f.id}')"><div class="fm-sw" style="background:${(f.settings&&f.settings.color)||COLORS[0]}"></div><div class="fm-lb"><b>${E(f.title)}</b><small>${me.is_admin?(f.settings&&f.settings.limit?`المتبقي ${Math.max(0,f.settings.limit-(f.total||0))} من ${f.settings.limit}`:`${f.total||0} رد`):""}</small><div>${f.answered?chip("✓ اتسجّل ردك","#10b981"):f.is_full?chip("العدد اكتمل","#ef4444"):chip("لسه ما رديتش","#f59e0b")}</div></div><span class="mu">‹</span></div>`).join("")}
   else if(!mgr)h+=emptyCard("📝","مفيش فورمز متاحة دلوقتي","");
   return h}
 
@@ -6216,11 +6247,12 @@ function listView(){
 function tpl(k){
   const q=(type,title,extra)=>Object.assign({id:uid(),type,title,help:"",required:false,options:[]},extra||{});
   if(k==="trip")return{title:"تسجيل نزول",description:"سجّل بياناتك للنزول. الأماكن محدودة.",questions:[
+    q("short","الاسم",{required:true,auto:"name"}),q("short","اللجنة",{auto:"committee"}),q("short","رقم الموبايل للتواصل",{required:true,auto:"phone"}),
     q("radio","هتحضر النزول؟",{required:true,options:["أيوه هحضر","لأ مش هقدر"]}),
     q("radio","وسيلة المواصلات",{required:true,options:["هركب مع الفريق","بوصل لوحدي"]}),
-    q("short","رقم موبايل للتواصل",{required:true}),
     q("long","ملاحظات (حساسية، طلبات خاصة…)")],settings:{limit:null}};
   if(k==="event")return{title:"تسجيل فعالية",description:"",questions:[
+    q("short","الاسم",{required:true,auto:"name"}),q("short","اللجنة",{auto:"committee"}),q("short","رقم الموبايل",{auto:"phone"}),
     q("radio","هتحضر؟",{required:true,options:["أكيد","ممكن","مش هقدر"]}),
     q("number","هتجيب معاك كام ضيف؟"),
     q("long","أي ملاحظات؟")],settings:{}};
@@ -6288,7 +6320,7 @@ window.fmCom=c=>{const s=FM.cur.settings=FM.cur.settings||{},a=s.committees||[],
 function editView(){
   const f=FM.cur,s=f.settings||{},n=FM.counts[f.id]||0,col=s.color||COLORS[0];
   let h=`<div class="fm-bar"><button class="g" onclick="fmBack()">→ رجوع</button><span class="mu" id="fm-st" style="flex:1;text-align:center;font-size:12px">${E(FM.saving)}</span><button class="g" onclick="fmPreview()">👁 معاينة</button><button onclick="fmShare()">🔗 مشاركة</button></div>`;
-  h+=`<div class="fm-tabs">${[["q","الأسئلة"],["r","الردود"+(n?` (${n})`:"")],["s","الإعدادات"]].map(t=>`<button class="${FM.tab===t[0]?"on":""}" onclick="fmTab('${t[0]}')">${t[1]}</button>`).join("")}</div>`;
+  h+=`<div class="fm-tabs">${[["q","الأسئلة"],["r","الردود"+(n&&me.is_admin?` (${n})`:"")],["s","الإعدادات"]].map(t=>`<button class="${FM.tab===t[0]?"on":""}" onclick="fmTab('${t[0]}')">${t[1]}</button>`).join("")}</div>`;
   if(FM.tab==="q"){
     h+=`<div class="fm-card fm-head" style="border-top-color:${col}"><input class="fm-t1" value="${E(f.title)}" placeholder="عنوان الفورم" oninput="fmField('title',this.value)"><textarea class="fm-d1" rows="2" placeholder="وصف الفورم (اختياري)" oninput="fmField('description',this.value)">${E(f.description)}</textarea></div>`;
     h+=f.questions.map((q,i)=>qCard(q,i)).join("");
@@ -6306,7 +6338,8 @@ function qCard(q,i){
     if(HASOPT(t))body+=(q.options||[]).map((o,j)=>`<div class="fm-op"><span class="fm-ic">${t==="radio"?"○":t==="check"?"□":(j+1)+"."}</span><input value="${E(o)}" oninput="fmOpt(${i},${j},this.value)"><button class="g" onclick="fmOptDel(${i},${j})" title="حذف">✕</button></div>`).join("")+`<div class="fm-op add" onclick="fmOptAdd(${i})"><span class="fm-ic">＋</span><span class="mu">إضافة خيار</span></div>`;
     else if(t==="scale"){const mn=q.min??1,mx=q.max??5;body+=`<div class="fm-sc"><span>من</span><select onchange="fmQ(${i},'min',+this.value);render()">${[0,1].map(v=>`<option ${mn===v?"selected":""}>${v}</option>`).join("")}</select><span>إلى</span><select onchange="fmQ(${i},'max',+this.value);render()">${[2,3,4,5,6,7,8,9,10].map(v=>`<option ${mx===v?"selected":""}>${v}</option>`).join("")}</select></div><input class="fm-hl" value="${E(q.minLabel||"")}" placeholder="تسمية أقل قيمة (اختياري)" oninput="fmQ(${i},'minLabel',this.value)"><input class="fm-hl" value="${E(q.maxLabel||"")}" placeholder="تسمية أعلى قيمة (اختياري)" oninput="fmQ(${i},'maxLabel',this.value)">`}
     else body+=`<div class="fm-ph">${t==="long"?"إجابة طويلة":t==="date"?"يوم / شهر / سنة":t==="time"?"ساعة : دقيقة":t==="number"?"رقم":"إجابة قصيرة"}</div>`}
-  return`<div class="fm-card fm-q"><div class="fm-qr"><input class="fm-qt" value="${E(q.title)}" placeholder="${t==="header"?"العنوان":"السؤال"}" oninput="fmQ(${i},'title',this.value)"><select class="fm-ty" onchange="fmType(${i},this.value)">${Object.keys(TY).map(k=>`<option value="${k}" ${k===t?"selected":""}>${TY[k][1]} ${TY[k][0]}</option>`).join("")}</select></div>${body}<div class="fm-qf"><button class="g" title="أعلى" onclick="fmMove(${i},-1)">↑</button><button class="g" title="أسفل" onclick="fmMove(${i},1)">↓</button><button class="g" title="نسخ" onclick="fmDupQ(${i})">⧉</button><button class="g" title="حذف" onclick="fmDelQ(${i})">🗑</button>${t==="header"?"":`<label class="fm-req"><span>إجباري</span><span class="gsw ${q.required?"on":""}" onclick="fmQ(${i},'required',${!q.required});render()"></span></label>`}</div></div>`}
+  const autoSel=["short","number","radio","select"].includes(t)?`<label class="fm-hl" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="mu">⚡ تعبئة تلقائية من بيانات العضو</span><select onchange="fmQ(${i},'auto',this.value);render()"><option value="">${autoKey(q)&&!q.auto?"تلقائي ("+AUTO[autoKey(q)][0]+")":"بدون"}</option><option value="none" ${q.auto==="none"?"selected":""}>ماتتملاش</option>${Object.keys(AUTO).map(k=>`<option value="${k}" ${q.auto===k?"selected":""}>${AUTO[k][0]}</option>`).join("")}</select></label>`:"";
+  return`<div class="fm-card fm-q"><div class="fm-qr"><input class="fm-qt" value="${E(q.title)}" placeholder="${t==="header"?"العنوان":"السؤال"}" oninput="fmQ(${i},'title',this.value)"><select class="fm-ty" onchange="fmType(${i},this.value)">${Object.keys(TY).map(k=>`<option value="${k}" ${k===t?"selected":""}>${TY[k][1]} ${TY[k][0]}</option>`).join("")}</select></div>${body}${autoSel}<div class="fm-qf"><button class="g" title="أعلى" onclick="fmMove(${i},-1)">↑</button><button class="g" title="أسفل" onclick="fmMove(${i},1)">↓</button><button class="g" title="نسخ" onclick="fmDupQ(${i})">⧉</button><button class="g" title="حذف" onclick="fmDelQ(${i})">🗑</button>${t==="header"?"":`<label class="fm-req"><span>إجباري</span><span class="gsw ${q.required?"on":""}" onclick="fmQ(${i},'required',${!q.required});render()"></span></label>`}</div></div>`}
 function settingsView(){
   const s=FM.cur.settings||{},sw=(k,l,sub)=>`<div class="gi-r" onclick="fmSetR('${k}',${!(k==="open"?s.open!==false:!!s[k])})"><span>${l}${sub?`<small class="mu" style="display:block">${sub}</small>`:""}</span><span class="gsw ${(k==="open"?s.open!==false:!!s[k])?"on":""}"></span></div>`;
   const dl=s.deadline?new Date(new Date(s.deadline).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):"";
@@ -6319,20 +6352,22 @@ function settingsView(){
   <div class="fm-card"><b>🔗 اللينك</b><div class="fm-lnk">${E(linkOf(FM.cur.id))}</div><div class="row" style="gap:8px;margin-top:8px"><button class="g" onclick="fmCopyLink()">نسخ</button><button class="g" onclick="fmShare()">مشاركة</button></div><small class="mu">العضو لازم يكون مسجّل دخول عشان يملّا.</small></div>`}
 
 /* ---------- الملء / المعاينة ---------- */
-window.fmPreview=async function(){await fmSave();FM.fill=JSON.parse(JSON.stringify(FM.cur));FM.fill.answered=false;FM.fill.total=FM.counts[FM.cur.id]||0;FM.ans={};FM.done=false;FM.preview=true;FM.view="fill";render()};
+window.fmPreview=async function(){await fmSave();FM.fill=JSON.parse(JSON.stringify(FM.cur));FM.fill.answered=false;FM.fill.total=FM.counts[FM.cur.id]||0;FM.ans={};if(FM.phone===undefined)await loadPhone();fmAutofill(FM.fill);FM.done=false;FM.preview=true;FM.view="fill";render()};
 window.fmOpenById=async function(id){
   let f=FM.mine.find(x=>x.id===id);
   if(!f){const x=await sb.rpc("form_get",{p_id:id});f=(x.data||[])[0];
     if(!f){FM.fill={missing:true};FM.view="fill";render();return}}
   FM.fill=JSON.parse(JSON.stringify(f));FM.ans=f.my_answers?JSON.parse(JSON.stringify(f.my_answers)):{};
+  if(FM.phone===undefined)await loadPhone();
+  if(!f.answered)fmAutofill(FM.fill);
   FM.done=false;FM.preview=false;FM.view="fill";FM.cur=null;S.tab="forms";render()};
 function qLine(q){return`<div class="fm-ttl">${E(q.title)}${q.required?'<b style="color:#ef4444"> *</b>':""}</div>${q.help?`<small class="mu">${E(q.help)}</small>`:""}`}
 function fillView(){
   const f=FM.fill;
   if(f&&f.missing)return`<div class="fm-bar"><button class="g" onclick="fmBack()">→ رجوع</button></div>`+emptyCard("🔒","الفورم مش متاح","ممكن يكون اتقفل أو مش متاح للجنتك أو اللينك غلط","","");
-  const s=f.settings||{},col=s.color||COLORS[0],isOpen=s.open!==false&&!(s.deadline&&new Date(s.deadline)<new Date()),full=s.limit&&(f.total||0)>=s.limit&&!f.answered;
+  const s=f.settings||{},col=s.color||COLORS[0],isOpen=s.open!==false&&!(s.deadline&&new Date(s.deadline)<new Date()),full=(f.is_full!=null?f.is_full:(s.limit&&(f.total||0)>=s.limit))&&!f.answered;
   let h=`<div class="fm-bar"><button class="g" onclick="fmBack()">→ رجوع</button>${FM.preview?`<span class="fm-chip" style="--c:#f59e0b">وضع المعاينة</span>`:""}</div>`;
-  h+=`<div class="fm-card fm-head" style="border-top-color:${col}"><div class="fm-t1 ro">${E(f.title)}</div>${f.description?`<div class="fm-desc">${E(f.description)}</div>`:""}<div class="fm-meta">${E(me.name||"")}${s.limit?` · المتبقي ${Math.max(0,s.limit-(f.total||0))} من ${s.limit}`:""}${s.deadline?` · آخر موعد ${new Date(s.deadline).toLocaleString(LOC,{dateStyle:"medium",timeStyle:"short"})}`:""}</div></div>`;
+  h+=`<div class="fm-card fm-head" style="border-top-color:${col}"><div class="fm-t1 ro">${E(f.title)}</div>${f.description?`<div class="fm-desc">${E(f.description)}</div>`:""}<div class="fm-meta">${E(me.name||"")}${s.limit&&me.is_admin?` · المتبقي ${Math.max(0,s.limit-(f.total||0))} من ${s.limit}`:""}${s.deadline?` · آخر موعد ${new Date(s.deadline).toLocaleString(LOC,{dateStyle:"medium",timeStyle:"short"})}`:""}</div></div>`;
   if(FM.done)return h+`<div class="fm-card" style="text-align:center;padding:26px"><div style="font-size:40px">✅</div><b>${E(s.done_msg||"تم تسجيل ردك ✅")}</b>${s.editable?`<div style="margin-top:12px"><button class="g" onclick="FM.done=false;render()">تعديل ردي</button></div>`:""}</div>`;
   if(!isOpen&&!FM.preview)return h+emptyCard("🔒","التسجيل مقفول","الفورم ده مابيقبلش ردود دلوقتي","","");
   if(full&&!FM.preview)return h+emptyCard("🎟","العدد اكتمل","للأسف الأماكن خلصت","","");
@@ -6365,6 +6400,8 @@ window.fmSubmit=async function(){
   FM.busy=false;
   if(x.error){toast(err(x.error),"bad");render();return}
   const was=f.answered;FM.done=true;f.answered=true;f.total=(f.total||0)+(was?0:1);
+  {const pq=(f.questions||[]).find(q=>autoKey(q)==="phone"),pv=pq&&FM.ans[pq.id];                       // افتكر رقم الموبايل للفورمز الجاية
+   if(pv&&String(pv).replace(/\D/g,"").length>=8&&String(pv)!==FM.phone){FM.phone=String(pv);sb.from("member_contacts").upsert({member_id:me.id,phone:String(pv)}).then(()=>{},()=>{})}}
   const i=FM.mine.findIndex(y=>y.id===f.id);if(i>=0){FM.mine[i].answered=true;FM.mine[i].my_answers=FM.ans}
   render();window.scrollTo(0,0)};
 window.fmWithdraw=async function(){
@@ -6383,7 +6420,7 @@ function respView(){
   const f=FM.cur,R=FM.resp;
   if(R===null)return skel(2);
   const qs=(f.questions||[]).filter(q=>q.type!=="header");
-  let h=`<div class="fm-card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><b style="font-size:18px">${R.length} رد${f.settings&&f.settings.limit?` / ${f.settings.limit}`:""}</b><div class="row" style="gap:6px"><button class="g" onclick="fmLoadResp()">↻</button><button onclick="fmCsv()">⬇ CSV</button></div></div>
+  let h=`<div class="fm-card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><b style="font-size:18px">${me.is_admin?`${R.length} رد${f.settings&&f.settings.limit?` / ${f.settings.limit}`:""}`:"الردود"}</b><div class="row" style="gap:6px"><button class="g" onclick="fmLoadResp()">↻</button><button onclick="fmCsv()">⬇ CSV</button></div></div>
   <div class="fm-tabs sm">${[["sum","ملخص"],["ind","فردي"],["tbl","جدول"]].map(t=>`<button class="${FM.rtab===t[0]?"on":""}" onclick="FM.rtab='${t[0]}';render()">${t[1]}</button>`).join("")}</div></div>`;
   if(!R.length)return h+emptyCard("📭","لسه مفيش ردود","ابعت اللينك للأعضاء","","");
   if(FM.rtab==="sum")h+=qs.map(q=>{
