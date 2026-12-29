@@ -254,7 +254,7 @@ setTimeout(evReconcile,0);if(isAdm())setTimeout(()=>{try{sb.rpc("backup_if_due")
   const c=await sb.rpc("my_warning_count");myWarn=c.data||0;
   if(me&&!touched){touched=true;startPing()}
   else{const st=await sb.rpc("my_signup_status");S.signup=st.data||null}
-  const AT=["forms","chat","bello","mod","home","members","req","committees","evals","dash","announce","seen","hr","hrmap","board","photos","albums","birthdays","cards","trash","designs","events","att","security","sheets","tasks","axes"];
+  const AT=["forms","chat","bello","mod","home","members","req","committees","evals","dash","announce","seen","hr","hrmap","board","photos","albums","birthdays","cards","trash","designs","events","att","security","sheets","tasks","axes","phones"];
   if(me&&LASTME!==me.id){LASTME=me.id;S.more=false;S.nt=false;S.landed=false;UN.st=[];UN.rd=[]}
   if(isAdm()&&!S.landed){S.landed=1;S.tab="home"}
   else if(isAdm()&&!AT.includes(S.tab))S.tab="home";
@@ -1416,7 +1416,7 @@ function announceView(){const all=[...new Set(D.members.flatMap(m=>months(m)))].
   return`<div class="card"><b>📢 إعلان تقييم الشهر</b><p class="mu">تقييمات أي شهر بتفضل مخفية عن الأعضاء لحد ما تعلنها من هنا، وبتظهر لكل الأعضاء في نفس الوقت.</p>${all.map(k=>{const on=D.ann.includes(k),n=D.members.filter(m=>m.rec[k]).length;return`<div class="lb"><span style="flex:1"><b>${ml(k)}</b> <span class="mu">· ${n} تقييم من ${D.members.length}</span></span>${on?`<span class="pill up">معلن</span><button class="g" onclick="announce('${k}',false)">سحب الإعلان</button>`:`<span class="pill st">غير معلن</span><button class="g" onclick="annReady('${k}')">🧭 جاهزية</button><button onclick="annReady('${k}')">📢 إعلان</button>`}</div>`}).join("")||'<p class="mu">سجّل تقييمات أولاً.</p>'}</div>`;}
 function adminView(){
   const pend=D.signups.filter(s=>s.status==="pending").length,chgN=(D.chg||[]).filter(x=>x.status==="pending").length;
-  const tabs=[["home","الرئيسية"],["members","الأعضاء"],["req","🆕 الطلبات"+(pend+chgN?` (${pend+chgN})`:"")],["committees","اللجان"],["evals","📊 التقييمات"],["dash","لوحة الشرف"],["announce","📢 الإعلان"],["bc","📣 رسالة جماعية"],["seen","👁 الدخول"],["hr","✅ تسجيلات HR"],["hrmap","🔗 توزيع HR"],["events","📅 الأحداث"],["tasks","📝 التاسكات"],["axes","💚 لأهلنا"],["bello","💙 بيلو"],["mod","🛡️ رقابة"],["att","📋 سجل الحضور"],["security","🛡 الأمان"],["sheets","🔗 مزامنة الشيتات"],["board","🏛 البورد"],["photos","🖼 الصور"],["albums","📸 صور الفعاليات"],["birthdays","🎂 أعياد الميلاد"],["cards","📄 الكروت"],["trash","🗑 المحذوفات"],["designs","🎨 الديزاينات"]];
+  const tabs=[["home","الرئيسية"],["members","الأعضاء"],["req","🆕 الطلبات"+(pend+chgN?` (${pend+chgN})`:"")],["committees","اللجان"],["evals","📊 التقييمات"],["dash","لوحة الشرف"],["announce","📢 الإعلان"],["bc","📣 رسالة جماعية"],["seen","👁 الدخول"],["hr","✅ تسجيلات HR"],["hrmap","🔗 توزيع HR"],["events","📅 الأحداث"],["tasks","📝 التاسكات"],["axes","💚 لأهلنا"],["bello","💙 بيلو"],["mod","🛡️ رقابة"],["att","📋 سجل الحضور"],["security","🛡 الأمان"],["sheets","🔗 مزامنة الشيتات"],["phones","📱 أرقام التليفونات"],["board","🏛 البورد"],["photos","🖼 الصور"],["albums","📸 صور الفعاليات"],["birthdays","🎂 أعياد الميلاد"],["cards","📄 الكروت"],["trash","🗑 المحذوفات"],["designs","🎨 الديزاينات"]];
   const sc=D.members.map(score),avg=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):0;
   let sub="";
   if(S.tab==="chat")sub="";else if(S.tab==="home")sub=ckMemberCard()+homeView();
@@ -1430,6 +1430,7 @@ function adminView(){
   else if(S.tab==="att")sub=attView();
   else if(S.tab==="security")sub=secView();
   else if(S.tab==="sheets")sub=sheetsView();
+  else if(S.tab==="phones")sub=phonesView();
   else if(S.tab==="bc")sub=bcView();
   else if(S.tab==="req")sub=reqView();
   else if(S.tab==="committees")sub=comReportCard()+comms().map((c,ci)=>{const r=D.members.filter(m=>m.committee===c).sort((a,b)=>score(b)-score(a)),a=Math.round(r.reduce((s,m)=>s+score(m),0)/r.length);return`<div class="card"><div class="row" style="justify-content:space-between"><b>لجنة ${esc(c)}</b><span class="mu">${r.length} أعضاء · متوسط ${a}</span></div>${(()=>{const cnt={};r.forEach(m=>Object.keys(m.rec||{}).forEach(k=>cnt[k]=(cnt[k]||0)+1));const ks=Object.keys(cnt).sort().reverse();return ks.length?`<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><select id="dcm_${ci}" style="flex:1;min-width:150px;margin:0">${ks.map(k=>`<option value="${k}">${ml(k)} (${cnt[k]} تقييم)</option>`).join("")}</select><button class="g" style="color:#fca5a5" onclick="delComMonth(${ci})">🗑 حذف تقييم الشهر للجنة كلها</button></div>`:""})()}${r.map((m,i)=>`<div class="lb"><span>${denseRank(r)[i]}</span>${avatar(m)}<span style="flex:1">${esc(nm(m.name))}</span><b>${score(m)}</b></div>`).join("")}</div>`}).join("")||'<p class="mu">أضف أعضاء أولاً.</p>';
@@ -1588,7 +1589,10 @@ function pushState(){
   if(isIOS&&!isStandalone())return"install";
   if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window))return"unsupported";
   return Notification.permission==="granted"?"ok":Notification.permission==="denied"?"denied":"ask"}
-const pushNeeded=()=>{if(!PUSH_REQUIRED||!session||!me||!loaded)return false;const st=pushState();return st!=="ok"&&!(st==="unsupported"&&S.pushSkip)};
+/* اللي فاتح لينك فورم يملاه من المتصفح عادي من غير ما نطلب منه التثبيت أو الإشعارات */
+const FORM_LINK=/[?&]form=[^&]/.test(location.search);let FORM_SEEN=false;
+const pushNeeded=()=>{if(!PUSH_REQUIRED||!session||!me||!loaded)return false;
+  if(FORM_LINK){if(S.tab==="forms")FORM_SEEN=true;if(!FORM_SEEN||S.tab==="forms")return false}const st=pushState();return st!=="ok"&&!(st==="unsupported"&&S.pushSkip)};
 const b64u8=b=>{const p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
 async function pushSubscribe(){
   if(!/^[A-Za-z0-9_-]{60,}$/.test(VAPID_PUBLIC))return;
@@ -2283,7 +2287,7 @@ function navGo(id,fresh){if(id==="security")S.auLoaded=0;if(id==="sheets")S.ssLo
   try{if(OVH){OVH=false;if(id===S.tab){_ign++;history.back()}else history.replaceState({tab:id},"")}else if(id!==S.tab){if(!(history.state&&history.state.tab))history.replaceState({tab:S.tab},"");history.pushState({tab:id},"")}}catch(e){}
   S.tab=id;S.more=false;render()}
 const MM_EXTRA={albums:[yi("albums"),"صور الفعاليات"],birthdays:[yi("cake"),"أعياد الميلاد"],cards:[yi("card"),"الكروت"],trash:[yi("trash"),"المحذوفات"]};
-const MM_GROUPS=[["الأعضاء",["members","req","committees","board","leaders","axes"]],["التقييم والحضور",["evals","dash","hr","hrmap","att","events","tasks"]],["المحتوى",["forms","announce","photos","albums","birthdays","cards","designs"]],["النظام",["bello","mod","security","sheets","seen","trash"]]];
+const MM_GROUPS=[["الأعضاء",["members","phones","req","committees","board","leaders","axes"]],["التقييم والحضور",["evals","dash","hr","hrmap","att","events","tasks"]],["المحتوى",["forms","announce","photos","albums","birthdays","cards","designs"]],["النظام",["bello","mod","security","sheets","seen","trash"]]];
 function moreHtml(){
   if(!S.more||!NAV||!me)return"";const[main,rest]=navSplit(),canPin=(NAV||[]).length>4,all=canPin?[...main,...rest]:rest,ios=/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone;
   const used=new Set(),btn=id=>`<button class="mm-btn" onclick="navGo('${id}')">${canPin?`<span class="pin" onclick="event.stopPropagation();pinTog('${id}')">${main.includes(id)?"⭐":"☆"}</span>`:""}<i>${NI[id]||(MM_EXTRA[id]||[])[0]||"•"}</i><span>${NLB[id]||(MM_EXTRA[id]||[])[1]||id}</span></button>`;
@@ -2653,7 +2657,7 @@ function impHtml(){
   const dn=I.done;
   return`<div class="ov"><div class="card"><div class="row" style="justify-content:space-between"><b style="font-size:17px">⬆ استيراد أعضاء من شيت</b><button class="g ico" onclick="S.modal=null;S.imp=null;render()">✕</button></div>
   <p class="mu" style="margin:6px 0;font-size:13px">ملف Excel (xlsx) أو CSV. لو الملف فيه أكتر من شيت، كل شيت بيتقري، ولو اسم الشيت شهر (زي أكتوبر أو Oct) بيتحسب تقييماته على الشهر ده. الأعمدة: <b>الاسم، الإيميل، كلمة السر، اللجنة، المنصب، الصورة (لينك درايف، اختياري)</b> وبعدهم أعمدة التقييم الإجمالي لأي شهر، زي <b>شهر 9</b> أو <b>شهر 11</b> أو <b>2026-11</b> أو اسم الشهر، وتقدر تضيف أي عدد من الشهور. كلهم اختياري ما عدا الإيميل (والاسم واللجنة للعضو الجديد). <b>ولو الملف فيه الاسم والتقييم بس (من غير إيميل)</b>، بيتعرف على العضو بالاسم، ولو الاسم مختلف شوية بيطلعلك أقرب الأسماء تختار منها.</p>
-  <div class="row"><label class="btn" style="margin:0;color:#fff">📁 اختيار الملف<input type="file" hidden accept=".xlsx,.csv,.txt,text/csv" onchange="const i=this;Promise.resolve(impFile(i.files[0])).finally(()=>{i.value=''})"></label><button class="g" onclick="impTemplate()">⬇ نموذج جاهز</button>
+  <div class="row"><label class="btn" style="margin:0;color:#fff">📁 اختيار الملف<input type="file" hidden accept=".xlsx,.csv,.txt,text/csv" onchange="const i=this;Promise.resolve(impFile(i.files[0])).finally(()=>{i.value=''})"></label><button class="g" onclick="impTemplate()">⬇ نموذج جاهز</button><button class="g" onclick="S.modal=null;S.imp=null;render();phPick()">📱 استيراد أرقام تليفونات</button>
   <label style="display:flex;gap:6px;align-items:center;margin:0">سنة التقييمات<input type="number" style="width:90px;min-height:38px" value="${I.year||new Date().getFullYear()}" onchange="impYear(this.value)"></label></div>
   ${I.err?`<p class="err">${esc(I.err)}</p>`:""}
   ${dn?`<div class="card" style="margin:10px 0;padding:12px"><b>النتيجة</b><div class="mu">اتضاف ${dn.members} عضو · ${dn.accounts} حساب · ${dn.scores} تقييم</div>${dn.fails.map(x=>`<div style="color:var(--bad);font-size:13px;margin-top:4px">❌ ${esc(x)}</div>`).join("")}</div>`:""}
@@ -2895,7 +2899,7 @@ function sheetsView(){
     <div class="row" style="margin-top:8px"><button class="${s?"g":""}" onclick="ssRotate('${c}')">${s?"🔄 تجديد الرمز":"🔑 إنشاء الرمز"}</button>${s?`<button onclick="ssCopy('${c}')">📋 انسخ كود الشيت</button><button class="g" onclick="ssTest('${c}')">🔌 اختبار</button><button class="g" onclick="loadSS()">🔄 الحالة</button>`:""}</div>${s?ssOpts(c):""}${s&&!ssPrefs(c).auto?`<p class="mu" style="font-size:13px">⏸ التلقائي مقفول: طبيعي إن "آخر اتصال" يقدم لحد ما تدوس زامن دلوقتي.</p>`:""}${ssStat(s)}</div>`}).join("");
   const how=`<div class="card"><b>طريقة التركيب (مرة واحدة لكل لجنة — ولو كنت مركّب النسخة القديمة اعمل نفس الخطوات تاني)</b><ol class="mu" style="margin:8px 0 0;padding-inline-start:20px;line-height:1.9"><li>اضغط <b>إنشاء الرمز</b> (لو مش موجود) ثم <b>📋 انسخ كود الشيت</b> للجنة.</li><li>افتح شيت اللجنة في Google Sheets ← <b>Extensions</b> ← <b>Apps Script</b>.</li><li>امسح أي كود موجود (حتى القديم)، <b>الصق الكود الجديد</b> واحفظ (💾).</li><li>اختار الدالة <b>setup</b> من القايمة فوق ودوس <b>Run</b>، ووافق على الصلاحيات.</li><li>اكتب الشهر اللي الشيت ده بيمثله (مثلاً <b>2026-10</b>).</li><li>هيوريك الفرق بين اللي في الشيت واللي في الموقع: <b>YES</b> يبعت اللي في الشيت للموقع، <b>NO</b> الموقع يكتب بياناته فوق الشيت.</li><li>خلاص ✅ التعديل في أي اتجاه بيوصل (من الشيت في ثواني، ومن الموقع كل دقيقة). وفي الشيت قايمة <b>مزامنة</b> فيها \"مزامنة الآن\" و\"استيراد اللي في الشيت للموقع\".</li></ol>
   <p class="mu" style="font-size:12px;margin:8px 0 0">اللي بيتبعت من الشيت للموقع: الحضور (<b>1</b> حضر · <b>0.5</b> اعتذار مقبول · <b>0.25</b> اعتذار غير مقبول · <b>0</b> غياب · فاضي = مفيش تسجيل)، جودة التاسك (0 لـ 5) والتسليم في الميعاد (1 أو 0)، والتفاعل والتدرج والبونص و TEC. لو كتبت عنوان جديد فيه تاريخ زي <b>12/11</b> (ولو سيشن/اجتماع اكتب Session أو Meeting) في خانة عنوان فاضية وسجّلت حضور تحته، الموقع بيعمل الحدث للجنة دي لوحده. أي قيمة غلط بتتجاهل وبترجع للقيمة اللي في الموقع. تنبيه: أي حد معاه صلاحية تعديل الشيت يقدر يشوف الرمز من Apps Script، فلو اتسرّب دوس <b>تجديد الرمز</b>. لو حاجة مش واصلة افتح قايمة <b>مزامنة ← 🔍 فحص المزامنة</b> وهيقولك السبب بالظبط (وفي الخانة A1 بالشيت ملاحظة بتبيّن حالة المزامنة). أول شهر جديد: انسخ الشيت وغيّر الشهر من قايمة مزامنة.</p></div>`;
-  return head+body+how}
+  return head+(isAdm()?shiCard():"")+body+how}
 /* ---------- ضبط صورة العضو جوا الديزاين (رفع / تنزيل / تكبير / تصغير / سحب) ---------- */
 const PA_STEP=0.04,PA_ZSTEP=0.1,PA_ZMIN=0.6,PA_ZMAX=3;
 const paClamp=a=>({z:Math.min(PA_ZMAX,Math.max(PA_ZMIN,+a.z||1)),x:Math.min(1,Math.max(0,a.x==null?.5:+a.x)),y:Math.min(1,Math.max(0,a.y==null?.15:+a.y))});
@@ -4656,7 +4660,8 @@ function peaksOf(f,bins=40){
   for(let b=0;b<bins;b++){let s=0;for(let i=b*per;i<(b+1)*per;i++)s+=f[i]*f[i];const v=Math.sqrt(s/per);r.push(v);if(v>mx)mx=v}
   return r.map(v=>Math.min(35,Math.round(v/mx*35)).toString(36)).join("")}
 function body(t,ai){
-  let h=E(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\n/g,"<br>");
+  /* لينك ماركداون [اسم](رابط) يظهر باسمه، والرابط العادي ما ياخدش القوس أو النقطة اللي بعده */
+ let h=E(t).replace(/\[([^\]\n]+)\]\s*\((https?:\/\/[^\s<)]+)\)|(https?:\/\/[^\s<]*[^\s<)\].,،؛:!؟])/g,(m,label,u1,u2)=>`<a href="${u1||u2}" target="_blank" rel="noopener noreferrer">${label?"📎 "+label:u2}</a>`).replace(/\n/g,"<br>");
   if(ai)h=h.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
   h=h.replace(/(^|[\s>])@([^\s@<]+)/g,(m,p,n)=>`${p}<span class="mn${n===fname(me.name)?" me":""}">@${n}</span>`);
   return h}
@@ -6521,3 +6526,177 @@ addEventListener("beforeprint",flash);
   }
   new MutationObserver(function(){if(!T)T=setTimeout(function(){if(document.hidden){T=0;return}run()},700)}).observe(document.documentElement,{childList:true,subtree:true});
 })();
+
+/* ============ استيراد شيت تقييم قديم (Excel) بمراجعة قبل الحفظ ============ */
+let SHI=null;
+const shiCard=()=>`<div class="card"><b>📥 استيراد شيت تقييم</b><p class="mu" style="margin:6px 0;font-size:13px">نزّل الشيت من Google Sheets (File ← Download ← Excel) واختار اللجنة والشهر. مفيش حاجة بتتحفظ قبل ما تراجع وتأكد.</p>
+  <div class="row" style="flex-wrap:nowrap"><select id="shi_c">${COM4.map(c=>`<option>${c}</option>`).join("")}</select><input type="month" id="shi_m" value="${curMonth()}"></div>
+  <label class="btn" style="display:block;text-align:center;margin-top:8px">اختار ملف الشيت<input type="file" accept=".xlsx,.xls" hidden onchange="shiLoad(this.files[0]);this.value=''"></label></div>`;
+const shiCore=()=>new Function(document.getElementById("gs-src").textContent+";return{detectLayout,normName,cellNorm,colsOf,parseEvDate,titleKind}")();
+async function shiLoad(file){
+  const com=$("#shi_c").value,mo=$("#shi_m").value;if(!file)return;if(!/^\d{4}-\d{2}$/.test(mo)){alert("اختار الشهر");return}
+  try{
+    await loadLib(IMP_SHEETJS,"XLSX");await loadEv();
+    const wb=XLSX.read(await file.arrayBuffer(),{type:"array"}),G=shiCore();
+    const names=[...wb.SheetNames].sort((a,b)=>(b==="Member Evaluation")-(a==="Member Evaluation"));
+    let ws=null,L=null,maxR=0;
+    for(const n of names){const s=wb.Sheets[n];if(!s["!ref"])continue;const rg=XLSX.utils.decode_range(s["!ref"]),f5=[],row2=[];
+      for(let c=0;c<=rg.e.c;c++){const a=s[XLSX.utils.encode_cell({r:4,c})],b=s[XLSX.utils.encode_cell({r:1,c})];f5.push(a&&a.f?"="+a.f.replace(/^=/,""):"");row2.push(b?b.v:"")}
+      const l=G.detectLayout(f5,row2);if(l.sections.length){ws=s;L=l;maxR=Math.min(rg.e.r+1,600);break}}
+    if(!ws){alert("مقدرتش أتعرف على تنسيق الشيت. لازم يكون نفس قالب التقييم ومعاه المعادلات (Excel مش CSV).");return}
+    const val=(r,c)=>{const x=ws[XLSX.utils.encode_cell({r:r-1,c:c-1})];return x&&x.v!=null?x.v:""};
+    const rows=[];
+    for(let r=5;r<=maxR;r++){const name=nm(val(r,1));if(name)rows.push({r,name,att:{},x:{}})}
+    const bad=[],events=[],cd=CYC(),SM={"1":"present","0.5":"ex_ok","0.25":"ex_no","0":"absent"};
+    L.sections.forEach(sec=>sec.titles.forEach((tc,i)=>{
+      const cl=G.colsOf(sec,i);if(!cl)return;const th=ws[XLSX.utils.encode_cell({r:2,c:tc-1})],title=String(th?th.w||th.v||"":"").trim();let n=0;const cells={};
+      rows.forEach(w=>{const a=G.cellNorm(val(w.r,cl.a));if(a==="")return;
+        if(!SM[a]){bad.push(`${w.name}: قيمة حضور غير صحيحة "${a}"${title?" في "+title:""}`);return}
+        const o={s:SM[a],q:null,l:null};
+        if(cl.q!=null){const q=G.cellNorm(val(w.r,cl.q)),l=G.cellNorm(val(w.r,cl.l));
+          if(q!==""){if(+q>=0&&+q<=5)o.q=+q;else bad.push(`${w.name}: جودة غير صحيحة "${q}"`)}
+          if(l==="1"||l==="0")o.l=l==="1";else if(l!=="")bad.push(`${w.name}: قيمة الميعاد غير صحيحة "${l}"`)}
+        cells[w.r]=o;n++});
+      if(!n)return;if(!title){bad.push(`عمود من غير عنوان فيه ${n} تسجيل (مش هيتستورد)`);return}
+      let kind=sec.kind;if(kind==="mt")kind=G.titleKind(title)==="se"?"se":"mt";
+      if(!ks(com).some(([k])=>k===kind)){bad.push(`${title}: النوع ده مش محسوب للجنة ${com} (مش هيتستورد)`);return}
+      events.push({title,kind,d:G.parseEvDate(title,mo,cd)||"",on:true,cells,n})}));
+    rows.forEach(w=>{xs(com).forEach(([k,label])=>{const c=L.extras[k];if(!c)return;const v=G.cellNorm(val(w.r,c));if(v==="")return;
+      const max=cfg(com).x[k],num=+v;if(!(num>=0)){bad.push(`${w.name}: ${label} قيمة غير صحيحة "${v}"`);return}
+      if(num>max)bad.push(`${w.name}: ${label} = ${num} أكبر من ${max}، هيتسجل ${max}`);w.x[k]=Math.min(num,max)})});
+    const members=D.members.filter(m=>m.committee===com&&m.role!=="Board");
+    const used=rows.filter(w=>Object.keys(w.x).length||events.some(e=>e.cells[w.r]));
+    used.forEach(w=>shiMatch(w,members,G.normName));
+    SHI={com,mo,events,rows:used,members,bad,busy:false};shiDraw();
+  }catch(e){console.error(e);alert("تعذر قراءة الملف: "+e.message)}}
+/* تشابه الأسماء: كلمات متطابقة أو فيها غلطة/غلطتين إملائيتين */
+function shiDist(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+function shiMatch(w,members,norm){
+  const k=norm(w.name),exact=members.filter(m=>norm(m.name)===k);
+  if(exact.length===1){w.mid=exact[0].id;w.ok=true;w.cands=[];return}
+  const t=k.split(" ");
+  w.cands=members.map(m=>{const u=norm(m.name).split(" ");let hit=0;t.forEach(x=>{if(u.some(y=>y===x||(x.length>3&&shiDist(x,y)<=(x.length>6?2:1))))hit++});return{m,sc:hit/t.length,hit}}).filter(c=>c.hit>=2||c.sc===1).sort((a,b)=>b.sc-a.sc).slice(0,5);
+  const [a,b]=w.cands;w.ok=false;w.mid=a&&a.sc>=.66&&(!b||a.sc-b.sc>.2)?a.m.id:""}
+function shiEvOld(e){const L=D.ev.filter(x=>x.d===e.d&&x.kind===e.kind&&evApplies(x,{committee:SHI.com})),same=L.find(x=>nm(x.title)===nm(e.title));
+  return same||(L.length===1&&SHI.events.filter(y=>y.on&&y.d===e.d&&y.kind===e.kind).length<2?L[0]:undefined)}
+function shiSet(i,k,v){SHI.events[i][k]=v;shiDraw()}
+function shiName(i,v){SHI.rows[i].mid=v;shiDraw()}
+function shiClose(){const el=document.getElementById("shim");if(el)el.remove();document.body.style.overflow="";SHI=null}
+function shiCheck(){
+  const S_=SHI,err=[];
+  S_.events.filter(e=>e.on).forEach(e=>{if(!e.d)err.push(`حدد تاريخ "${e.title}"`);else if(evMo(e.d)!==S_.mo)err.push(`تاريخ "${e.title}" (${e.d}) بيتحسب على شهر ${evMo(e.d)} مش ${S_.mo}`)});
+  const seen={};S_.rows.forEach(r=>{if(r.mid)(seen[r.mid]=seen[r.mid]||[]).push(r.name)});
+  Object.values(seen).filter(a=>a.length>1).forEach(a=>err.push(`أكتر من صف متربط بنفس العضو: ${a.join(" / ")}`));
+  const on=S_.events.filter(e=>e.on),olds=on.map(e=>({e,old:shiEvOld(e)}));
+  const ids=olds.filter(o=>o.old).map(o=>o.old.id);if(new Set(ids).size!==ids.length)err.push("فيه عمودين بيشيروا لنفس الحدث الموجود على الموقع، غيّر تاريخ واحد منهم أو شيل علامته");
+  return err}
+function shiDraw(){
+  let el=document.getElementById("shim"),top=0;
+  if(!el){el=document.createElement("div");el.id="shim";el.style.cssText="position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:max(14px,env(safe-area-inset-top)) 12px 90px";document.body.appendChild(el);document.body.style.overflow="hidden"}else top=el.scrollTop;
+  const {com,mo,events,rows,members,bad}=SHI,err=shiCheck();
+  const unsure=rows.filter(r=>!r.ok),linked=rows.filter(r=>r.mid),skipped=rows.length-linked.length;
+  const has=linked.filter(r=>{const m=members.find(x=>x.id===r.mid);return m&&m.rec&&m.rec[mo]}).length;
+  const overwrite=events.filter(e=>e.on).reduce((n,e)=>{const o=shiEvOld(e);return n+(o?linked.filter(r=>e.cells[r.r]&&D.att.some(a=>a.event_id===o.id&&a.member_id===r.mid)).length:0)},0);
+  const opt=r=>{const ids=new Set(r.cands.map(c=>c.m.id));return`<option value="">— تجاهل الصف ده —</option>${r.cands.map(c=>`<option value="${c.m.id}" ${r.mid===c.m.id?"selected":""}>⭐ ${esc(nm(c.m.name))}</option>`).join("")}${members.filter(m=>!ids.has(m.id)).map(m=>`<option value="${m.id}" ${r.mid===m.id?"selected":""}>${esc(nm(m.name))}</option>`).join("")}`};
+  const sum=r=>{const n=events.filter(e=>e.on&&e.cells[r.r]),p=n.filter(e=>e.cells[r.r].s==="present").length;return`حضر ${p} من ${events.filter(e=>e.on).length}${Object.entries(r.x).map(([k,v])=>` · ${XF.find(x=>x[0]===k)[1]} ${v}`).join("")}`};
+  el.innerHTML=`<div class="w" style="padding:0"><div class="row" style="justify-content:space-between"><b>مراجعة استيراد ${com} · ${mo}</b><button class="g" onclick="shiClose()">✕ إلغاء</button></div>
+  ${has?`<div class="card" style="border-color:var(--warn)">⚠ ${has} عضو ليهم تقييم متسجل للشهر ده. أرقام الحضور والدرجات اللي في الشيت هتحل محل القديمة.</div>`:""}
+  ${overwrite?`<div class="card" style="border-color:var(--warn)">⚠ ${overwrite} تسجيل حضور موجود على الموقع هيتكتب فوقه.</div>`:""}
+  <div class="card"><b>الفعاليات (${events.length})</b>${events.map((e,i)=>`<div style="border-top:1px solid var(--bd);padding:8px 0;margin-top:6px">
+    <label class="row" style="flex-wrap:nowrap"><input type="checkbox" style="width:auto" ${e.on?"checked":""} onchange="shiSet(${i},'on',this.checked)"><b>${esc(e.title)}</b></label>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><select onchange="shiSet(${i},'kind',this.value)">${ks(com).map(([k,t])=>`<option value="${k}" ${e.kind===k?"selected":""}>${esc(t)}</option>`).join("")}</select><input type="date" value="${e.d}" onchange="shiSet(${i},'d',this.value)"></div>
+    <div class="mu" style="font-size:12px">${e.n} تسجيل · ${e.d&&shiEvOld(e)?"موجود على الموقع، هيتحدّث":"حدث جديد"}</div></div>`).join("")||`<p class="mu">مفيش فعاليات</p>`}</div>
+  <div class="card"><b>أسماء محتاجة مراجعة (${unsure.length})</b>${unsure.map(r=>`<div style="margin-top:8px"><div>${esc(r.name)} <span class="mu" style="font-size:12px">صف ${r.r}${r.mid?" · اقتراح، اتأكد منه":""}</span></div><select onchange="shiName(${rows.indexOf(r)},this.value)">${opt(r)}</select></div>`).join("")||`<p class="mu">كل الأسماء مطابقة ✓</p>`}</div>
+  <details class="card"><summary><b>التقييمات (${linked.length} عضو)</b></summary>${linked.map(r=>`<div style="margin-top:6px"><b>${esc(nm(members.find(x=>x.id===r.mid)?.name))}</b><div class="mu" style="font-size:12px">${sum(r)}</div></div>`).join("")}</details>
+  <details class="card"><summary>أعضاء في اللجنة مش في الشيت (${members.filter(m=>!linked.some(r=>r.mid===m.id)).length})</summary><div class="mu">${members.filter(m=>!linked.some(r=>r.mid===m.id)).map(m=>esc(nm(m.name))).join("، ")}</div></details>
+  ${bad.length?`<details class="card" style="border-color:var(--warn)" open><summary>ملاحظات على الشيت (${bad.length})</summary>${bad.map(b=>`<div style="font-size:13px">• ${esc(b)}</div>`).join("")}</details>`:""}
+  ${err.length?`<div class="card" style="border-color:var(--bad)">${err.map(b=>`<div class="err">${esc(b)}</div>`).join("")}</div>`:""}
+  <button style="width:100%;padding:13px" ${err.length||!linked.length||SHI.busy?"disabled":""} onclick="shiRun()">${SHI.busy?"جاري الاستيراد…":`✅ استيراد الكل (${events.filter(e=>e.on).length} فعالية · ${linked.length} عضو${skipped?` · ${skipped} متجاهَل`:""})`}</button></div>`;
+  el.scrollTop=top}
+async function shiRun(){
+  if(!SHI||SHI.busy||shiCheck().length)return;SHI.busy=true;shiDraw();
+  const {com,mo}=SHI,rows=SHI.rows.filter(r=>r.mid);
+  const ok=r=>{if(r.error)throw new Error(r.error.message);return r};
+  try{
+    await loadEv();const now=new Date().toISOString(),att=[];
+    for(const e of SHI.events.filter(x=>x.on)){
+      let ev=shiEvOld(e);
+      if(!ev){ev=ok(await sb.from("events").insert({created_by:me.id,kind:e.kind,title:e.title,d:e.d,committees:[com]}).select().single()).data;D.ev.push(ev)}
+      rows.forEach(r=>{const c=e.cells[r.r];if(c)att.push({event_id:ev.id,member_id:r.mid,status:c.s,q:c.q,l:c.l,by_member:me.id,updated_at:now})})}
+    for(let i=0;i<att.length;i+=200)ok(await sb.from("attendance").upsert(att.slice(i,i+200),{onConflict:"event_id,member_id"}));
+    await loadEv();
+    const recs=rows.map(r=>{const m=D.members.find(x=>x.id===r.mid);return{member_id:r.mid,month:mo,data:{...evMerge(m,mo),...r.x}}});
+    await tombSet(rows.map(r=>[r.mid,mo]),false);
+    ok(await sb.from("records").upsert(recs,{onConflict:"member_id,month"}));
+    recs.forEach(x=>{const m=D.members.find(y=>y.id===x.member_id);m.rec[mo]=x.data});
+    shiClose();toast(`اتستورد ${recs.length} تقييم لشهر ${mo} ✓`,"ok");render()
+  }catch(e){console.error(e);if(SHI){SHI.busy=false;shiDraw()}alert("الاستيراد وقف: "+e.message+"\nممكن يكون جزء اتحفظ. تقدر تعيد الاستيراد بأمان، الفعاليات اللي اتعملت مش هتتكرر.")}}
+
+/* ============ أرقام التليفونات (جدول member_contacts) + واتساب ============ */
+let PHI=null;
+/* بيوحّد الرقم المصري لشكل 01xxxxxxxxx ، ويرجّع "" لو مش رقم موبايل صحيح */
+function phNorm(v){
+  let s=String(v||"").replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632)).trim();const plus=s.startsWith("+");
+  s=s.replace(/[\s\-().‎‏‪-‮]/g,"");if(s.startsWith("+"))s=s.slice(1);
+  if(!/^\d+$/.test(s))return"";const intl=plus||s.startsWith("00");if(s.startsWith("00"))s=s.slice(2);
+  if(/^20?1[0125]\d{8}$/.test(s)&&s.startsWith("20"))s="0"+s.slice(2);else if(/^201[0125]\d{8}$/.test(s))s="0"+s.slice(2);
+  if(/^1[0125]\d{8}$/.test(s)&&!intl)s="0"+s;
+  if(/^01[0125]\d{8}$/.test(s))return s;
+  return intl&&s.length>=10&&s.length<=15&&!s.startsWith("20")?"+"+s:""}
+const phWa=p=>"https://wa.me/"+(p.startsWith("+")?p.slice(1):"2"+p);
+async function phLoad(){S.phLoading=1;const r=await sb.from("member_contacts").select("member_id,phone").limit(5000);S.phLoading=0;S.phErr=r.error?r.error.message:"";D.phones={};(r.data||[]).forEach(x=>{D.phones[x.member_id]=x.phone});render()}
+function phFilter(v){S.phQ=v;const q=String(v).trim().toLowerCase();document.querySelectorAll(".phrow").forEach(el=>{el.style.display=!q||el.dataset.n.includes(q)?"":"none"});document.querySelectorAll(".phcom").forEach(d=>{if(q)d.open=true;d.style.display=[...d.querySelectorAll(".phrow")].some(el=>el.style.display!=="none")?"":"none"})}
+function phTog(c,o){S.phOpen=S.phOpen||{};S.phOpen[c]=o}
+async function phSave(rows){const r=await sb.from("member_contacts").upsert(rows);if(r.error)throw new Error(/row-level|policy|permission/i.test(r.error.message)?"مفيش صلاحية. شغّل phones.sql في Supabase الأول.":r.error.message);D.phones=D.phones||{};rows.forEach(x=>{D.phones[x.member_id]=x.phone})}
+async function phEdit(id){const m=D.members.find(x=>x.id===id),v=prompt("رقم "+nm(m.name),(D.phones||{})[id]||"");if(v===null||!v.trim())return;const p=phNorm(v);if(!p){alert("الرقم مش صحيح");return}
+  try{await phSave([{member_id:id,phone:p}]);toast("اتحفظ ✓","ok");render()}catch(e){alert(e.message)}}
+function phonesView(){
+  if(!D.phones){if(!S.phLoading)phLoad();return`<div class="card">📱 بيحمّل الأرقام…</div>`}
+  setTimeout(()=>{if(S.phQ)phFilter(S.phQ)},0);
+  const total=D.members.filter(m=>D.phones[m.id]).length;
+  return`<div class="card"><b>📱 أرقام التليفونات</b><p class="mu" style="margin:4px 0">${total} من ${D.members.length} عضو ليهم رقم</p>${S.phErr?`<p class="err">${esc(S.phErr)}</p>`:""}
+  <div class="row"><button onclick="phPick()">⬆ استيراد أرقام من شيت</button><button class="g" onclick="phLoad()">🔄 تحديث</button></div>
+  <input placeholder="🔍 دوّر بالاسم أو الرقم" style="margin-top:8px" value="${esc(S.phQ||"")}" oninput="phFilter(this.value)"></div>
+  ${COM.map(c=>{const L=D.members.filter(m=>m.committee===c).sort((a,b)=>nm(a.name).localeCompare(nm(b.name)));if(!L.length)return"";
+    return`<details class="card phcom" ${(S.phOpen||{})[c]?"open":""} ontoggle="phTog('${c}',this.open)"><summary><b>${c}</b> <span class="mu">${L.filter(m=>D.phones[m.id]).length} / ${L.length}</span></summary>${L.map(m=>{const p=D.phones[m.id]||"",n=p?phNorm(p):"";
+      return`<div class="row phrow" data-n="${esc((nm(m.name)+" "+p).toLowerCase())}" style="flex-wrap:nowrap;justify-content:space-between;border-top:1px solid var(--bd);padding:8px 0;margin-top:6px"><div style="min-width:0"><b style="font-size:14px">${esc(nm(m.name))}</b><div class="mu" dir="ltr" style="text-align:right">${esc(p||"مفيش رقم")}</div></div>
+      <div class="row" style="flex-wrap:nowrap">${n?`<a class="btn" style="background:#25d366;color:#04210f;text-decoration:none;white-space:nowrap" href="${phWa(n)}" target="_blank" rel="noopener noreferrer">💬 واتساب</a>`:""}<button class="g" onclick="phEdit('${m.id}')">✏️</button></div></div>`}).join("")}</details>`}).join("")}`}
+/* ---- الاستيراد ---- */
+function phPick(){const i=document.createElement("input");i.type="file";i.accept=".xlsx,.xls,.csv";i.onchange=()=>phFile(i.files[0]);i.click()}
+async function phFile(file){
+  if(!file)return;
+  try{
+    const buf=await file.arrayBuffer();await loadLib(IMP_SHEETJS,"XLSX");
+    const wb=/\.csv$/i.test(file.name)?XLSX.read(new TextDecoder().decode(buf),{type:"string",raw:true}):XLSX.read(buf,{type:"array"});
+    const G=shiCore(),rows=[],bad=[],H={name:/^(الاسم|اسم|.*name)/i,phone:/موبايل|تليفون|تلفون|هاتف|واتس|رقم|phone|mobile|whats/i,email:/mail|الايميل|الإيميل|البريد/i};
+    wb.SheetNames.forEach(sn=>{const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:""});if(!A.length)return;
+      let hi=-1,cn=-1,cp=-1,ce=-1;
+      for(let i=0;i<Math.min(A.length,10);i++){const h=A[i].map(x=>String(x).trim()),p=h.findIndex(x=>H.phone.test(x)&&!phNorm(x)),n=h.findIndex((x,j)=>j!==p&&H.name.test(x));if(p>=0&&n>=0){hi=i;cp=p;cn=n;ce=h.findIndex(x=>H.email.test(x));break}}
+      if(hi<0){const w=Math.max(...A.map(r=>r.length));for(let j=0;j<w;j++)if(A.filter(r=>phNorm(r[j])).length>A.length/2){cp=j;break}cn=cp===0?1:0;if(cp<0){bad.push(`شيت "${sn}": مش لاقي عمود أرقام`);return}}
+      A.slice(hi+1).forEach(r=>{const name=nm(r[cn]),raw=String(r[cp]||"").trim(),email=ce>=0?String(r[ce]).trim().toLowerCase():"";if(!name&&!raw)return;
+        const phone=phNorm(raw);if(!phone){if(raw)bad.push(`${name||"بدون اسم"}: رقم غير صحيح "${raw}"`);return}rows.push({name:name||email,email,phone})})});
+    if(!rows.length){alert("مفيش أرقام صالحة في الملف."+(bad.length?"\n"+bad.slice(0,5).join("\n"):""));return}
+    if(!D.phones)await phLoad();
+    rows.forEach(w=>{const by=w.email&&D.members.find(m=>String(m.email||"").toLowerCase()===w.email);if(by){w.mid=by.id;w.ok=true;w.cands=[]}else shiMatch(w,D.members,G.normName)});
+    PHI={rows,bad,busy:false};phDraw();
+  }catch(e){console.error(e);alert("تعذر قراءة الملف: "+e.message)}}
+function phClose(){const el=document.getElementById("phm");if(el)el.remove();document.body.style.overflow="";PHI=null}
+function phName(i,v){PHI.rows[i].mid=v;phDraw()}
+function phDraw(){
+  let el=document.getElementById("phm"),top=0;
+  if(!el){el=document.createElement("div");el.id="phm";el.style.cssText="position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:max(14px,env(safe-area-inset-top)) 12px 90px";document.body.appendChild(el);document.body.style.overflow="hidden"}else top=el.scrollTop;
+  const {rows,bad}=PHI,all=[...D.members].sort((a,b)=>nm(a.name).localeCompare(nm(b.name))),byId=Object.fromEntries(all.map(m=>[m.id,m]));
+  const linked=rows.filter(r=>r.mid),seen={};linked.forEach(r=>(seen[r.mid]=seen[r.mid]||new Set()).add(r.phone));
+  const dup=Object.keys(seen).filter(k=>seen[k].size>1),unsure=rows.filter(r=>!r.ok),change=linked.filter(r=>D.phones[r.mid]&&D.phones[r.mid]!==r.phone);
+  const label=m=>`${esc(nm(m.name))} (${esc(m.committee)})`;
+  el.innerHTML=`<div class="w" style="padding:0"><div class="row" style="justify-content:space-between"><b>مراجعة الأرقام</b><button class="g" onclick="phClose()">✕ إلغاء</button></div>
+  <div class="card"><b>أسماء محتاجة مراجعة (${unsure.length})</b>${unsure.map(r=>{const ids=new Set(r.cands.map(c=>c.m.id));return`<div style="margin-top:8px"><div>${esc(r.name)} · <span dir="ltr">${r.phone}</span></div><select onchange="phName(${rows.indexOf(r)},this.value)"><option value="">— تجاهل —</option>${r.cands.map(c=>`<option value="${c.m.id}" ${r.mid===c.m.id?"selected":""}>⭐ ${label(c.m)}</option>`).join("")}${all.filter(m=>!ids.has(m.id)).map(m=>`<option value="${m.id}" ${r.mid===m.id?"selected":""}>${label(m)}</option>`).join("")}</select></div>`}).join("")||`<p class="mu">كل الأسماء مطابقة ✓</p>`}</div>
+  ${change.length?`<details class="card" style="border-color:var(--warn)" open><summary>أرقام هتتغير (${change.length})</summary>${change.map(r=>`<div style="font-size:13px">${label(byId[r.mid])}: <span dir="ltr">${esc(D.phones[r.mid])} → ${r.phone}</span></div>`).join("")}</details>`:""}
+  <details class="card"><summary>المطابقين (${linked.length})</summary>${linked.map(r=>`<div style="font-size:13px">${label(byId[r.mid])} · <span dir="ltr">${r.phone}</span></div>`).join("")}</details>
+  ${bad.length?`<details class="card" style="border-color:var(--warn)" open><summary>مش هيتستورد (${bad.length})</summary>${bad.map(b=>`<div style="font-size:13px">• ${esc(b)}</div>`).join("")}</details>`:""}
+  ${dup.length?`<div class="card" style="border-color:var(--bad)">${dup.map(k=>`<div class="err">${label(byId[k])} متربط بأكتر من رقم</div>`).join("")}</div>`:""}
+  <button style="width:100%;padding:13px" ${dup.length||!linked.length||PHI.busy?"disabled":""} onclick="phRun()">${PHI.busy?"جاري الحفظ…":`✅ حفظ ${Object.keys(seen).length} رقم`}</button></div>`;
+  el.scrollTop=top}
+async function phRun(){if(!PHI||PHI.busy)return;PHI.busy=true;phDraw();
+  const u={};PHI.rows.filter(r=>r.mid).forEach(r=>{u[r.mid]={member_id:r.mid,phone:r.phone}});const L=Object.values(u);
+  try{for(let i=0;i<L.length;i+=200)await phSave(L.slice(i,i+200));phClose();toast(`اتحفظ ${L.length} رقم ✓`,"ok");render()}catch(e){if(PHI){PHI.busy=false;phDraw()}alert(e.message)}}
