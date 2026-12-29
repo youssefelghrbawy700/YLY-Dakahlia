@@ -1422,7 +1422,7 @@ function adminView(){
   if(S.tab==="chat")sub="";else if(S.tab==="home")sub=ckMemberCard()+homeView();
   else if(S.tab==="members")sub=`<div class="row" style="margin-bottom:12px"><button onclick="S.modal={t:'mem'};render()">➕ عضو جديد</button><button class="g" onclick="S.modal={t:'imp'};render()">⬆ استيراد</button><button class="g" onclick="S.modal={t:'flimp'};S.flImp=null;render()">🔗 استيراد المتابعة</button><button class="g" onclick="backup()">⬇ Excel</button></div>`+(pend?`<div class="card" style="border-color:var(--warn)"><div class="row"><b style="flex:1">🆕 ${pend} طلب تسجيل جديد</b><button onclick="S.tab='req';render()">مراجعة</button></div></div>`:"")+`<div class="grid"><div class="card" style="cursor:pointer" onclick="S.mflt='all';S.mcf='all';S.mq='';render()"><div class="mu">إجمالي الأعضاء</div><div class="big">${D.members.length}</div></div><div class="card" style="cursor:pointer" onclick="navGo('dash')"><div class="mu">متوسط التقييم</div><div class="big">${avg}</div></div></div><div style="height:12px"></div>`+(()=>{const nb=D.members.filter(m=>m.role!=="Board"),bd=D.members.filter(m=>m.role==="Board"),cs=comms().filter(c=>nb.some(m=>m.committee===c)),cf=cs.includes(S.mcf)||S.mcf==="__b"?S.mcf:"all";return`<div class="tabs"><button class="${cf==="all"?"on":""}" onclick="S.mcf='all';render()">الكل (${nb.length})</button>${cs.map(c=>`<button class="${cf===c?"on":""}" onclick="S.mcf='${esc(c)}';render()">${esc(c)} (${nb.filter(m=>m.committee===c).length})</button>`).join("")}${bd.length?`<button class="${cf==="__b"?"on":""}" onclick="S.mcf='__b';render()">🏛 البورد (${bd.length})</button>`:""}</div><div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap"><input id="mq" placeholder="🔎 بحث بالاسم أو اللجنة أو الدور" value="${esc(S.mq||"")}" oninput="S.mq=this.value;$('#mlist').innerHTML=mlistHtml()" style="flex:1;min-width:160px"><select onchange="S.mflt=this.value;render()">${[["all","كل الأعضاء"],["need","محتاجين متابعة (أقل من 75% أو نازل)"],["warn","عندهم إنذارات"],["low","تقدير C أو أقل (آخر شهر)"],["noeval","مالهومش تقييم آخر شهر"]].map(([v,t])=>`<option value="${v}" ${(S.mflt||"all")===v?"selected":""}>${t}</option>`).join("")}</select><select onchange="S.msrt=this.value;render()">${MSRT.map(([v,t])=>`<option value="${v}" ${(S.msrt||"name_asc")===v?"selected":""}>${t}</option>`).join("")}</select></div>${tvSeg()}<div id="bulkbar">${bulkHtml()}</div><div id="mlist">${mlistHtml()}</div>`})();
   else if(S.tab==="evals")sub=evalsView();
-  else if(S.tab==="events")sub=eventsView();
+  else if(S.tab==="events")sub=dupCard()+eventsView();
   else if(S.tab==="tasks")sub=tasksView();
   else if(S.tab==="axes")sub=axesView();
   else if(S.tab==="bello")sub=belloView();
@@ -3886,7 +3886,8 @@ function render(){
   if(same&&app.firstElementChild&&!app.querySelector(".sk")){try{morphInto(app,h)}catch(e){console.error(e);app.innerHTML=h}}
   else{app.innerHTML=h;app.classList.remove("pg-in");void app.offsetWidth;app.classList.add("pg-in")}
   try{morphInto($("#nv"),navH)}catch(e){$("#nv").innerHTML=navH}
-  const mk=JSON.stringify([ok?S.modal:null,!!S.more&&!!navH,!!S.nt]);mdl.innerHTML=(ok?modal():"")+moreHtml()+ntHtml();
+  const mk=JSON.stringify([ok?S.modal:null,!!S.more&&!!navH,!!S.nt]);let mh="";if(ok)try{mh=modal()||""}catch(e){console.error(e);S.modal=null;setTimeout(()=>toast("حصل خطأ في فتح النافذة: "+e.message,"bad"),0)}
+  mdl.innerHTML=mh+moreHtml()+ntHtml();
   if(mk===MKEY){const o=mdl.querySelector(".ov");if(o)o.classList.add("still")}MKEY=mk;
   if(loaded&&me&&!HINIT){HINIT=true;try{history.replaceState({tab:S.tab},"")}catch(e){}}
   {const ov=!!(ok||(S.more&&navH)||S.nt);if(ov&&!OVH){OVH=true;try{history.pushState({ov:1},"")}catch(e){}}else if(!ov&&OVH){OVH=false;_ign++;try{history.back()}catch(e){_ign--}}}
@@ -4033,7 +4034,7 @@ function annChecks(k){
   if(fut.length)C.push({lvl:"info",t:"أحداث لسه ما حصلتش",s:fut.length+" حدث في الشهر ده تاريخه لسه جاي، فنتايجه مش هتتحسب لحد ما يحصل",L:fut.map(e=>`${esc(e.title)} · ${fmtD(e.d)}`)});
   const tks=D.ev.filter(e=>tkIsTask(e)&&evMo(e.d)===k).map(e=>({e,n:tkSubs().filter(s=>s.event_id===e.id&&s.state==="pending"&&tkHas(s)).length})).filter(x=>x.n);
   C.push({lvl:tks.length?"warn":"ok",t:"تسليمات تاسكات مستنية مراجعة",ok:"مفيش تسليمات متعلّقة",s:tks.reduce((a,x)=>a+x.n,0)+" تسليم لسه ما اتراجعش",L:tks.map(x=>`${esc(x.e.title)} — ${x.n} تسليم`)});
-  const ss=(D.ss||[]).filter(s=>s.token&&s.enabled!==false);
+  const ss=Object.values(D.ss||{}).filter(s=>s.token&&s.enabled!==false);
   if(ss.length){const bad=ss.map(s=>{const a=s.last_seen?Date.now()-new Date(s.last_seen):null;return a==null?`${esc(s.committee)}: الشيت عمره ما اتصل بالموقع`:a>30*60000?`${esc(s.committee)}: الشيت واقف ${ssAgo(s.last_seen)}`:null}).filter(Boolean);
     C.push({lvl:bad.length?"warn":"ok",t:"مزامنة الشيتات",ok:"كل الشيتات متصلة",s:bad.length+" شيت مش بيتصل بالموقع",L:bad})}
   const pend=D.signups.filter(s=>s.status==="pending").length,chg=(D.chg||[]).filter(x=>x.status==="pending").length;
@@ -6596,7 +6597,8 @@ function shiMatch(w,members,norm){
   w.cands=members.map(m=>{const u=norm(m.name).split(" ");let hit=0;t.forEach(x=>{if(u.some(y=>y===x||(x.length>3&&shiDist(x,y)<=(x.length>6?2:1))))hit++});return{m,sc:hit/t.length,hit}}).filter(c=>c.hit>=2||c.sc===1).sort((a,b)=>b.sc-a.sc).slice(0,5);
   const [a,b]=w.cands;w.ok=false;w.mid=a&&a.sc>=.66&&(!b||a.sc-b.sc>.2)?a.m.id:""}
 function shiEvOld(e){const L=D.ev.filter(x=>x.d===e.d&&x.kind===e.kind&&evApplies(x,{committee:SHI.com})),same=L.find(x=>nm(x.title)===nm(e.title));
-  return same||(L.length===1&&SHI.events.filter(y=>y.on&&y.d===e.d&&y.kind===e.kind).length<2?L[0]:undefined)}
+  return same||(L.length===1&&SHI.events.filter(y=>y.on&&y.d===e.d&&y.kind===e.kind).length<2?L[0]:undefined)||(e.share===false?undefined:shiEvShared(e))}
+const shiEvShared=e=>D.ev.find(x=>x.d===e.d&&x.kind===e.kind&&!x.submit_open&&(x.committees||[]).length&&!x.committees.includes(SHI.com)&&nm(x.title)===nm(e.title));
 function shiSet(i,k,v){SHI.events[i][k]=v;shiDraw()}
 function shiName(i,v){SHI.rows[i].mid=v;shiDraw()}
 function shiClose(){const el=document.getElementById("shim");if(el)el.remove();document.body.style.overflow="";SHI=null}
@@ -6623,7 +6625,7 @@ function shiDraw(){
   <div class="card"><b>الفعاليات (${events.length})</b>${events.map((e,i)=>`<div style="border-top:1px solid var(--bd);padding:8px 0;margin-top:6px">
     <label class="row" style="flex-wrap:nowrap"><input type="checkbox" style="width:auto" ${e.on?"checked":""} onchange="shiSet(${i},'on',this.checked)"><b>${esc(e.title)}</b></label>
     <div class="row" style="flex-wrap:nowrap;margin-top:4px"><select onchange="shiSet(${i},'kind',this.value)">${ks(com).map(([k,t])=>`<option value="${k}" ${e.kind===k?"selected":""}>${esc(t)}</option>`).join("")}</select><input type="date" value="${e.d}" onchange="shiSet(${i},'d',this.value)"></div>
-    <div class="mu" style="font-size:12px">${e.n} تسجيل · ${e.d&&shiEvOld(e)?"موجود على الموقع، هيتحدّث":"حدث جديد"}</div></div>`).join("")||`<p class="mu">مفيش فعاليات</p>`}</div>
+    ${e.d&&shiEvShared(e)?`<label class="row" style="flex-wrap:nowrap;font-size:13px;margin-top:4px"><input type="checkbox" style="width:auto" ${e.share===false?"":"checked"} onchange="shiSet(${i},'share',this.checked)"> نفس حدث ${esc(shiEvShared(e).committees.join(" + "))}، ضم ${com} عليه</label>`:""}<div class="mu" style="font-size:12px">${e.n} تسجيل · ${e.d&&shiEvOld(e)?"موجود على الموقع، هيتحدّث":"حدث جديد"}</div></div>`).join("")||`<p class="mu">مفيش فعاليات</p>`}</div>
   <div class="card"><b>أسماء محتاجة مراجعة (${unsure.length})</b>${unsure.map(r=>`<div style="margin-top:8px"><div>${esc(r.name)} <span class="mu" style="font-size:12px">صف ${r.r}${r.mid?" · اقتراح، اتأكد منه":""}</span></div><select onchange="shiName(${rows.indexOf(r)},this.value)">${opt(r)}</select></div>`).join("")||`<p class="mu">كل الأسماء مطابقة ✓</p>`}</div>
   <details class="card"><summary><b>التقييمات (${linked.length} عضو)</b></summary>${linked.map(r=>`<div style="margin-top:6px"><b>${esc(nm(members.find(x=>x.id===r.mid)?.name))}</b><div class="mu" style="font-size:12px">${sum(r)}</div></div>`).join("")}</details>
   <details class="card"><summary>أعضاء في اللجنة مش في الشيت (${members.filter(m=>!linked.some(r=>r.mid===m.id)).length})</summary><div class="mu">${members.filter(m=>!linked.some(r=>r.mid===m.id)).map(m=>esc(nm(m.name))).join("، ")}</div></details>
@@ -6641,6 +6643,7 @@ async function shiRun(){
     for(const e of SHI.events.filter(x=>x.on)){
       let ev=shiEvOld(e);
       if(!ev){ev=ok(await sb.from("events").insert({created_by:me.id,kind:e.kind,title:e.title,d:e.d,committees:[com]}).select().single()).data;D.ev.push(ev);if(undo){undo.data.created.push(ev.id);ok(await sb.from("import_log").update({data:undo.data}).eq("id",undo.id))}}
+      else if((ev.committees||[]).length&&!ev.committees.includes(com)){const cs=comsUnion([...ev.committees,com],ev.kind);ok(await sb.from("events").update({committees:cs}).eq("id",ev.id));ev.committees=cs}
       rows.forEach(r=>{const c=e.cells[r.r];if(c)att.push({event_id:ev.id,member_id:r.mid,status:c.s,q:c.q,l:c.l,by_member:me.id,updated_at:now})})}
     for(let i=0;i<att.length;i+=200)ok(await sb.from("attendance").upsert(att.slice(i,i+200),{onConflict:"event_id,member_id"}));
     await loadEv();
@@ -6755,7 +6758,8 @@ async function shiSnapshot(S_,rows,mo){
   const ids=rows.map(r=>r.mid),old=[...new Set(S_.events.filter(e=>e.on).map(e=>(shiEvOld(e)||{}).id).filter(Boolean))];
   const rec=await sb.from("records").select("member_id,month,data").eq("month",mo).in("member_id",ids);if(rec.error)throw new Error(rec.error.message);
   let att={data:[]};if(old.length){att=await allAtt("*",q=>q.in("event_id",old).in("member_id",ids));if(att.error)throw new Error(att.error.message)}
-  const data={members:ids,recs:rec.data||[],att:att.data,old,created:[]};
+  const coms=D.ev.filter(x=>old.includes(x.id)).map(x=>({id:x.id,committees:x.committees||[]}));
+  const data={members:ids,recs:rec.data||[],att:att.data,old,created:[],coms};
   const r=await sb.from("import_log").insert({com:S_.com,month:mo,data}).select("id").single();
   if(r.error)return confirm("مش هقدر أحفظ نسخة للتراجع (شغّل import_undo.sql الأول).\n\nتكمّل الاستيراد من غير زرار تراجع؟")?null:false;
   return{id:r.data.id,data}}
@@ -6772,6 +6776,7 @@ async function impUndo(id){
     const x=ok(await sb.from("import_log").select("*").eq("id",id).single()).data,d=x.data;
     if(!confirm(`هترجّع تقييمات وحضور ${d.members.length} عضو (${x.com} · ${ml(x.month)}) لحالتهم قبل الاستيراد.\nأي تعديل عملته عليهم بعد الاستيراد هيضيع. متأكد؟`))return;
     S.undoing=1;render();
+    for(const c of d.coms||[])ok(await sb.from("events").update({committees:c.committees}).eq("id",c.id));
     const all=[...d.old,...d.created];
     if(all.length)ok(await sb.from("attendance").delete().in("event_id",all).in("member_id",d.members));
     for(let i=0;i<d.att.length;i+=200)ok(await sb.from("attendance").upsert(d.att.slice(i,i+200),{onConflict:"event_id,member_id"}));
@@ -6818,3 +6823,37 @@ function absCard(){
 function lateWa(late,mo){
   if(!D.phones&&!S.phLoading)phLoad();
   return`<details ${S.lateOpen?"open":""} ontoggle="S.lateOpen=this.open" style="margin-top:8px"><summary style="font-size:13px">تذكير بالواتساب</summary>${late.map(x=>`<div class="row" style="flex-wrap:nowrap;justify-content:space-between;border-top:1px solid var(--bd);padding:7px 0"><div style="min-width:0"><div style="font-size:14px">${esc(nm(x.g.name))}</div><div class="mu" style="font-size:12px">ناقص ${x.miss.length} من ${x.total}</div></div>${waLink(x.g.id,`أهلاً ${nm(x.g.name).split(" ")[0]}، لسه ناقص تقييمات ${ml(mo)} للأعضاء دول:\n${x.miss.map(m=>"- "+nm(m.name)).join("\n")}\nياريت تكمّلهم 🙏`)}</div>`).join("")}</details>`}
+
+/* ============ دمج الأحداث المكررة بين اللجان ============ */
+/* لو كل اللجان اللي عندها النوع ده موجودة → [] يعني "كل اللجان" */
+const comsUnion=(list,kind)=>{const u=[...new Set(list)];return COM4.filter(c=>ks(c).some(([k])=>k===kind)).every(c=>u.includes(c))?[]:u};
+function dupGroups(){
+  const g={};D.ev.forEach(e=>{if(e.submit_open||!(e.committees||[]).length)return;const k=e.kind+"|"+e.d+"|"+nm(e.title).toLowerCase();(g[k]=g[k]||[]).push(e)});
+  /* بندمج بس لو مفيش لجنة متكررة بين الأحداث */
+  return Object.entries(g).filter(([,L])=>{const c=L.flatMap(e=>e.committees);return L.length>1&&new Set(c).size===c.length}).sort((a,b)=>b[1][0].d.localeCompare(a[1][0].d))}
+function dupCard(){
+  if(!isAdm())return"";const G=dupGroups();if(!G.length)return"";S.dupOff=S.dupOff||{};const n=G.filter(([k])=>!S.dupOff[k]).length;
+  return`<details class="card" style="border-color:var(--warn)" ${S.dupOpen?"open":""} ontoggle="S.dupOpen=this.open"><summary><b>🔗 أحداث متكررة بين اللجان (${G.length})</b></summary>
+  ${G.map(([k,L],i)=>`<label class="row" style="flex-wrap:nowrap;border-top:1px solid var(--bd);padding:8px 0;margin-top:6px"><input type="checkbox" style="width:auto" ${S.dupOff[k]?"":"checked"} onchange="dupTog(${i},this.checked)"><div><div style="font-size:14px">${esc(L[0].title)} · ${fmtD(L[0].d)}</div><div class="mu" style="font-size:12px">${L.map(e=>esc(e.committees.join(" + "))).join(" ، ")}</div></div></label>`).join("")}
+  <button style="width:100%;margin-top:8px" ${n&&!S.merging?"":"disabled"} onclick="dupMerge()">${S.merging?"جاري الدمج…":`دمج المحدد (${n})`}</button></details>`}
+function dupTog(i,on){const G=dupGroups();if(G[i])S.dupOff[G[i][0]]=!on;render()}
+async function dupMerge(){
+  if(S.merging)return;const G=dupGroups().filter(([k])=>!(S.dupOff||{})[k]);
+  if(!G.length||!confirm(`هتدمج ${G.length} حدث. الحضور هيتنقل كله، والدمج مالوش تراجع. متأكد؟`))return;
+  const ok=r=>{if(r.error)throw new Error(r.error.message);return r};S.merging=1;render();let done=0;
+  try{
+    for(const[,L]of G){
+      const[keep,...rest]=L,cs=comsUnion(L.flatMap(e=>e.committees),keep.kind);
+      ok(await sb.from("events").update({committees:cs}).eq("id",keep.id));
+      for(const o of rest){
+        ok(await sb.from("attendance").update({event_id:keep.id}).eq("event_id",o.id));
+        /* ما نمسحش الحدث القديم غير لما نتأكد إن حضوره اتنقل */
+        const left=ok(await sb.from("attendance").select("member_id").eq("event_id",o.id).limit(1)).data;if(left.length)throw new Error("الحضور ما اتنقلش (صلاحيات)");
+        ok(await sb.from("events").delete().eq("id",o.id))}
+      done++}
+    /* نسخ التراجع اللي بتشاور على أحداث اتدمجت مبقتش صالحة */
+    const gone=G.flatMap(([,L])=>L.map(e=>e.id)),lg=await sb.from("import_log").select("id,data");
+    for(const x of lg.data||[]){if([...(x.data.old||[]),...(x.data.created||[])].some(id=>gone.includes(id)))await sb.from("import_log").delete().eq("id",x.id)}
+    toast(`اتدمج ${done} حدث ✓`,"ok")
+  }catch(e){alert(`اتدمج ${done} ووقف: ${e.message}`)}
+  await loadEv();S.merging=0;S.impLog=null;render()}
