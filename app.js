@@ -163,7 +163,7 @@ function memberView(m,own){
   if(!has)return(own&&!m.avatar_url?avatarBanner():"")+head+(own?ckMemberCard():"")+(own?qrCard():"")+(w!=null?`<div class="card"><div class="mu">الإنذارات المستلمة</div><div class="big" style="color:${w?"var(--bad)":"var(--ok)"}">${w}</div></div>`:"")+`<div class="card"><p style="margin:0">لم يتم إعلان أي تقييم بعد. هيظهر هنا أول ما الإدارة تعلن نتيجة الشهر.</p></div>`;
   if(own&&pos>0&&pos<=3&&rk.length>3&&!S.conf){S.conf=1;setTimeout(confetti,500)}
   return(own&&!m.avatar_url?avatarBanner():"")+head+(()=>{const pc=score(m)/maxS(m.committee);return`<div class="card"><div class="row" style="flex-wrap:nowrap;gap:16px">${ringSvg(pc,Math.round(pc*100)+"%")}<div style="flex:1;min-width:0"><div class="mu">تقييمك الحالي</div><div class="big">${score(m)}<span class="mu">/${maxS(m.committee)}</span></div><div class="mu">الترتيب ${pos} من ${rk.length} في اللجنة</div><div class="mu">آخر إعلان: ${ml(last(m))}</div></div>${w!=null?`<div style="text-align:center"><div class="mu">الإنذارات</div><div class="big" style="color:${w?"var(--bad)":"var(--ok)"}">${w}</div></div>`:""}</div></div>`})()+(own?ckMemberCard():"")+badgesHtml(m,pos,rk.length)+`
-  ${own?qrCard():""}<div class="card" style="margin-top:12px"><b>تطور أدائك عبر الشهور</b>${chart(m)}${monthsCmp(m)}</div>
+  ${own?qrCard():""}<div class="card" style="margin-top:12px"><b>تطور أدائك عبر الشهور</b>${chart(m)}${monthsCmp(m)}</div>${own?"":trendsHtml(m)}
   <div class="card"><b>تفاصيل آخر شهر (${ml(last(m))})</b>${breakdown(m)}</div>
   <div class="card"><b>🏆 ترتيب اللجنة</b>${rk.filter(x=>months(x).length).map((x,i)=>`<div class="lb ${x.id===m.id?"me":""}"><span>${denseRank(rk.filter(y=>months(y).length))[i]}</span><span style="flex:1">${esc(nm(x.name))}</span>${gpill(x)}<b>${score(x)}</b></div>`).join("")}</div>`;
 }
@@ -6533,6 +6533,7 @@ const shiCard=()=>`<div class="card"><b>📥 استيراد شيت تقييم</b
   <div class="row" style="flex-wrap:nowrap"><select id="shi_c">${COM4.map(c=>`<option>${c}</option>`).join("")}</select><input type="month" id="shi_m" value="${curMonth()}"></div>
   <label class="btn" style="display:block;text-align:center;margin-top:8px">اختار ملف الشيت<input type="file" accept=".xlsx,.xls" hidden onchange="shiLoad(this.files[0]);this.value=''"></label></div>`;
 const shiCore=()=>new Function(document.getElementById("gs-src").textContent+";return{detectLayout,normName,cellNorm,colsOf,parseEvDate,titleKind}")();
+const shiExpand=f=>f.replace(/\$/g,"").replace(/([A-Z]+)5:([A-Z]+)5/g,(m,a,b)=>{const x=XLSX.utils.decode_col(a),y=XLSX.utils.decode_col(b),o=[];for(let c=x;c<=y&&o.length<200;c++)o.push(XLSX.utils.encode_col(c)+"5");return o.join(",")});
 async function shiLoad(file){
   const com=$("#shi_c").value,mo=$("#shi_m").value;if(!file)return;if(!/^\d{4}-\d{2}$/.test(mo)){alert("اختار الشهر");return}
   try{
@@ -6542,7 +6543,7 @@ async function shiLoad(file){
     let ws=null,L=null,maxR=0;
     for(const n of names){const s=wb.Sheets[n];if(!s["!ref"])continue;const rg=XLSX.utils.decode_range(s["!ref"]),f5=[],row2=[];
       for(let c=0;c<=rg.e.c;c++){const a=s[XLSX.utils.encode_cell({r:4,c})],b=s[XLSX.utils.encode_cell({r:1,c})];f5.push(a&&a.f?"="+a.f.replace(/^=/,""):"");row2.push(b?b.v:"")}
-      const l=G.detectLayout(f5,row2);if(l.sections.length){ws=s;L=l;maxR=Math.min(rg.e.r+1,600);break}}
+      const l=G.detectLayout(f5.map(shiExpand),row2);if(l.sections.length){ws=s;L=l;maxR=Math.min(rg.e.r+1,600);break}}
     if(!ws){alert("مقدرتش أتعرف على تنسيق الشيت. لازم يكون نفس قالب التقييم ومعاه المعادلات (Excel مش CSV).");return}
     const val=(r,c)=>{const x=ws[XLSX.utils.encode_cell({r:r-1,c:c-1})];return x&&x.v!=null?x.v:""};
     const rows=[];
@@ -6561,6 +6562,16 @@ async function shiLoad(file){
       let kind=sec.kind;if(kind==="mt")kind=G.titleKind(title)==="se"?"se":"mt";
       if(!ks(com).some(([k])=>k===kind)){bad.push(`${title}: النوع ده مش محسوب للجنة ${com} (مش هيتستورد)`);return}
       events.push({title,kind,d:G.parseEvDate(title,mo,cd)||"",on:true,cells,n})}));
+    const covered=new Set(Object.values(L.extras));L.sections.forEach(s=>{s.titles.forEach(c=>covered.add(c));s.parts.forEach(p=>p.cells.forEach(c=>covered.add(c)))});
+    const lastC=XLSX.utils.decode_range(ws["!ref"]).e.c+1;
+    for(let c=2;c<=lastC;c++){if(covered.has(c))continue;
+      const th=ws[XLSX.utils.encode_cell({r:2,c:c-1})],title=String(th?th.w||th.v||"":"").trim();if(!title)continue;
+      const vals=rows.map(w=>[w.r,G.cellNorm(val(w.r,c))]).filter(x=>x[1]!=="");if(!vals.length||!vals.every(x=>SM[x[1]]))continue;
+      const tk=G.titleKind(title),kind=tk==="se"?"se":tk||"sh";if(!ks(com).some(([k])=>k===kind))continue;
+      const d=G.parseEvDate(title,mo,cd)||"",cells={};vals.forEach(([r,a])=>cells[r]={s:SM[a],q:null,l:null});
+      events.push({title,kind,d,on:!!(d||/نزول|field|visit/i.test(title)),cells,n:vals.length});
+      bad.push(`"${title}" (عمود ${XLSX.utils.encode_col(c-1)}) مش جوه قسم معروف في القالب، راجع نوعه وتاريخه`)}
+    if(ks(com).some(([k])=>k==="sh")&&!events.some(e=>e.kind==="sh"))bad.push("ملقتش أي نزولة فيها بيانات في الشيت");
     rows.forEach(w=>{xs(com).forEach(([k,label])=>{const c=L.extras[k];if(!c)return;const v=G.cellNorm(val(w.r,c));if(v==="")return;
       const max=cfg(com).x[k],num=+v;if(!(num>=0)){bad.push(`${w.name}: ${label} قيمة غير صحيحة "${v}"`);return}
       if(num>max)bad.push(`${w.name}: ${label} = ${num} أكبر من ${max}، هيتسجل ${max}`);w.x[k]=Math.min(num,max)})});
@@ -6700,3 +6711,31 @@ function phDraw(){
 async function phRun(){if(!PHI||PHI.busy)return;PHI.busy=true;phDraw();
   const u={};PHI.rows.filter(r=>r.mid).forEach(r=>{u[r.mid]={member_id:r.mid,phone:r.phone}});const L=Object.values(u);
   try{for(let i=0;i<L.length;i+=200)await phSave(L.slice(i,i+200));phClose();toast(`اتحفظ ${L.length} رقم ✓`,"ok");render()}catch(e){if(PHI){PHI.busy=false;phDraw()}alert(e.message)}}
+
+/* ============ كيرفات العضو على مدار الشهور ============ */
+/* نسبة الحضور لنوع معيّن في شهر (null = مفيش حاجة من النوع ده في الشهر) */
+const kindPct=(r,k)=>{const a=r[k]||[0,0];return a[1]?Math.round(100*Math.min(1,(a[0]+gx(r,k))/a[1])):null};
+function lineChart(ms,series,label){
+  const W=Math.max(320,ms.length*56+50),H=150,L=34,R=18,T=18,B=24,x=i=>L+(ms.length>1?i*(W-L-R)/(ms.length-1):(W-L-R)/2),y=v=>H-B-v/100*(H-T-B);
+  const yrs=new Set(ms.map(k=>k.slice(0,4))).size>1;
+  return`<div style="overflow-x:auto;direction:ltr"><svg viewBox="0 0 ${W} ${H}" style="min-width:${W}px;width:100%;max-width:${Math.max(W,460)}px" role="img" aria-label="${esc(label)}">`+
+  [0,50,100].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--bd)"/><text x="2" y="${y(v)+3}" font-size="9" fill="var(--mu)">${v}%</text>`).join("")+
+  ms.map((k,i)=>`<text x="${x(i)}" y="${H-7}" font-size="9" text-anchor="middle" fill="var(--mu)">${MO[+k.slice(5)-1]}${yrs?" "+k.slice(2,4):""}</text>`).join("")+
+  series.map((s,n)=>{let d="",pen=false,dots="";s.v.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?"L":"M")+x(i)+" "+y(v);pen=true;
+    dots+=`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="var(--card)" stroke="${s.c}" stroke-width="2"/><text x="${x(i)}" y="${y(v)+(n?14:-7)}" font-size="10" text-anchor="middle" fill="${s.c}">${v}</text>`});
+    return`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>${dots}`}).join("")+`</svg></div>`}
+function trendsHtml(m){
+  const ms=months(m);if(!ms.length)return"";
+  const c=m.committee,recs=ms.map(k=>m.rec[k]),kinds=ks(c),COL={sh:"var(--pr)",tk:"#f59e0b",se:"#22c55e",mt:"#ec4899"};
+  const ser=(k,name)=>({name,c:COL[k]||"var(--pr)",v:recs.map(r=>kindPct(r,k))}),has=s=>s.v.some(v=>v!=null);
+  const legend=L=>`<div class="row" style="font-size:13px;margin:4px 0">${L.map(s=>`<span><span style="color:${s.c}">●</span> ${esc(s.name)}</span>`).join("")}</div>`;
+  const block=(title,L)=>`<div style="margin-top:14px"><b style="font-size:14px">${esc(title)}</b>${L.length>1?legend(L):""}${lineChart(ms,L,title)}</div>`;
+  const all=kinds.map(([k,n])=>ser(k,n)).filter(has),cmp=all.filter(s=>s.c===COL.sh||s.c===COL.tk);
+  const q=recs.map(r=>{const L=(r.log||{}).tk||[];return L.length?Math.round(100*L.reduce((a,x)=>a+Math.min(5,+x.q||0),0)/(5*L.length)):null});
+  const extra=xs(c).map(([k,n])=>({name:n,c:"var(--pr)",v:recs.map(r=>r[k]==null?null:Math.round(100*Math.min(1,(+r[k]||0)/cfg(c).x[k])))})).filter(has);
+  return`<div class="card"><b>📈 مقارنة على مدار الشهور</b>
+  ${cmp.length>1?block("النزولات مقابل التاسكات (نسبة الحضور)",cmp):""}
+  ${all.map(s=>block("حضور "+s.name,[s])).join("")}
+  ${q.some(v=>v!=null)?block("جودة التاسكات",[{name:"الجودة",c:COL.tk,v:q}]):""}
+  ${extra.map(s=>block(s.name,[s])).join("")}
+  <div class="attw" style="margin-top:14px"><table class="att tb"><tr><th>الشهر</th>${all.map(s=>`<th>${esc(s.name)}</th>`).join("")}<th>الدرجة</th></tr>${[...ms].reverse().map(mo=>`<tr><td>${ml(mo)}</td>${kinds.filter(([k])=>recs.some(r=>kindPct(r,k)!=null)).map(([k])=>{const a=m.rec[mo][k];return`<td dir="ltr">${a&&a[1]?a[0]+" / "+a[1]:"—"}</td>`}).join("")}<td>${mscore(m.rec[mo],c)}</td></tr>`).join("")}</table></div></div>`}
