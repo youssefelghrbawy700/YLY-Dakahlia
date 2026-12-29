@@ -1433,7 +1433,12 @@ function adminView(){
   else if(S.tab==="phones")sub=phonesView();
   else if(S.tab==="bc")sub=bcView();
   else if(S.tab==="req")sub=reqView();
-  else if(S.tab==="committees")sub=comReportCard()+comms().map((c,ci)=>{const r=D.members.filter(m=>m.committee===c).sort((a,b)=>score(b)-score(a)),a=Math.round(r.reduce((s,m)=>s+score(m),0)/r.length);return`<div class="card"><div class="row" style="justify-content:space-between"><b>لجنة ${esc(c)}</b><span class="mu">${r.length} أعضاء · متوسط ${a}</span></div>${(()=>{const cnt={};r.forEach(m=>Object.keys(m.rec||{}).forEach(k=>cnt[k]=(cnt[k]||0)+1));const ks=Object.keys(cnt).sort().reverse();return ks.length?`<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><select id="dcm_${ci}" style="flex:1;min-width:150px;margin:0">${ks.map(k=>`<option value="${k}">${ml(k)} (${cnt[k]} تقييم)</option>`).join("")}</select><button class="g" style="color:#fca5a5" onclick="delComMonth(${ci})">🗑 حذف تقييم الشهر للجنة كلها</button></div>`:""})()}${r.map((m,i)=>`<div class="lb"><span>${denseRank(r)[i]}</span>${avatar(m)}<span style="flex:1">${esc(nm(m.name))}</span><b>${score(m)}</b></div>`).join("")}</div>`}).join("")||'<p class="mu">أضف أعضاء أولاً.</p>';
+  else if(S.tab==="committees")sub=comReportCard()+comms().map((c,ci)=>{
+    const all=D.members.filter(m=>m.committee===c),cnt={};all.forEach(m=>Object.keys(m.rec||{}).forEach(k=>cnt[k]=(cnt[k]||0)+1));
+    const mos=Object.keys(cnt).sort().reverse(),sel=(S.comMo||{})[c],mo=cnt[sel]?sel:mos[0];
+    const sc=m=>mo&&m.rec&&m.rec[mo]?mscore(m.rec[mo],c):null;
+    const r=[...all].sort((a,b)=>(sc(b)??-1)-(sc(a)??-1)),rated=r.filter(m=>sc(m)!=null),a=rated.length?Math.round(rated.reduce((s,m)=>s+sc(m),0)/rated.length):0,rank=[...new Set(rated.map(sc))];
+    return`<div class="card"><div class="row" style="justify-content:space-between"><b>لجنة ${esc(c)}</b><span class="mu">${r.length} أعضاء · متوسط ${a}</span></div>${mos.length?`<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><select id="dcm_${ci}" style="flex:1;min-width:150px;margin:0" onchange="comPick(${ci},this.value)">${mos.map(k=>`<option value="${k}" ${k===mo?"selected":""}>${ml(k)} (${cnt[k]} تقييم)</option>`).join("")}</select><button class="g" style="color:#fca5a5" onclick="delComMonth(${ci})">🗑 حذف تقييم الشهر للجنة كلها</button></div>`:""}${r.map(m=>{const v=sc(m);return`<div class="lb"><span>${v==null?"—":rank.indexOf(v)+1}</span>${avatar(m)}<span style="flex:1">${esc(nm(m.name))}</span>${v==null?'<span class="mu">مفيش تقييم</span>':`<b>${v}</b>`}</div>`}).join("")}</div>`}).join("")||'<p class="mu">أضف أعضاء أولاً.</p>';
   else if(S.tab==="dash"){const wl=D.members.map(m=>[m,wc(m)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
     sub=`<div class="card"><b>🏆 أفضل 5 في الفريق</b>${top5List().map((m,i)=>`<div class="lb"><span style="flex:1"><b>${denseRank(top5List())[i]}.</b> ${esc(nm(m.name))} <span class="mu">· ${esc(m.committee)}</span></span>${trend(delta(m))}<b>${score(m)}</b></div>`).join("")}</div>
     <div class="card"><b>⚠️ يحتاجون متابعة (أقل من 75% أو في النازل)</b>${D.members.filter(m=>m.role!=="Board"&&(score(m)/maxS(m.committee)<0.75||delta(m)<=-5)).map(m=>`<div class="lb"><span style="flex:1">${esc(nm(m.name))}</span>${trend(delta(m))}<b>${score(m)}</b></div>`).join("")||'<p class="mu">لا أحد 👏</p>'}</div>
@@ -1441,7 +1446,7 @@ function adminView(){
   else if(S.tab==="announce")sub=announceView();
   else if(S.tab==="seen")sub=seenView();
   else if(S.tab==="hr")sub=hrView();
-  else if(S.tab==="hrmap")sub=hrMapView();
+  else if(S.tab==="hrmap")sub=lateCard()+hrMapView();
   else if(S.tab==="board")sub=boardAdminView();
   else if(S.tab==="designs")sub=designsView();
   else if(S.tab==="albums")sub=albumsView();else if(S.tab==="birthdays")sub=bdayView();else if(S.tab==="cards")sub=cardsView();else if(S.tab==="trash")sub=trashView();else sub=photosView();
@@ -1981,7 +1986,8 @@ const fmtD=d=>String(d).slice(5).split("-").reverse().join("/");
 const evApplies=(e,m)=>(!(e.committees||[]).length||e.committees.includes(m.committee))&&ks(m.committee).some(([k])=>k===e.kind);
 const evMems=e=>(isAdm()?D.members:myFollows()).filter(m=>evApplies(e,m));
 const evAM=()=>{const o={};D.att.forEach(a=>o[a.event_id+"|"+a.member_id]=a);return o};
-async function loadEv(){const[e,a]=await Promise.all([sb.from("events").select("*").order("d"),sb.from("attendance").select("*")]);S.evErr=e.error?e.error.message:(a.error?a.error.message:null);D.ev=e.data||[];D.att=a.data||[]}
+async function allAtt(cols,filter){const out=[];for(let i=0;;i+=1000){let q=sb.from("attendance").select(cols).order("event_id").order("member_id").range(i,i+999);if(filter)q=filter(q);const r=await q;if(r.error)return{error:r.error,data:out};out.push(...(r.data||[]));if((r.data||[]).length<1000)return{data:out}}}
+async function loadEv(){const[e,a]=await Promise.all([sb.from("events").select("*").order("d"),allAtt("*")]);S.evErr=e.error?e.error.message:(a.error?a.error.message:null);D.ev=e.data||[];D.att=a.data||[]}
 /* دمج الحضور في سجل الشهر: الحضور → [حضر، الإجمالي] + log، والاعتذار → exc (المقبول نص والغير مقبول ربع حسب gx) */
 function evMerge(m,mo){
   const r=JSON.parse(JSON.stringify(m.rec[mo]||{})),AMl={};D.att.forEach(a=>{if(a.member_id===m.id)AMl[a.event_id]=a});
@@ -2230,6 +2236,7 @@ async function scnHandle(raw){
 /* ---------- واجهة: تنقل سفلي / انتقالات / إشعارات / تحديث ناعم ---------- */
 let CUR_ADJ=null,NAV=null,RKEY="",MKEY="",DEFI=null,LASTME=null;
 const YI_P={
+phones:"M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1",
 home:"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
 chat:"M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
 members:"M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 5.2a3.5 3.5 0 0 1 0 6.6",
@@ -2287,7 +2294,7 @@ function navGo(id,fresh){if(id==="security")S.auLoaded=0;if(id==="sheets")S.ssLo
   try{if(OVH){OVH=false;if(id===S.tab){_ign++;history.back()}else history.replaceState({tab:id},"")}else if(id!==S.tab){if(!(history.state&&history.state.tab))history.replaceState({tab:S.tab},"");history.pushState({tab:id},"")}}catch(e){}
   S.tab=id;S.more=false;render()}
 const MM_EXTRA={albums:[yi("albums"),"صور الفعاليات"],birthdays:[yi("cake"),"أعياد الميلاد"],cards:[yi("card"),"الكروت"],trash:[yi("trash"),"المحذوفات"]};
-const MM_GROUPS=[["الأعضاء",["members","phones","req","committees","board","leaders","axes"]],["التقييم والحضور",["evals","dash","hr","hrmap","att","events","tasks"]],["المحتوى",["forms","announce","photos","albums","birthdays","cards","designs"]],["النظام",["bello","mod","security","sheets","seen","trash"]]];
+const MM_GROUPS=[["الأعضاء",["members","req","committees","board","leaders","axes"]],["التقييم والحضور",["evals","dash","hr","hrmap","att","events","tasks"]],["المحتوى",["phones","forms","announce","photos","albums","birthdays","cards","designs"]],["النظام",["bello","mod","security","sheets","seen","trash"]]];
 function moreHtml(){
   if(!S.more||!NAV||!me)return"";const[main,rest]=navSplit(),canPin=(NAV||[]).length>4,all=canPin?[...main,...rest]:rest,ios=/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone;
   const used=new Set(),btn=id=>`<button class="mm-btn" onclick="navGo('${id}')">${canPin?`<span class="pin" onclick="event.stopPropagation();pinTog('${id}')">${main.includes(id)?"⭐":"☆"}</span>`:""}<i>${NI[id]||(MM_EXTRA[id]||[])[0]||"•"}</i><span>${NLB[id]||(MM_EXTRA[id]||[])[1]||id}</span></button>`;
@@ -2347,7 +2354,7 @@ function homeView(){
   return`<div class="hello"><div class="mu">${hr<12?"صباح الخير":hr<18?"نهارك سعيد":"مساء الخير"} 👋</div><h2>${esc(nm(me.name))}</h2></div>
   <div class="grid">${tile(D.members.length,"عضو في الفريق","S.mflt='all';S.mcf='all';S.mq='';navGo('members',1)")}${tile(avg,"متوسط التقييم","navGo('dash')")}${tile(pend,"طلب تسجيل منتظر","navGo('req')",pend?"warn":"")}${tile(need,"محتاجين متابعة","S.mflt='need';S.mcf='all';S.mq='';navGo('members',1)",need?"bad":"")}</div>
   <div class="qa"><button onclick="S.modal={t:'mem'};render()"><i>${yi("userplus")}</i>عضو</button><button onclick="S.tab='events';render();evForm()"><i>${yi("events")}</i>حدث جديد</button><button onclick="navGo('announce')"><i>${yi("announce")}</i>إعلان</button><button onclick="navGo('att')"><i>${yi("att")}</i>الحضور</button></div>
-  ${lateCard()}<div class="card"><div class="row" style="justify-content:space-between"><b>📅 أحداث النهارده</b><button class="g" style="padding:5px 12px;font-size:13px" onclick="navGo('events')">كل الأحداث</button></div>
+  ${isAdm()?absCard():""}<div class="card"><div class="row" style="justify-content:space-between"><b>📅 أحداث النهارده</b><button class="g" style="padding:5px 12px;font-size:13px" onclick="navGo('events')">كل الأحداث</button></div>
   ${evT.length?evT.map(e=>{const n=(D.att||[]).filter(a=>a.event_id===e.id&&a.status==="present").length;return`<div class="lb"><span style="font-size:22px">${EVI[e.kind]||"•"}</span><div style="flex:1;min-width:0"><b>${esc(e.title)}</b><div class="mu">حضر ${n} · ${esc(KN[e.kind]||e.kind)}</div></div><button onclick="scnOpen('${e.id}')">📷 مسح</button></div>`}).join(""):`<p class="mu" style="margin:8px 0 0">مفيش أحداث النهارده.</p>`}</div>
   <div class="card"><b>🏆 أفضل 5 في الفريق</b>${top.map((m,i)=>`<div class="lb"><span class="rk" style="${i<3?['background:#f6c453;color:#1a1200','background:#c9d3ff;color:#101532','background:#d89a5b;color:#1f1000'][i]:''}">${i+1}</span>${avatar(m)}<span style="flex:1;min-width:0">${esc(nm(m.name))} <span class="mu">· ${esc(m.committee)}</span></span>${trend(delta(m))}<b>${score(m)}</b></div>`).join("")}</div>
   ${warns?`<div class="card"><div class="row" style="justify-content:space-between"><span>🚨 ${warns} أعضاء عليهم إنذارات</span><button class="g" style="padding:5px 12px;font-size:13px" onclick="S.mflt='warn';S.mcf='all';S.mq='';navGo('members',1)">عرض</button></div></div>`:""}`}
@@ -2899,7 +2906,7 @@ function sheetsView(){
     <div class="row" style="margin-top:8px"><button class="${s?"g":""}" onclick="ssRotate('${c}')">${s?"🔄 تجديد الرمز":"🔑 إنشاء الرمز"}</button>${s?`<button onclick="ssCopy('${c}')">📋 انسخ كود الشيت</button><button class="g" onclick="ssTest('${c}')">🔌 اختبار</button><button class="g" onclick="loadSS()">🔄 الحالة</button>`:""}</div>${s?ssOpts(c):""}${s&&!ssPrefs(c).auto?`<p class="mu" style="font-size:13px">⏸ التلقائي مقفول: طبيعي إن "آخر اتصال" يقدم لحد ما تدوس زامن دلوقتي.</p>`:""}${ssStat(s)}</div>`}).join("");
   const how=`<div class="card"><b>طريقة التركيب (مرة واحدة لكل لجنة — ولو كنت مركّب النسخة القديمة اعمل نفس الخطوات تاني)</b><ol class="mu" style="margin:8px 0 0;padding-inline-start:20px;line-height:1.9"><li>اضغط <b>إنشاء الرمز</b> (لو مش موجود) ثم <b>📋 انسخ كود الشيت</b> للجنة.</li><li>افتح شيت اللجنة في Google Sheets ← <b>Extensions</b> ← <b>Apps Script</b>.</li><li>امسح أي كود موجود (حتى القديم)، <b>الصق الكود الجديد</b> واحفظ (💾).</li><li>اختار الدالة <b>setup</b> من القايمة فوق ودوس <b>Run</b>، ووافق على الصلاحيات.</li><li>اكتب الشهر اللي الشيت ده بيمثله (مثلاً <b>2026-10</b>).</li><li>هيوريك الفرق بين اللي في الشيت واللي في الموقع: <b>YES</b> يبعت اللي في الشيت للموقع، <b>NO</b> الموقع يكتب بياناته فوق الشيت.</li><li>خلاص ✅ التعديل في أي اتجاه بيوصل (من الشيت في ثواني، ومن الموقع كل دقيقة). وفي الشيت قايمة <b>مزامنة</b> فيها \"مزامنة الآن\" و\"استيراد اللي في الشيت للموقع\".</li></ol>
   <p class="mu" style="font-size:12px;margin:8px 0 0">اللي بيتبعت من الشيت للموقع: الحضور (<b>1</b> حضر · <b>0.5</b> اعتذار مقبول · <b>0.25</b> اعتذار غير مقبول · <b>0</b> غياب · فاضي = مفيش تسجيل)، جودة التاسك (0 لـ 5) والتسليم في الميعاد (1 أو 0)، والتفاعل والتدرج والبونص و TEC. لو كتبت عنوان جديد فيه تاريخ زي <b>12/11</b> (ولو سيشن/اجتماع اكتب Session أو Meeting) في خانة عنوان فاضية وسجّلت حضور تحته، الموقع بيعمل الحدث للجنة دي لوحده. أي قيمة غلط بتتجاهل وبترجع للقيمة اللي في الموقع. تنبيه: أي حد معاه صلاحية تعديل الشيت يقدر يشوف الرمز من Apps Script، فلو اتسرّب دوس <b>تجديد الرمز</b>. لو حاجة مش واصلة افتح قايمة <b>مزامنة ← 🔍 فحص المزامنة</b> وهيقولك السبب بالظبط (وفي الخانة A1 بالشيت ملاحظة بتبيّن حالة المزامنة). أول شهر جديد: انسخ الشيت وغيّر الشهر من قايمة مزامنة.</p></div>`;
-  return head+(isAdm()?shiCard():"")+body+how}
+  return head+(isAdm()?shiCard()+impLogCard():"")+body+how}
 /* ---------- ضبط صورة العضو جوا الديزاين (رفع / تنزيل / تكبير / تصغير / سحب) ---------- */
 const PA_STEP=0.04,PA_ZSTEP=0.1,PA_ZMIN=0.6,PA_ZMAX=3;
 const paClamp=a=>({z:Math.min(PA_ZMAX,Math.max(PA_ZMIN,+a.z||1)),x:Math.min(1,Math.max(0,a.x==null?.5:+a.x)),y:Math.min(1,Math.max(0,a.y==null?.15:+a.y))});
@@ -3961,9 +3968,9 @@ function hrLate(mo){
   const by={};D.follows.forEach(f=>{(by[f.manager_id]=by[f.manager_id]||[]).push(f.member_id)});const out=[];
   for(const id in by){const g=D.members.find(x=>x.id===id);if(!g)continue;const L=by[id].map(i=>D.members.find(x=>x.id===i)).filter(x=>x&&x.role!=="Board"),miss=L.filter(x=>!(x.rec&&x.rec[mo]));if(miss.length)out.push({g,miss,total:L.length})}
   return out.sort((a,b)=>b.miss.length-a.miss.length)}
-function lateCard(){const mo=curMonth();if(new Date().getDate()<15)return"";const late=hrLate(mo);if(!late.length)return"";
+function lateCard(){const mo=curMonth();if(!isAdm())return"";const late=hrLate(mo);if(!late.length)return`<div class="card"><b>✓ كل الـHR كمّلوا تقييمات ${ml(mo)}</b></div>`;
   const n=late.reduce((a,x)=>a+x.miss.length,0);
-  return`<div class="card" style="border-color:var(--warn)"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>⏳ ${late.length} HR لسه ما كمّلوش تقييمات ${ml(mo)} (${n} عضو ناقص)</span><button class="g" style="padding:5px 12px;font-size:13px" onclick="navGo('hr',1)">عرض</button></div></div>`}
+  return`<div class="card" style="border-color:var(--warn)"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>⏳ ${late.length} HR لسه ما كمّلوش تقييمات ${ml(mo)} (${n} عضو ناقص)</span><button class="g" style="padding:5px 12px;font-size:13px" onclick="navGo('hr',1)">عرض</button></div>${isAdm()?lateWa(late,mo):""}</div>`}
 function lateSummary(mo){const late=hrLate(mo);
   if(!late.length)return`<div class="card"><b>✓ كل الـHR كمّلوا تقييمات ${ml(mo)}</b></div>`;
   const n=late.reduce((a,x)=>a+x.miss.length,0);
@@ -6630,9 +6637,10 @@ async function shiRun(){
   const ok=r=>{if(r.error)throw new Error(r.error.message);return r};
   try{
     await loadEv();const now=new Date().toISOString(),att=[];
+    const undo=await shiSnapshot(SHI,rows,mo);if(undo===false){SHI.busy=false;shiDraw();return}
     for(const e of SHI.events.filter(x=>x.on)){
       let ev=shiEvOld(e);
-      if(!ev){ev=ok(await sb.from("events").insert({created_by:me.id,kind:e.kind,title:e.title,d:e.d,committees:[com]}).select().single()).data;D.ev.push(ev)}
+      if(!ev){ev=ok(await sb.from("events").insert({created_by:me.id,kind:e.kind,title:e.title,d:e.d,committees:[com]}).select().single()).data;D.ev.push(ev);if(undo){undo.data.created.push(ev.id);ok(await sb.from("import_log").update({data:undo.data}).eq("id",undo.id))}}
       rows.forEach(r=>{const c=e.cells[r.r];if(c)att.push({event_id:ev.id,member_id:r.mid,status:c.s,q:c.q,l:c.l,by_member:me.id,updated_at:now})})}
     for(let i=0;i<att.length;i+=200)ok(await sb.from("attendance").upsert(att.slice(i,i+200),{onConflict:"event_id,member_id"}));
     await loadEv();
@@ -6640,7 +6648,7 @@ async function shiRun(){
     await tombSet(rows.map(r=>[r.mid,mo]),false);
     ok(await sb.from("records").upsert(recs,{onConflict:"member_id,month"}));
     recs.forEach(x=>{const m=D.members.find(y=>y.id===x.member_id);m.rec[mo]=x.data});
-    shiClose();toast(`اتستورد ${recs.length} تقييم لشهر ${mo} ✓`,"ok");render()
+    shiClose();toast(`اتستورد ${recs.length} تقييم لشهر ${mo} ✓`,"ok");S.impLog=null;render()
   }catch(e){console.error(e);if(SHI){SHI.busy=false;shiDraw()}alert("الاستيراد وقف: "+e.message+"\nممكن يكون جزء اتحفظ. تقدر تعيد الاستيراد بأمان، الفعاليات اللي اتعملت مش هتتكرر.")}}
 
 /* ============ أرقام التليفونات (جدول member_contacts) + واتساب ============ */
@@ -6739,3 +6747,74 @@ function trendsHtml(m){
   ${q.some(v=>v!=null)?block("جودة التاسكات",[{name:"الجودة",c:COL.tk,v:q}]):""}
   ${extra.map(s=>block(s.name,[s])).join("")}
   <div class="attw" style="margin-top:14px"><table class="att tb"><tr><th>الشهر</th>${all.map(s=>`<th>${esc(s.name)}</th>`).join("")}<th>الدرجة</th></tr>${[...ms].reverse().map(mo=>`<tr><td>${ml(mo)}</td>${kinds.filter(([k])=>recs.some(r=>kindPct(r,k)!=null)).map(([k])=>{const a=m.rec[mo][k];return`<td dir="ltr">${a&&a[1]?a[0]+" / "+a[1]:"—"}</td>`}).join("")}<td>${mscore(m.rec[mo],c)}</td></tr>`).join("")}</table></div></div>`}
+
+function comPick(ci,v){S.comMo=S.comMo||{};S.comMo[comms()[ci]]=v;render()}
+
+/* ============ 1) تراجع عن استيراد الشيت ============ */
+async function shiSnapshot(S_,rows,mo){
+  const ids=rows.map(r=>r.mid),old=[...new Set(S_.events.filter(e=>e.on).map(e=>(shiEvOld(e)||{}).id).filter(Boolean))];
+  const rec=await sb.from("records").select("member_id,month,data").eq("month",mo).in("member_id",ids);if(rec.error)throw new Error(rec.error.message);
+  let att={data:[]};if(old.length){att=await allAtt("*",q=>q.in("event_id",old).in("member_id",ids));if(att.error)throw new Error(att.error.message)}
+  const data={members:ids,recs:rec.data||[],att:att.data,old,created:[]};
+  const r=await sb.from("import_log").insert({com:S_.com,month:mo,data}).select("id").single();
+  if(r.error)return confirm("مش هقدر أحفظ نسخة للتراجع (شغّل import_undo.sql الأول).\n\nتكمّل الاستيراد من غير زرار تراجع؟")?null:false;
+  return{id:r.data.id,data}}
+async function impLogLoad(){S.impLogBusy=1;const r=await sb.from("import_log").select("id,com,month,created_at").order("created_at",{ascending:false}).limit(10);S.impLogBusy=0;S.impLog=r.error?[]:r.data||[];S.impLogErr=!!r.error;render()}
+function impLogCard(){
+  if(!S.impLog){if(!S.impLogBusy)impLogLoad();return""}
+  if(S.impLogErr)return`<div class="card"><b>↩️ تراجع عن الاستيراد</b><p class="mu">شغّل import_undo.sql في Supabase عشان الزرار يشتغل.</p></div>`;
+  if(!S.impLog.length)return"";
+  return`<div class="card"><b>↩️ آخر الاستيرادات</b><p class="mu" style="font-size:12px;margin:4px 0">التراجع بالترتيب من الأحدث.</p>${S.impLog.map((x,i)=>`<div class="row" style="flex-wrap:nowrap;justify-content:space-between;margin-top:6px"><span style="font-size:13px">${esc(x.com)} · ${ml(x.month)}<br><span class="mu">${new Date(x.created_at).toLocaleString(LOC)}</span></span>${i===0?`<button class="g" ${S.undoing?"disabled":""} style="color:var(--bad)" onclick="impUndo('${x.id}')">${S.undoing?"جاري…":"تراجع"}</button>`:""}</div>`).join("")}</div>`}
+async function impUndo(id){
+  if(S.undoing)return;
+  const ok=r=>{if(r.error)throw new Error(r.error.message);return r};
+  try{
+    const x=ok(await sb.from("import_log").select("*").eq("id",id).single()).data,d=x.data;
+    if(!confirm(`هترجّع تقييمات وحضور ${d.members.length} عضو (${x.com} · ${ml(x.month)}) لحالتهم قبل الاستيراد.\nأي تعديل عملته عليهم بعد الاستيراد هيضيع. متأكد؟`))return;
+    S.undoing=1;render();
+    const all=[...d.old,...d.created];
+    if(all.length)ok(await sb.from("attendance").delete().in("event_id",all).in("member_id",d.members));
+    for(let i=0;i<d.att.length;i+=200)ok(await sb.from("attendance").upsert(d.att.slice(i,i+200),{onConflict:"event_id,member_id"}));
+    /* الفعاليات اللي الاستيراد عملها تتمسح، إلا لو حد تاني اتسجل عليها بعد كده */
+    for(const ev of d.created){const left=ok(await sb.from("attendance").select("member_id").eq("event_id",ev).limit(1)).data;if(!left.length)ok(await sb.from("events").delete().eq("id",ev))}
+    const had=new Set(d.recs.map(r=>r.member_id)),gone=d.members.filter(m=>!had.has(m));
+    if(gone.length)ok(await sb.from("records").delete().eq("month",x.month).in("member_id",gone));
+    if(d.recs.length)ok(await sb.from("records").upsert(d.recs,{onConflict:"member_id,month"}));
+    ok(await sb.from("import_log").delete().eq("id",id));
+    await load();await loadEv();S.impLog=null;toast("اتعمل تراجع ✓","ok")
+  }catch(e){alert("التراجع وقف: "+e.message+"\nدوس تراجع تاني، آمن إنك تعيده.")}
+  S.undoing=0;render()}
+
+/* ============ 2) تنبيه الغياب المتكرر ============ */
+const waLink=(id,text)=>{const p=phNorm((D.phones||{})[id]);return p?`<a class="btn" style="background:#25d366;color:#04210f;text-decoration:none;padding:5px 10px;font-size:13px;white-space:nowrap" href="${phWa(p)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener noreferrer">💬 واتساب</a>`:`<span class="mu" style="font-size:12px">مفيش رقم</span>`};
+async function absLoad(){
+  S.absBusy=1;
+  try{
+    const day=n=>new Date(Date.now()-n*864e5).toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"});
+    const e=await sb.from("events").select("id,kind,title,d,committees").gte("d",day(60)).lt("d",day(0)).order("d");if(e.error)throw e.error;
+    let att=[];if((e.data||[]).length){const a=await allAtt("event_id,member_id,status",q=>q.in("event_id",e.data.map(x=>x.id)));if(a.error)throw a.error;att=a.data}
+    const st={};att.forEach(a=>st[a.event_id+"|"+a.member_id]=a.status);
+    const list=[];
+    D.members.filter(m=>m.role!=="Board").forEach(m=>{
+      /* بنحسب بس الأحداث اللي لجنة العضو اتاخد فيها حضور فعلاً */
+      const mine=e.data.filter(ev=>evApplies(ev,m)&&att.some(a=>a.event_id===ev.id&&(D.members.find(x=>x.id===a.member_id)||{}).committee===m.committee));
+      const run=kinds=>{const L=mine.filter(ev=>kinds.includes(ev.kind));let n=0;for(let i=L.length-1;i>=0;i--){const s=st[L[i].id+"|"+m.id];if(!s||s==="absent")n++;else break}return n};
+      const a=run(["sh","se","mt"]),t=run(["tk"]),why=[];
+      if(a>=2)why.push(`غاب ${a} مرات ورا بعض`);if(t>=2)why.push(`ما سلمش ${t} تاسكات ورا بعض`);
+      if(why.length)list.push({id:m.id,why:why.join(" · "),n:a+t})});
+    S.abs=list.sort((x,y)=>y.n-x.n);S.absErr=""
+  }catch(err){S.abs=[];S.absErr=err.message}
+  S.absBusy=0;render()}
+function absCard(){
+  if(!D.phones&&!S.phLoading)phLoad();
+  if(!S.abs){if(!S.absBusy&&D.members.length)absLoad();return""}
+  if(!S.abs.length&&!S.absErr)return"";
+  const by={};S.abs.forEach(x=>{const m=D.members.find(y=>y.id===x.id);if(m)(by[m.committee]=by[m.committee]||[]).push({...x,m})});
+  return`<details class="card" style="border-color:var(--warn)" ${S.absOpen?"open":""} ontoggle="S.absOpen=this.open"><summary><b>🔔 غياب متكرر (${S.abs.length})</b></summary>${S.absErr?`<p class="err">${esc(S.absErr)}</p>`:""}
+  <button class="g" style="margin-top:6px;padding:5px 12px;font-size:13px" onclick="S.abs=null;render()">🔄 تحديث</button>
+  ${Object.entries(by).map(([c,L])=>`<div style="margin-top:10px"><b>${esc(c)}</b>${L.map(x=>`<div class="row" style="flex-wrap:nowrap;justify-content:space-between;border-top:1px solid var(--bd);padding:7px 0"><div style="min-width:0"><div style="font-size:14px">${esc(nm(x.m.name))}</div><div class="mu" style="font-size:12px">${x.why}</div></div>${waLink(x.id,`أهلاً ${nm(x.m.name).split(" ")[0]}، لاحظنا إنك ${x.why.replace(" · "," و")}. طمنا عليك، لو فيه حاجة معطلاك قولنا 🙏`)}</div>`).join("")}</div>`).join("")}</details>`}
+
+/* ============ 3) تذكير الـHR المتأخرين بالواتساب ============ */
+function lateWa(late,mo){
+  if(!D.phones&&!S.phLoading)phLoad();
+  return`<details ${S.lateOpen?"open":""} ontoggle="S.lateOpen=this.open" style="margin-top:8px"><summary style="font-size:13px">تذكير بالواتساب</summary>${late.map(x=>`<div class="row" style="flex-wrap:nowrap;justify-content:space-between;border-top:1px solid var(--bd);padding:7px 0"><div style="min-width:0"><div style="font-size:14px">${esc(nm(x.g.name))}</div><div class="mu" style="font-size:12px">ناقص ${x.miss.length} من ${x.total}</div></div>${waLink(x.g.id,`أهلاً ${nm(x.g.name).split(" ")[0]}، لسه ناقص تقييمات ${ml(mo)} للأعضاء دول:\n${x.miss.map(m=>"- "+nm(m.name)).join("\n")}\nياريت تكمّلهم 🙏`)}</div>`).join("")}</details>`}
