@@ -159,7 +159,7 @@ const top5List=()=>{const S2=D.members.filter(m=>m.role!=="Board").sort((a,b)=>s
 function memberView(m,own){
   const rk=rankIn(m),pos=denseRank(rk)[rk.findIndex(x=>x.id===m.id)],has=months(m).length>0;
   const w=own?myWarn:(isAdm()?D.warn.filter(x=>x.member_id===m.id).length:null);
-  const head=`<div class="card"><div class="row">${own?(m.avatar_url?`<div class="avw" style="margin:0;cursor:pointer" title="طلب تغيير الصورة" onclick="chgOpen()">${avatar(m,1)}</div>`:`<label class="avw" style="margin:0" title="رفع الصورة">${avatar(m,1)}<input type="file" accept="image/*" hidden onchange="upAvatar(this.files[0])"></label>`):avatar(m,1)}<div style="flex:1"><b style="font-size:18px">${esc(nm(m.name))}</b>${axBadge(m,1)}<div class="mu">${esc(m.role||"عضو")} · لجنة ${esc(m.committee)}</div></div>${has?gpill(m)+trend(delta(m)):""}</div><div class="row" style="margin-top:10px">${own?`<button class="g" onclick="chgOpen()">✏️ تعديل بياناتي</button>`:""}<button class="g" onclick="exportPDF('${m.id}')">📄 تصدير PDF</button></div></div>`;
+  const head=`<div class="card"><div class="row">${own?(m.avatar_url?`<div class="avw" style="margin:0;cursor:pointer" title="طلب تغيير الصورة" onclick="chgOpen()">${avatar(m,1)}</div>`:`<label class="avw" style="margin:0" title="رفع الصورة">${avatar(m,1)}<input type="file" accept="image/*" hidden onchange="upAvatar(this.files[0])"></label>`):avatar(m,1)}<div style="flex:1"><b style="font-size:18px">${esc(nm(m.name))}</b>${axBadge(m,1)}<div class="mu">${esc(m.role||"عضو")} · لجنة ${esc(m.committee)}</div></div>${has?gpill(m)+trend(delta(m)):""}</div><div class="row" style="margin-top:10px">${own?`<button class="g" onclick="chgOpen()">✏️ تعديل بياناتي</button>`:""}<button class="g" onclick="exportPDF('${m.id}')">📄 تصدير PDF</button>${!own&&isAdm()&&has?`<button class="g" onclick="exportPDF('${m.id}',1)">📚 PDF كامل (كل الشهور)</button>`:""}</div></div>`;
   if(!has)return(own&&!m.avatar_url?avatarBanner():"")+head+(own?ckMemberCard():"")+(own?qrCard():"")+(w!=null?`<div class="card"><div class="mu">الإنذارات المستلمة</div><div class="big" style="color:${w?"var(--bad)":"var(--ok)"}">${w}</div></div>`:"")+`<div class="card"><p style="margin:0">لم يتم إعلان أي تقييم بعد. هيظهر هنا أول ما الإدارة تعلن نتيجة الشهر.</p></div>`;
   if(own&&pos>0&&pos<=3&&rk.length>3&&!S.conf){S.conf=1;setTimeout(confetti,500)}
   return(own&&!m.avatar_url?avatarBanner():"")+head+(()=>{const pc=score(m)/maxS(m.committee);return`<div class="card"><div class="row" style="flex-wrap:nowrap;gap:16px">${ringSvg(pc,Math.round(pc*100)+"%")}<div style="flex:1;min-width:0"><div class="mu">تقييمك الحالي</div><div class="big">${score(m)}<span class="mu">/${maxS(m.committee)}</span></div><div class="mu">الترتيب ${pos} من ${rk.length} في اللجنة</div><div class="mu">آخر إعلان: ${ml(last(m))}</div></div>${w!=null?`<div style="text-align:center"><div class="mu">الإنذارات</div><div class="big" style="color:${w?"var(--bad)":"var(--ok)"}">${w}</div></div>`:""}</div></div>`})()+(own?ckMemberCard():"")+badgesHtml(m,pos,rk.length)+`
@@ -175,7 +175,16 @@ async function delWarn(wid){if(!confirm("حذف الإنذار؟"))return;const 
   const r=on?await sb.from("announced").insert({month:k}):await sb.from("announced").delete().eq("month",k);
   if(r.error)return alert(r.error.message);await load();render();
 }
-function exportPDF(id){
+/* تفاصيل كل شهر للتقرير الكامل: الدرجة والترتيب والبنود والأحداث */
+function pdfMonths(m){
+  const ST={present:"حاضر",ex_ok:"بعذر مقبول",ex_no:"بعذر",absent:"غايب"},mx=maxS(m.committee),ms=months(m);
+  return ms.slice().reverse().map(k=>{
+    const sc=mscore(m.rec[k],m.committee),peers=D.members.filter(x=>x.committee===m.committee&&x.rec&&x.rec[k]).map(x=>mscore(x.rec[k],x.committee)),pos=1+new Set(peers.filter(v=>v>sc)).size;
+    const upto={...m,rec:Object.fromEntries(ms.filter(x=>x<=k).map(x=>[x,m.rec[x]]))};
+    const evs=D.ev.filter(e=>evMo(e.d)===k&&evApplies(e,m)).sort((a,b)=>a.d.localeCompare(b.d));
+    const rows=evs.map(e=>{const a=D.att.find(x=>x.event_id===e.id&&x.member_id===m.id);return`<tr><td>${esc(e.title)}</td><td>${fmtD(e.d)}</td><td>${a?ST[a.status]||esc(a.status):"مش متسجل"}${a&&a.q!=null?` · جودة ${a.q}/5`:""}${a&&a.l!=null?` · ${a.l?"في الميعاد":"متأخر"}`:""}</td></tr>`}).join("");
+    return`<div class="card pm"><b style="font-size:17px">${ml(k)}</b><div class="mu">الدرجة ${sc} / ${mx} · الترتيب ${pos} من ${peers.length}</div>${breakdown(upto).replace(/<details/g,"<details open")}${rows?`<table class="rt" style="margin-top:8px"><tr><th>الحدث</th><th>التاريخ</th><th>الحالة</th></tr>${rows}</table>`:""}</div>`}).join("")}
+function exportPDF(id,full){
   const m=D.members.find(x=>x.id===id),rk=rankIn(m),pos=denseRank(rk)[rk.findIndex(x=>x.id===m.id)],mx=maxS(m.committee),ms=months(m);
   const w=(me&&m.id===me.id&&!isAdm())?myWarn:D.warn.filter(x=>x.member_id===m.id).length;
   const el=document.createElement("div");el.id="rpt";
@@ -185,12 +194,14 @@ function exportPDF(id){
   ${ms.length?`<div class="grid3"><div class="card"><div class="mu">التقييم الحالي</div><div class="big">${score(m)}<span class="mu">/${mx}</span></div></div><div class="card"><div class="mu">الترتيب في اللجنة</div><div class="big">${pos}<span class="mu">/${rk.length}</span></div></div><div class="card"><div class="mu">الإنذارات</div><div class="big">${w}</div></div></div>
   <div class="card" style="margin-top:12px"><b>تطور الأداء</b>${chart(m)}</div>
   <div class="card"><b>الدرجات الشهرية</b><table class="rt"><tr><th>الشهر</th><th>الدرجة</th></tr>${ms.map(k=>`<tr><td>${ml(k)}</td><td>${mscore(m.rec[k],m.committee)} / ${mx}</td></tr>`).join("")}</table></div>
-  <div class="card"><b>تفاصيل شهر ${ml(last(m))}</b>${breakdown(m)}</div>`:'<div class="card">لا توجد تقييمات معلنة بعد.</div>'}
+  ${full?pdfMonths(m):`<div class="card"><b>تفاصيل شهر ${ml(last(m))}</b>${breakdown(m)}</div>`}`:'<div class="card">لا توجد تقييمات معلنة بعد.</div>'}
   <div style="text-align:center;direction:ltr;font-size:12px;color:#59628a;margin-top:18px;padding-top:10px;border-top:1px solid #dfe3f0">Developed by Mr. Yousef El-Gharbawy · v3.12-D</div></div>`;
   if(window.TRN)TRN(el);
+  /* الآيفون والتطبيق المتثبت: الطباعة مش مضمونة، فبنعمل ملف PDF حقيقي */
+  if(isStandalone()||/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)){pdfFile(el,"تقرير "+nm(m.name)+(full?" - كامل":"")+".pdf");return}
   const css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n");
   const doc=`<!doctype html><html lang="${LANG}" dir="${LANG==='ar'?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تقرير ${esc(nm(m.name))}</title><style>${css}
-html,body{background:#fff!important;color:#141a2e;min-height:0}#rpt{display:block!important;padding:4px}.ft{display:none}</style></head><body>${el.outerHTML}<script>
+html,body{background:#fff!important;color:#141a2e;min-height:0}#rpt{display:block!important;padding:4px}.ft{display:none}.pm{break-inside:avoid;page-break-inside:avoid}</style></head><body>${el.outerHTML}<script>
 addEventListener("load",function(){var im=[].slice.call(document.images);Promise.race([Promise.all(im.map(function(i){return i.complete?0:new Promise(function(r){i.onload=i.onerror=r})})),new Promise(function(r){setTimeout(r,3000)})]).then(function(){setTimeout(function(){print()},300)})});
 <\/script></body></html>`;
   const pw=window.open("","_blank");
@@ -6857,3 +6868,37 @@ async function dupMerge(){
     toast(`اتدمج ${done} حدث ✓`,"ok")
   }catch(e){alert(`اتدمج ${done} ووقف: ${e.message}`)}
   await loadEv();S.merging=0;S.impLog=null;render()}
+
+/* ============ ملف PDF حقيقي + مشاركة (للآيفون والتطبيق المتثبت) ============ */
+let PDFF=null;
+function pdfBox(html){let b=document.getElementById("pdfbox");if(!b){b=document.createElement("div");b.id="pdfbox";b.style.cssText="position:fixed;inset:0;z-index:120;background:rgba(5,8,20,.85);display:flex;align-items:center;justify-content:center;padding:20px";document.body.appendChild(b)}
+  b.innerHTML=`<div class="card" style="max-width:340px;width:100%;text-align:center">${html}</div>`}
+function pdfClose(){const b=document.getElementById("pdfbox");if(b)b.remove();PDFF=null}
+async function pdfFile(el,name){
+  if(document.getElementById("pdfbox"))return;
+  pdfBox(`<b>📄 بيجهّز الملف…</b><p class="mu" id="pdfp">استنى شوية</p>`);
+  el.style.cssText="display:block;position:absolute;left:-10000px;top:0;width:760px";document.body.appendChild(el);
+  try{
+    await loadLib("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js","html2canvas");
+    await loadLib("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js","jspdf");
+    if(document.fonts)await document.fonts.ready;
+    const pdf=new jspdf.jsPDF({unit:"mm",format:"a4"}),W=190,H=277,parts=[...el.firstElementChild.children];let y=10;
+    for(let i=0;i<parts.length;i++){
+      const p=document.getElementById("pdfp");if(p)p.textContent=`${i+1} من ${parts.length}`;
+      if(!parts[i].offsetHeight)continue;
+      const c=await html2canvas(parts[i],{scale:1.6,useCORS:true,backgroundColor:"#ffffff",logging:false}),mm=W/c.width,h=c.height*mm;
+      if(y>10&&y+Math.min(h,H)>10+H){pdf.addPage();y=10}
+      if(h<=H){pdf.addImage(c.toDataURL("image/jpeg",.9),"JPEG",10,y,W,h);y+=h+4;continue}
+      /* جزء أطول من صفحة: بنقسمه على كذا صفحة */
+      const step=Math.floor(H/mm);
+      for(let top=0;top<c.height;top+=step){const s=document.createElement("canvas");s.width=c.width;s.height=Math.min(step,c.height-top);s.getContext("2d").drawImage(c,0,-top);
+        if(top){pdf.addPage()}else if(y>10){pdf.addPage()}
+        pdf.addImage(s.toDataURL("image/jpeg",.9),"JPEG",10,10,W,s.height*mm);y=10+s.height*mm+4}}
+    PDFF=new File([pdf.output("blob")],name,{type:"application/pdf"});
+    pdfBox(`<b>✓ الملف جاهز</b><button style="width:100%;margin-top:12px" onclick="pdfSend()">⬆ حفظ / مشاركة</button><button class="g" style="width:100%;margin-top:8px" onclick="pdfClose()">إغلاق</button>`)
+  }catch(e){console.error(e);pdfBox(`<p class="err">تعذر عمل الملف: ${esc(e.message)}</p><button class="g" onclick="pdfClose()">إغلاق</button>`)}
+  finally{el.remove()}}
+async function pdfSend(){
+  if(!PDFF)return;
+  try{if(navigator.canShare&&navigator.canShare({files:[PDFF]})){await navigator.share({files:[PDFF]});pdfClose();return}}catch(e){if(e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(PDFF);a.download=PDFF.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
