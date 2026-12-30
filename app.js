@@ -177,13 +177,11 @@ async function delWarn(wid){if(!confirm("حذف الإنذار؟"))return;const 
 }
 /* تفاصيل كل شهر للتقرير الكامل: الدرجة والترتيب والبنود والأحداث */
 function pdfMonths(m){
-  const ST={present:"حاضر",ex_ok:"بعذر مقبول",ex_no:"بعذر",absent:"غايب"},mx=maxS(m.committee),ms=months(m);
+  const mx=maxS(m.committee),ms=months(m);
   return ms.slice().reverse().map(k=>{
     const sc=mscore(m.rec[k],m.committee),peers=D.members.filter(x=>x.committee===m.committee&&x.rec&&x.rec[k]).map(x=>mscore(x.rec[k],x.committee)),pos=1+new Set(peers.filter(v=>v>sc)).size;
     const upto={...m,rec:Object.fromEntries(ms.filter(x=>x<=k).map(x=>[x,m.rec[x]]))};
-    const evs=D.ev.filter(e=>evMo(e.d)===k&&evApplies(e,m)).sort((a,b)=>a.d.localeCompare(b.d));
-    const rows=evs.map(e=>{const a=D.att.find(x=>x.event_id===e.id&&x.member_id===m.id);return`<tr><td>${esc(e.title)}</td><td>${fmtD(e.d)}</td><td>${a?ST[a.status]||esc(a.status):"مش متسجل"}${a&&a.q!=null?` · جودة ${a.q}/5`:""}${a&&a.l!=null?` · ${a.l?"في الميعاد":"متأخر"}`:""}</td></tr>`}).join("");
-    return`<div class="card pm"><b style="font-size:17px">${ml(k)}</b><div class="mu">الدرجة ${sc} / ${mx} · الترتيب ${pos} من ${peers.length}</div>${breakdown(upto).replace(/<details/g,"<details open")}${rows?`<table class="rt" style="margin-top:8px"><tr><th>الحدث</th><th>التاريخ</th><th>الحالة</th></tr>${rows}</table>`:""}</div>`}).join("")}
+    return`<div class="card pm"><b style="font-size:17px">${ml(k)}</b><div class="mu">الدرجة ${sc} / ${mx} · الترتيب ${pos} من ${peers.length}</div>${breakdown(upto).replace(/<details/g,"<details open")}</div>`}).join("")}
 function exportPDF(id,full){
   const m=D.members.find(x=>x.id===id),rk=rankIn(m),pos=denseRank(rk)[rk.findIndex(x=>x.id===m.id)],mx=maxS(m.committee),ms=months(m);
   const w=(me&&m.id===me.id&&!isAdm())?myWarn:D.warn.filter(x=>x.member_id===m.id).length;
@@ -6904,22 +6902,21 @@ function pdfClose(){const b=document.getElementById("pdfbox");if(b)b.remove();PD
 async function pdfFile(el,name){
   if(document.getElementById("pdfbox"))return;
   pdfBox(`<b>📄 بيجهّز الملف…</b><p class="mu" id="pdfp">استنى شوية</p>`);
-  el.style.cssText="display:block;position:absolute;left:-10000px;top:0;width:760px";document.body.appendChild(el);
+  el.style.cssText="display:block;position:absolute;left:-10000px;top:0;width:420px";document.body.appendChild(el);
   try{
     await loadLib("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js","jspdf");
     if(document.fonts)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2000))]);
-    const pdf=new jspdf.jsPDF({unit:"mm",format:"a4"}),W=190,H=277,parts=[...el.firstElementChild.children];let y=10;
+    /* الصفحة على عرض موبايل، وطولها على قد المحتوى فمفيش كارت بيتقص */
+    const W=200,MAX=420,parts=[...el.firstElementChild.children].filter(x=>x.offsetHeight),pages=[[]];let used=0;
     for(let i=0;i<parts.length;i++){
       const p=document.getElementById("pdfp");if(p)p.textContent=`${i+1} من ${parts.length}`;
-      if(!parts[i].offsetHeight)continue;
-      await new Promise(r=>setTimeout(r,30));const c=await paintEl(parts[i],1.8),mm=W/c.width,h=c.height*mm;
-      if(y>10&&y+Math.min(h,H)>10+H){pdf.addPage();y=10}
-      if(h<=H){pdf.addImage(c.toDataURL("image/jpeg",.9),"JPEG",10,y,W,h);y+=h+4;continue}
-      /* جزء أطول من صفحة: بنقسمه على كذا صفحة */
-      const step=Math.floor(H/mm);
-      for(let top=0;top<c.height;top+=step){const s=document.createElement("canvas");s.width=c.width;s.height=Math.min(step,c.height-top);s.getContext("2d").drawImage(c,0,-top);
-        if(top){pdf.addPage()}else if(y>10){pdf.addPage()}
-        pdf.addImage(s.toDataURL("image/jpeg",.9),"JPEG",10,10,W,s.height*mm);y=10+s.height*mm+4}}
+      await new Promise(r=>setTimeout(r,30));const c=await paintEl(parts[i],2.6),h=c.height*W/c.width;
+      if(used&&used+h>MAX){pages.push([]);used=0}
+      pages[pages.length-1].push({img:c.toDataURL("image/jpeg",.9),h});used+=h+4}
+    let pdf=null;
+    pages.forEach(P=>{const H=Math.max(211,P.reduce((n,x)=>n+x.h+4,6));
+      if(!pdf)pdf=new jspdf.jsPDF({unit:"mm",format:[210,H]});else pdf.addPage([210,H],"p");
+      let y=5;P.forEach(x=>{pdf.addImage(x.img,"JPEG",5,y,W,x.h);y+=x.h+4})});
     PDFF=new File([pdf.output("blob")],name,{type:"application/pdf"});
     pdfBox(`<b>✓ الملف جاهز</b><button style="width:100%;margin-top:12px" onclick="pdfSend()">⬆ حفظ / مشاركة</button><button class="g" style="width:100%;margin-top:8px" onclick="pdfClose()">إغلاق</button>`)
   }catch(e){console.error(e);pdfBox(`<p class="err">تعذر عمل الملف: ${esc(e.message)}</p><button class="g" onclick="pdfClose()">إغلاق</button>`)}
